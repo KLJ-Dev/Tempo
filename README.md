@@ -93,12 +93,12 @@ PostgreSQL을 데이터 저장소로 사용하고 Spring Data JPA를 통해 연�
 
 | 모델 | 화면 컬럼 | 내부 필드 |
 |---|---|---|
-| Task | 완료 · 중요도 · 기한 · 내용 · 비고 | id, completed, priority, dueDate, content, note |
+| Task | 완료 · 중요도 · 기한 · 내용 · 비고 | id, completed, priority, dueDate, content, note, parentId |
 | Today | 완료 · 중요도 · 내용 · 비고 | id, completed, priority, content, note |
-| Upcoming | 중요도 · 기한 · 내용 · 비고 | id, priority, dueDate, content, note |
-| Memo | 날짜별 메모 | id, date, content |
+| Upcoming | 중요도 · 날짜 · 구분(양력/음력) · 내용 · 비고 | id, priority, dueDate, calendarType, lunarDate, leapMonth, content, note, taskId |
+| Memo | 기존 데이터 이전용 | id, date, content |
 
-ID는 화면에 노출하지 않습니다. 중요도는 상·중·하, 기한은 YYYY-MM-DD 형식(미정 가능)으로 관리합니다. Today는 Task와 별도 모델이며 자동 날짜 변경·초기화는 하지 않습니다. 캘린더 메모는 Task/Upcoming과 별도로 관리합니다. Java Entity 및 PostgreSQL 테이블은 아직 구현하지 않았습니다.
+ID는 화면에 노출하지 않습니다. 중요도는 상·중·하, 기한은 YYYY-MM-DD 형식(미정 가능)으로 관리합니다. Today는 Task와 별도 모델이며 자동 날짜 변경·초기화는 하지 않습니다. 캘린더와 Upcoming은 동일한 일정 데이터를 사용합니다. Java Entity 및 PostgreSQL 테이블은 아직 구현하지 않았습니다.
 
 ### 데이터 저장
 
@@ -208,3 +208,17 @@ UI는 React 18 + TypeScript + Vite 및 CSS Grid로 구성합니다. 기존 드�
 - 사용자 메뉴에서 개인정보, 설정, 로그인 화면으로 이동합니다. 개인정보는 로컬 프로필이며 실제 로그인 및 서버 인증은 미구현입니다. 비밀번호 입력은 비활성화되어 저장하지 않습니다.
 - 기존 4:6 그리드 및 편집/삭제, localStorage 저장 방식은 유지합니다. Spring Boot 및 PostgreSQL 구현은 변경하지 않습니다.
 - 빌드 및 브라우저 검증은 미실행입니다.
+
+
+## 2026년 12월 Home 통합 및 계층형 Task
+- 기본 Home은 좌측 55% 월간 캘린더/Upcoming, 우측 45% 원형 Today 진행률/Today/Task 순으로 배치한다. 1000px 이하에서는 세로 배치한다.
+- 기존 기록일지 탭, 그리드 컬럼, 셀 편집, 정렬, 추가·삭제 및 내부 세로 스크롤을 재사용한다. 설정에서 시작 화면을 Home 또는 기록일지로 지정한다.
+- 날짜 클릭 시 일정 등록·수정·삭제가 가능하며 Upcoming과 동일한 데이터를 참조한다. 기존 로컬 메모는 ID를 기준으로 일정에 이전하고 메모 배열을 비워 중복 이전을 방지한다.
+- 양력 날짜를 dueDate에 저장하고 음력 입력은 lunarDate 및 leapMonth를 보존한다. korean-lunar-calendar 0.3.6으로 변환하며 라이브러리 지원 범위는 양력 1000-02-13~2050-12-31, 음력 1000-01-01~2050-11-18이다. 변환 실행 검증은 별도 필요하다.
+- Today 원형 진행률은 현재 날짜의 업무 중요도 상/중/하를 3/2/1점으로 계산한다. 상세 보기에서 중요도별 완료 건수를 조회한다.
+- Task는 선택적 parentId로 다단계 트리를 구성한다. 상위 Task 선택 시 하위 Task 및 연결된 Today/Upcoming을 조회하며, + 버튼 또는 선택된 Task의 그리드 추가 기능으로 하위 Task를 생성한다.
+- Today/Upcoming의 연결 Task 선택 목록에는 전체 경로를 표시한다. 연결은 기존 taskId를 사용하므로 상위 또는 하위 Task를 선택할 수 있다.
+- Task 상세 진행률은 최하위 Task의 완료 건수 / 전체 건수로 계산하며 연결된 Today 완료 건수는 별도로 표시한다. 하위 Task가 없으면 선택 Task 자체의 완료 상태를 사용한다. Today 체크는 Task를 자동 완료시키지 않는다.
+- Task 삭제 시 직계 하위 Task는 삭제하지 않고 삭제 대상의 상위로 이동한다. 삭제 대상에 직접 연결된 Today/Upcoming은 연결만 해제한다.
+- 기존 localStorage 키와 프로필, 설정을 유지한다. 백엔드/DB는 변경하지 않는다.
+- 검증: 코드 및 변경 목록 정적 검토. 의존성 설치, 전체 TypeScript/Vite 빌드, 브라우저 동작 및 Cloudflare 배포 검증 미실행.

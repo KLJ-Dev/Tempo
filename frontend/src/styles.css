@@ -186,3 +186,72 @@ h1 { font-size: 25px; font-weight: 750; letter-spacing: -.7px; margin: 0; color:
 
 /* 사용자 메뉴, 미니 캘린더 및 Task 연동 */
 .account-menu{margin-left:auto;position:relative}.account-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1px solid #ffffff66;background:#ffffff18;color:white}.account-backdrop{position:fixed;inset:0;border:0;background:transparent;z-index:23}.account-dropdown{position:absolute;right:0;top:44px;z-index:24;width:200px;background:white;color:#263a51;border:1px solid #cbd0d7;border-radius:8px;box-shadow:0 6px 24px #152e4d30;padding:12px;display:grid;gap:6px}.account-dropdown small{color:#737984}.account-dropdown button,.side-task{border:0;background:white;text-align:left;padding:9px;border-radius:5px}.account-dropdown button:hover,.side-task:hover,.side-task.active{background:#eaf2ff}.mini-calendar{margin-bottom:14px;display:block}.mini-calendar .calendar-panel{box-shadow:none}.mini-calendar .panel-heading{padding:5px;min-height:32px;gap:2px}.mini-calendar .panel-heading>div{gap:2px}.mini-calendar .panel-heading h2{font-size:12px}.mini-calendar .button{padding:3px 5px;font-size:11px}.mini-calendar .calendar-grid{padding:3px;gap:1px;grid-auto-rows:auto}.mini-calendar .calendar-day{height:29px;min-height:29px;padding:2px;align-items:center;justify-content:center;gap:1px}.mini-calendar .day-number{font-size:11px}.mini-calendar .weekday{font-size:10px;padding:3px}.mini-calendar .memo-dot{width:4px;height:4px}.mini-calendar .memo-dots{gap:2px;overflow:hidden;max-width:100%}.sidebar-tasks{border-top:1px solid #d7e1ed;margin-top:12px;padding:12px 0;display:grid;gap:6px}.sidebar-tasks header,.sidebar-tasks form,.task-filter{display:flex;align-items:center;justify-content:space-between;gap:8px}.sidebar-tasks input{min-width:0;width:100%;padding:6px;border:1px solid #d7e1ed}.side-task{overflow-wrap:anywhere}.task-filter{margin:0 0 12px;padding:10px;background:white;border:1px solid #cbd0d7;border-radius:6px;flex-wrap:wrap}.linked-content{display:grid;gap:2px;min-width:0}.linked-content select{width:100%;font-size:11px;color:#64748b;border:0;background:transparent}.day-linked{border-top:1px solid #d7e1ed;padding-top:8px;font-size:12px}.settings-body input{padding:8px;border:1px solid #d7e1ed;border-radius:5px;max-width:100%}
+
+
+/* Home: 55:45 통합 대시보드 */
+.home-nav { display:flex; gap:5px; margin-bottom:16px; border-bottom:1px solid #cbd0d7; }
+.home-nav button { border:0; border-bottom:3px solid transparent; background:none; color:#64748b; padding:9px 18px; font-weight:650; }
+.home-nav button.active { color:#23476d; border-bottom-color:#2c6bb9; }
+.home-layout { display:grid; grid-template-columns:minmax(0,55fr) minmax(0,45fr); gap:14px; align-items:start; }
+.home-left,.home-right { display:grid; gap:14px; min-width:0; align-content:start; }
+.home-layout .record-panel { min-width:0; }
+.home-layout .panel-upcoming,.home-layout .panel-today,.home-layout .panel-task { display:flex; flex-direction:column; height:300px; }
+.home-layout .panel-today { height:285px; }
+.home-layout .panel-heading,.home-layout .draft-actions { flex-shrink:0; }
+.home-layout .panel-heading { min-height:45px; padding:8px 12px; }
+.home-layout .panel-heading h2 { font-size:15px; }
+.home-layout .calendar-day { min-height:82px; padding:5px; }
+.calendar-events { display:grid; gap:3px; width:100%; min-width:0; }
+.calendar-event { display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; background:#dbeafe; color:#1e40af; border-radius:3px; padding:2px 4px; font-size:11px; line-height:1.4; }
+.calendar-events small { color:#64748b; font-size:10px; }
+.progress-body { display:flex; gap:14px; align-items:center; justify-content:center; padding:8px 14px; }
+.progress-body svg { width:134px; max-width:45%; flex-shrink:0; }
+.progress-body dl { flex:1; margin:0; max-width:220px; display:grid; gap:10px; }
+.progress-body dl div,.progress-detail div { display:flex; gap:8px; justify-content:space-between; align-items:center; }
+.progress-body dt { color:#64748b; font-size:12px; }
+.progress-body dd { margin:0; font-weight:650; }
+.progress-detail { padding:10px 14px; border-top:1px solid #e4eaf2; display:grid; gap:8px; font-size:12px; }
+.col-calendarType { width:65px; }
+.home-layout .col-completed { width:42px; }
+.home-layout .col-priority { width:55px; }
+.home-layout .col-dueDate { width:110px; }
+.home-layout .col-calendarType { width:58px; }
+.home-layout .col-note { width:18%; }
+.home-layout .record-table td { padding-inline:3px; }
+.home-layout .record-table th button { padding-inline:3px; }
+.lunar-grid-date { min-width:0; display:grid; gap:2px; }
+.lunar-grid-date label { display:flex; align-items:center; gap:3px; font-size:10px; }
+.lunar-grid-date label input[type=checkbox] { width:12px; height:12px; margin:0; }
+.lunar-grid-date small { font-size:10px; color:#64748b; overflow-wrap:anywhere; }
+.memo-form label { display:grid; gap:5px; }
+.memo-form label:has(input[type=checkbox]) { display:flex; align-items:center; }
+.memo-form input:not([type=checkbox]),.memo-form select { min-width:0; width:100%; border:1px solid #dbe5f1; border-radius:5px; padding:7px; background:white; }
+.task-tree { display:grid; gap:3px; min-width:0; }
+.tree-branch { min-width:0; }
+.tree-row { display:flex; align-items:center; gap:3px; min-width:0; }
+.tree-row .side-task { flex:1; min-width:0; padding:6px; overflow-wrap:anywhere; }
+.tree-toggle,.tree-add { border:0; background:transparent; color:#58718a; padding:5px; flex-shrink:0; }
+.tree-add:hover,.tree-toggle:hover { background:#eaf2ff; }
+.tree-children { margin-left:12px; padding-left:5px; border-left:1px solid #dce5f0; min-width:0; }
+.task-open { padding:2px 4px; border:0; background:none; color:#2c6bb9; text-align:left; font-size:10px; overflow-wrap:anywhere; }
+.task-parent-name { color:#64748b; font-size:10px; overflow-wrap:anywhere; }
+.task-detail { margin-bottom:14px; }
+.task-detail .task-filter { margin:0; border:0; border-bottom:1px solid #e4eaf2; }
+.task-detail-body { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; padding:12px; }
+.task-stats { display:grid; gap:5px; font-size:12px; align-content:start; }
+.task-stats strong { font-size:24px; color:#2c6bb9; }
+.task-stats progress { width:100%; accent-color:#2c6bb9; }
+@media(max-width:1000px) { .home-layout { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:600px) {
+  .home-layout,.home-left,.home-right { gap:10px; }
+  .home-layout .calendar-day { min-height:60px; padding:3px 2px; }
+  .calendar-event { font-size:10px; padding:1px 2px; }
+  .home-layout .col-completed { width:10%; }
+  .home-layout .col-priority { width:13%; }
+  .home-layout .col-dueDate { width:27%; }
+  .home-layout .col-calendarType,.col-calendarType { width:15%; }
+  .home-layout .col-note { width:17%; }
+  .home-layout .record-table td input:not([type=checkbox]),.home-layout .record-table td select { font-size:11px; padding-inline:0; }
+  .home-nav button { padding:8px 12px; }
+  .task-detail-body { grid-template-columns:minmax(0,1fr); }
+}
