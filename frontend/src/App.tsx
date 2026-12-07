@@ -1,5 +1,5 @@
 import KoreanLunarCalendar from 'korean-lunar-calendar';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
 type Priority = '상' | '중' | '하';
 type Tab = '전체' | 'Today' | 'Task' | 'Upcoming';
@@ -49,6 +49,8 @@ function solarFor(lunar: string, leapMonth: boolean) {
   const converter = new KoreanLunarCalendar();
   if (!converter.setLunarDate(y, m, d, leapMonth)) return null;
   const value = converter.getSolarCalendar();
+  const checked = converter.getLunarCalendar();
+  if (checked.year !== y || checked.month !== m || checked.day !== d || !!checked.intercalation !== leapMonth) return null;
   return formatParts(value.year, value.month, value.day);
 }
 function readJson(key: string): unknown {
@@ -90,7 +92,7 @@ function loadStore(): Store {
   // 기존 데모의 작업 및 메모는 새 구조로 옮기되 원래 저장 키는 유지한다.
   const legacy = array(readJson(LEGACY_TASKS)).map(object).filter(row => typeof row.title === 'string');
   const task = legacy.map(row => ({ id: string(row.id) || newId(), priority: priority(row.priority), content: string(row.title), note: '', completed: row.done === true, dueDate: '' }));
-  const today = legacy.flatMap((row, index) => row.today === true ? [{ id: newId(), priority: task[index].priority, content: task[index].content, note: '', completed: task[index].completed }] : []);
+  const today = legacy.flatMap((row, index) => row.today === true ? [{ id: newId(), priority: task[index].priority, content: task[index].content, note: '', date: dateKey(new Date()), completed: task[index].completed }] : []);
   const oldNote = readJson(LEGACY_NOTES);
   const memos = typeof oldNote === 'string' && oldNote.trim() && oldNote !== '오늘의 계획, 학습 기록, 아이디어를 자유롭게 작성하세요.'
     ? [{ id: newId(), date: dateKey(new Date()), content: oldNote }] : [];
@@ -139,7 +141,7 @@ function taskStats(tasks: Task[], today: Today[], id: string) {
 }
 function TaskTree({ tasks, active, onSelect, onAdd }: { tasks: Task[]; active: string | null; onSelect: (id: string) => void; onAdd: (parent?: string) => void }) {
   const [collapsed,setCollapsed] = useState<string[]>([]);
-  function render(parent?: string, ancestors: string[] = []) {
+  function render(parent?: string, ancestors: string[] = []): ReactNode[] {
     return tasks.filter(t => parent ? t.parentId === parent : !t.parentId || !tasks.some(p => p.id === t.parentId)).filter(t => !ancestors.includes(t.id)).map(task => {
       const children = tasks.some(t => t.parentId === task.id);
       return <div className="tree-branch" key={task.id}><div className="tree-row">
@@ -171,7 +173,7 @@ function RecordGrid({ kind, rows, tasks, activeTask, onAdd, onPatch, onDelete, o
   function startAdd() { setDraft({ ...EMPTY_DRAFT, taskId: kind === 'task' ? undefined : activeTask || undefined, parentId: kind === 'task' ? activeTask || undefined : undefined }); setSelected(null); }
   function saveDraft(event: FormEvent) {
     event.preventDefault();
-    if (!draft || !draft.content.trim() || (kind === 'upcoming' && draft.calendarType === '음력' && !draft.dueDate)) return;
+    if (!draft || !draft.content.trim() || (kind === 'upcoming' && !draft.dueDate)) return;
     onAdd({ ...draft, content: draft.content.trim() });
     setDraft(null);
   }
@@ -215,7 +217,7 @@ function RecordGrid({ kind, rows, tasks, activeTask, onAdd, onPatch, onDelete, o
         </tbody>
       </table>
     </div>
-    {draft && <div className="draft-actions"><span>새 레코드</span><button className="button secondary" onClick={() => setDraft(null)}>취소</button><button className="button primary" form={formId} type="submit" disabled={!draft.content.trim() || (kind === 'upcoming' && draft.calendarType === '음력' && !draft.dueDate)}>저장</button></div>}
+    {draft && <div className="draft-actions"><span>새 레코드</span><button className="button secondary" onClick={() => setDraft(null)}>취소</button><button className="button primary" form={formId} type="submit" disabled={!draft.content.trim() || (kind === 'upcoming' && !draft.dueDate)}>저장</button></div>}
   </section>;
 }
 
@@ -351,6 +353,7 @@ export default function App() {
     });
   }
   function patch(kind: Kind, id: string, change: Partial<Draft>) {
+    if (kind === 'upcoming') { const { completed: _completed, ...scheduleChange } = change; void _completed; change = scheduleChange; }
     setData(current => {
       if (kind === 'task') return { ...current, task: current.task.map(row => row.id === id ? { ...row, ...change } : row) };
       if (kind === 'today') return { ...current, today: current.today.map(row => row.id === id ? { ...row, ...change } : row) };
