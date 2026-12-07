@@ -160,7 +160,7 @@ function RecordGrid({ kind, rows, tasks, activeTask, onAdd, onPatch, onDelete, o
       for (const row of siblings) {
         if (seen.has(row.id)) continue;
         seen.add(row.id);visible.push({row,depth});
-        if(taskMode==='tree' && expanded.includes(row.id))walk(row.id,depth+1);
+        if(expanded.includes(row.id))walk(row.id,depth+1);
       }
     }
     walk(undefined,0);
@@ -198,7 +198,7 @@ function RecordGrid({ kind, rows, tasks, activeTask, onAdd, onPatch, onDelete, o
       const hasChildren=tasks.some(t=>t.parentId===row.id);
       const isTree=taskMode==='tree';
       return <div className="task-cell" style={{paddingLeft:Math.min(depth,8)*12}}>
-        {isTree && <button type="button" className="task-chevron" disabled={!hasChildren} aria-label={expanded.includes(row.id)?'접기':'펼치기'} aria-expanded={hasChildren?expanded.includes(row.id):undefined} onClick={e=>{e.stopPropagation();toggle(row.id);}}>{hasChildren?(expanded.includes(row.id)?'▾':'▸'):'·'}</button>}
+        {hasChildren ? <button type="button" className="task-chevron task-disclosure" aria-label={expanded.includes(row.id)?'하위 Task 접기':'하위 Task 펼치기'} aria-expanded={expanded.includes(row.id)} onClick={e=>{e.stopPropagation();toggle(row.id);}}><span className={'disclosure-chevron '+(expanded.includes(row.id)?'expanded':'')} aria-hidden="true"/></button> : <span className="task-chevron-space" aria-hidden="true"/>}
         {editing?field:<button type="button" className={'task-title '+('completed' in row&&row.completed?'completed-text':'')} onClick={e=>{e.stopPropagation();if(isTree&&hasChildren)toggle(row.id);else onOpenTask(row.id);}}>{row.content||'제목 없음'}</button>}
         {isTree&&<button type="button" className="task-chevron" title="Task 상세" aria-label="Task 상세" onClick={e=>{e.stopPropagation();onOpenTask(row.id);}}>⋯</button>}
       </div>;
@@ -240,6 +240,7 @@ function Calendar({ records, compact = false, onAdd, onEdit, onDelete }: {
   const [month, setMonth] = useState(() => new Date(now.getFullYear(), now.getMonth(), 1));
   const [selected, setSelected] = useState<string | null>(null);
   const [editor, setEditor] = useState<{ id: string | null; draft: Draft } | null>(null);
+  const [advanced,setAdvanced] = useState(false);
   const [error, setError] = useState('');
   const dialogRef = useRef<HTMLDialogElement>(null);
   const today = dateKey(now), firstDay = month.getDay();
@@ -251,10 +252,10 @@ function Calendar({ records, compact = false, onAdd, onEdit, onDelete }: {
     if (selected !== null && dialog && !dialog.open) dialog.showModal();
     if (selected === null && dialog?.open) dialog.close();
   }, [selected]);
-  function close() { setSelected(null); setEditor(null); setError(''); }
+  function close() { setSelected(null); setEditor(null); setAdvanced(false); setError(''); }
   function move(delta: number) { setMonth(current => new Date(current.getFullYear(), current.getMonth() + delta, 1)); close(); }
   function choose(date: Date) {
-    setSelected(dateKey(date)); setEditor(null); setError('');
+    setSelected(dateKey(date)); setEditor(null); setAdvanced(false); setError('');
     if (date.getMonth() !== month.getMonth() || date.getFullYear() !== month.getFullYear()) setMonth(new Date(date.getFullYear(), date.getMonth(), 1));
   }
   function updateDraft(change: Partial<Draft>) { setEditor(current => current ? { ...current, draft: { ...current.draft, ...change } } : null); setError(''); }
@@ -264,14 +265,14 @@ function Calendar({ records, compact = false, onAdd, onEdit, onDelete }: {
     const draft = { ...editor.draft, content: editor.draft.content.trim() };
     if (draft.calendarType === '음력') {
       const solar = solarFor(draft.lunarDate || '', !!draft.leapMonth);
-      if (!solar) { setError('유효한 음력 날짜 및 윤달 여부를 확인하세요.'); return; }
+      if (!solar) { setAdvanced(true); setError('유효한 음력 날짜 및 윤달 여부를 확인하세요.'); return; }
       draft.dueDate = solar;
     } else { draft.lunarDate = undefined; draft.leapMonth = undefined; }
-    if (!draft.dueDate) { setError('날짜를 입력하세요.'); return; }
+    if (!draft.dueDate) { setAdvanced(true); setError('날짜를 입력하세요.'); return; }
     if (editor.id === null) onAdd(draft); else onEdit(editor.id, draft);
     setSelected(draft.dueDate);
     const [y,m] = draft.dueDate.split('-').map(Number); setMonth(new Date(y,m-1,1));
-    setEditor(null); setError('');
+    setEditor(null); setAdvanced(false); setError('');
   }
   return <div className={compact ? "mini-calendar calendar-layout" : "calendar-layout"}>
     <section className="record-panel calendar-panel">
@@ -291,18 +292,22 @@ function Calendar({ records, compact = false, onAdd, onEdit, onDelete }: {
       {selected !== null && <section className="memo-dialog-inner">
         <header className="panel-heading"><div><h2>{selected}</h2><span className="record-count">일정 {selectedEvents.length}건</span></div><button type="button" className="button secondary" aria-label="닫기" onClick={close}>×</button></header>
         <div className="memo-body">
-          {selectedEvents.map(row => <div className="memo-card" key={row.id}><p>{row.content}</p><small>{row.calendarType || '양력'} {row.lunarDate || row.dueDate}{row.leapMonth ? ' (윤달)' : ''} · {row.priority} {row.note}</small><div className="memo-actions"><button type="button" className="button secondary" onClick={() => { setEditor({ id: row.id, draft: { ...row, completed: false } }); setError(''); }}>수정</button><button type="button" className="button secondary danger" onClick={() => { if (window.confirm('일정을 삭제하시겠습니까?')) { onDelete(row.id); if (editor?.id === row.id) setEditor(null); } }}>삭제</button></div></div>)}
+          {selectedEvents.map(row => <div className="memo-card" key={row.id}><p>{row.content}</p><small>{row.calendarType || '양력'} {row.lunarDate || row.dueDate}{row.leapMonth ? ' (윤달)' : ''} · {row.priority} {row.note}</small><div className="memo-actions"><button type="button" className="button secondary" onClick={() => { setEditor({ id: row.id, draft: { ...row, completed: false } }); setAdvanced(false); setError(''); }}>수정</button><button type="button" className="button secondary danger" onClick={() => { if (window.confirm('일정을 삭제하시겠습니까?')) { onDelete(row.id); if (editor?.id === row.id) setEditor(null); } }}>삭제</button></div></div>)}
           {!selectedEvents.length && <p className="empty-hint">등록된 일정이 없습니다.</p>}
           <div className="day-linked"><strong>연결된 업무</strong>{[...records.today.filter(row => row.date === selected), ...records.task.filter(row => row.dueDate === selected)].map(row => <p key={row.id}>{row.completed ? "✓ " : "· "}{row.content}</p>)}</div>
-          {editor === null ? <button type="button" className="button primary memo-add" onClick={() => setEditor({ id: null, draft: { ...EMPTY_DRAFT, dueDate: selected, calendarType: '양력' } })}>＋ 일정 추가</button> :
+          {editor === null ? <button type="button" className="button primary memo-add" onClick={() => {setAdvanced(false);setEditor({ id: null, draft: { ...EMPTY_DRAFT, dueDate: selected, calendarType: '양력' } });}}>＋ 일정 추가</button> :
             <form className="memo-form" onSubmit={save}>
+              <label>내용<textarea autoFocus value={editor.draft.content} onChange={e => updateDraft({ content: e.target.value })} placeholder="일정 내용을 입력하세요." required/></label>
+              <button type="button" className="advanced-toggle" aria-expanded={advanced} aria-controls="schedule-advanced" onClick={()=>setAdvanced(v=>!v)}><span className={'disclosure-chevron '+(advanced?'expanded':'')} aria-hidden="true"/>상세 설정</button>
+              {advanced && <div id="schedule-advanced" className="schedule-advanced">
               <label>달력 구분<select value={editor.draft.calendarType || '양력'} onChange={e => { const type = e.target.value as CalendarType; const lunar = type === '음력' ? lunarFor(editor.draft.dueDate) : null; updateDraft({ calendarType: type, lunarDate: lunar?.lunarDate, leapMonth: lunar?.leapMonth }); }}><option>양력</option><option>음력</option></select></label>
               {editor.draft.calendarType === '음력' ? <><label>음력 날짜 (YYYY-MM-DD)<input type="text" required value={editor.draft.lunarDate || ''} onChange={e => updateDraft({ lunarDate: e.target.value })}/></label><label><input type="checkbox" checked={!!editor.draft.leapMonth} onChange={e => updateDraft({ leapMonth: e.target.checked })}/> 윤달</label><small>양력 환산: {solarFor(editor.draft.lunarDate || '', !!editor.draft.leapMonth) || '날짜 확인 필요'}</small></> : <label>날짜<input type="date" required value={editor.draft.dueDate} onChange={e => updateDraft({ dueDate: e.target.value })}/></label>}
               <label>중요도<select value={editor.draft.priority} onChange={e => updateDraft({ priority: priority(e.target.value) })}><option>상</option><option>중</option><option>하</option></select></label>
-              <label>내용<textarea autoFocus value={editor.draft.content} onChange={e => updateDraft({ content: e.target.value })} placeholder="일정 내용을 입력하세요." required/></label>
+              <label>연결 Task<select value={editor.draft.taskId || ''} onChange={e=>updateDraft({taskId:e.target.value||undefined})}><option value="">연결하지 않음</option>{records.task.map(task=><option key={task.id} value={task.id}>{taskPath(records.task,task.id)}</option>)}</select></label>
               <label>비고<input value={editor.draft.note} onChange={e => updateDraft({ note: e.target.value })}/></label>
+              </div>}
               {error && <p role="alert" className="storage-warning">{error}</p>}
-              <div className="memo-actions"><button type="button" className="button secondary" onClick={() => { setEditor(null); setError(''); }}>취소</button><button className="button primary" disabled={!editor.draft.content.trim()} type="submit">저장</button></div>
+              <div className="memo-actions"><button type="button" className="button secondary" onClick={() => { setEditor(null); setAdvanced(false); setError(''); }}>취소</button><button className="button primary" disabled={!editor.draft.content.trim()} type="submit">저장</button></div>
             </form>}
         </div>
       </section>}
@@ -474,7 +479,7 @@ function TaskDialog({id,data,onClose,onOpen,onAdd,onPatch,onDelete}:{id:string;d
   useEffect(()=>{const node=dialog.current;if(node&&!node.open)node.showModal();return()=>{if(node?.open)node.close();};},[]);
   if(!task)return null;
   const stats=taskStats(data.task,data.today,id);
-  const children=data.task.filter(t=>t.parentId===id);
+  const children=data.task.filter(t=>t.id!==id && isInTask(data.task,t.id,id));
   return <dialog ref={dialog} className="task-dialog memo-dialog" aria-label="Task 상세" onCancel={e=>{e.preventDefault();onClose();}} onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
     <div className="task-dialog-inner">
       <header className="panel-heading"><div><h2>Task 상세</h2></div><button className="button secondary" onClick={onClose} aria-label="닫기">×</button></header>
