@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 type Priority = '상' | '중' | '하';
 type Tab = '전체' | 'Today' | 'Task' | 'Upcoming';
-type Page = 'Home' | '기록일지' | '캘린더' | '설정' | '개인정보' | '로그인';
+type Page = '전체보기' | '업무관리' | '캘린더' | '설정' | '개인정보' | '로그인';
 type Kind = 'task' | 'today' | 'upcoming';
 type CalendarType = '양력' | '음력';
 type RecordBase = { calendarType?: CalendarType; lunarDate?: string; leapMonth?: boolean; id: string; priority: Priority; content: string; note: string; taskId?: string; date?: string };
@@ -13,7 +13,7 @@ export type Upcoming = RecordBase & { dueDate: string };
 type Entry = Task | Today | Upcoming;
 type Draft = Omit<Task, 'id'>;
 type Memo = { id: string; date: string; content: string };
-type Store = { task: Task[]; today: Today[]; upcoming: Upcoming[]; memos: Memo[]; defaultTab: Tab; defaultPage?: 'Home' | '기록일지'; profile?: { name: string; email: string } };
+type Store = { task: Task[]; today: Today[]; upcoming: Upcoming[]; memos: Memo[]; defaultTab: Tab; defaultPage?: '전체보기' | '업무관리'; profile?: { name: string; email: string } };
 type Column = 'calendarType' | 'completed' | 'priority' | 'dueDate' | 'content' | 'note';
 
 const TABS: Tab[] = ['전체', 'Today', 'Task', 'Upcoming'];
@@ -83,7 +83,7 @@ function loadStore(): Store {
       today: array(s.today).map(row => ({ ...base(row), date: string(object(row).date) || dateKey(new Date()), completed: object(row).completed === true })),
       upcoming,
       memos: [],
-      defaultPage: s.defaultPage === '기록일지' ? '기록일지' : 'Home',
+      defaultPage: s.defaultPage === '기록일지' || s.defaultPage === '업무관리' ? '업무관리' : '전체보기',
       profile: { name: string(object(s.profile).name), email: string(object(s.profile).email) },
       defaultTab: TABS.includes(s.defaultTab as Tab) ? s.defaultTab as Tab : '전체',
     };
@@ -95,7 +95,7 @@ function loadStore(): Store {
   const oldNote = readJson(LEGACY_NOTES);
   const memos = typeof oldNote === 'string' && oldNote.trim() && oldNote !== '오늘의 계획, 학습 기록, 아이디어를 자유롭게 작성하세요.'
     ? [{ id: newId(), date: dateKey(new Date()), content: oldNote }] : [];
-  return { task, today, upcoming: memos.map(m => ({ id: m.id, dueDate: m.date, content: m.content, note: '', priority: '중', calendarType: '양력' })), memos: [], defaultTab: '전체', defaultPage: 'Home' };
+  return { task, today, upcoming: memos.map(m => ({ id: m.id, dueDate: m.date, content: m.content, note: '', priority: '중', calendarType: '양력' })), memos: [], defaultTab: '전체', defaultPage: '전체보기' };
 }
 function sortValue(row: Entry, column: Column): string | number {
   switch (column) {
@@ -502,7 +502,7 @@ function TaskDialog({id,data,onClose,onOpen,onAdd,onPatch,onDelete}:{id:string;d
 
 export default function App() {
   const [data, setData] = useState<Store>(loadStore);
-  const [page, setPage] = useState<Page>(() => data.defaultPage || 'Home');
+  const [page, setPage] = useState<Page>(() => data.defaultPage || '전체보기');
   const [tab, setTab] = useState<Tab>(() => data.defaultTab);
   const [accountOpen, setAccountOpen] = useState(false);
   const [taskModal,setTaskModal] = useState<string|null>(null);
@@ -551,26 +551,26 @@ export default function App() {
   const weekdayLabel = new Intl.DateTimeFormat('ko-KR', { weekday: 'long' }).format(currentDate);
   return <div className="app-shell">
     <header className="topbar">
-      <button className="brand" onClick={() => { setPage('Home');   }}><span className="brand-symbol">◩</span>Tempo</button>
+      <button className="brand" onClick={() => { setPage('전체보기');   }}><span className="brand-symbol">◩</span>Tempo</button>
       <span className="topbar-divider"/><span className="page-label">{page}</span><div className="account-menu" onKeyDown={e => { if(e.key === "Escape") setAccountOpen(false); }}><button className="account-icon" aria-label="사용자 메뉴" aria-expanded={accountOpen} onClick={() => setAccountOpen(v => !v)}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></button>{accountOpen && <><button className="account-backdrop" aria-label="사용자 메뉴 닫기" onClick={() => setAccountOpen(false)}/><nav className="account-dropdown"><strong>{data.profile?.name || "내 계정"}</strong><small>로컬 워크스페이스</small>{(["개인정보", "설정", "로그인"] as Page[]).map(item => <button key={item} onClick={() => { setPage(item); setAccountOpen(false);  }}>{item}</button>)}</nav></>}</div>
     </header>
     <main className="main-content">
       <div className="date-heading"><time className="current-date" dateTime={dateKey(currentDate)}><span>{todayLabel}</span><span className="current-weekday">{weekdayLabel}</span></time></div>
       <div className="page-heading"><h1>{page}</h1>{storageError && <span className="storage-warning" role="status">브라우저 저장 실패 · 현재 화면에만 유지됩니다.</span>}</div>
-      <nav className="home-nav" aria-label="화면 이동">{(['Home','기록일지','캘린더','설정'] as Page[]).map(item => <button key={item} className={page===item?'active':''} onClick={() => { setPage(item);  }}>{item}</button>)}</nav>
-      {page === 'Home' && <div className="home-layout"><div className="home-left">{calendar()}{grid('upcoming',true)}</div><div className="home-right"><Progress rows={data.today.filter(row => !row.date || row.date === dateKey(currentDate))}/>{grid('today',true)}{grid('task',true)}</div></div>}
-      {page === '기록일지' && <>
-        <nav className="tabs" aria-label="기록일지 탭">{TABS.map(item => <button key={item} aria-pressed={tab === item} className={tab === item ? 'active' : ''} onClick={() => setTab(item)}>{item}</button>)}</nav>
+      <nav className="home-nav" aria-label="화면 이동">{(['전체보기','캘린더','업무관리','설정'] as Page[]).map(item => <button key={item} className={page===item?'active':''} onClick={() => { setPage(item);  }}>{item}</button>)}</nav>
+      {page === '전체보기' && <div className="home-layout"><div className="home-left">{calendar()}{grid('upcoming',true)}</div><div className="home-right"><Progress rows={data.today.filter(row => !row.date || row.date === dateKey(currentDate))}/>{grid('today',true)}{grid('task',true)}</div></div>}
+      {page === '업무관리' && <>
+        <nav className="tabs" aria-label="업무관리 탭">{TABS.map(item => <button key={item} aria-pressed={tab === item} className={tab === item ? 'active' : ''} onClick={() => setTab(item)}>{item}</button>)}</nav>
         <div className={'record-layout ' + (tab === '전체' ? 'overview' : 'single')}>
           {(tab === '전체' || tab === 'Task') && grid('task')}
           {(tab === '전체' || tab === 'Today') && grid('today')}
           {(tab === '전체' || tab === 'Upcoming') && grid('upcoming')}
         </div>
       </>}
-      {page === '캘린더' && calendar()}
+      {page === '캘린더' && <div className="calendar-page">{calendar()}{grid('upcoming',true)}</div>}
       {page === '개인정보' && <section className="record-panel settings-panel"><header className="panel-heading"><h2>개인정보</h2></header><div className="settings-body"><p>현재 브라우저에만 저장되는 프로필입니다. 인증된 계정이 아닙니다.</p><label htmlFor="profile-name">이름</label><input id="profile-name" value={data.profile?.name || ''} onChange={e => setData(current => ({ ...current, profile: { name: e.target.value, email: current.profile?.email || '' } }))}/><label htmlFor="profile-email">이메일</label><input id="profile-email" type="email" value={data.profile?.email || ''} onChange={e => setData(current => ({ ...current, profile: { name: current.profile?.name || '', email: e.target.value } }))}/></div></section>}
       {page === '로그인' && <section className="record-panel settings-panel"><header className="panel-heading"><h2>로그인</h2></header><div className="settings-body"><p>서버 인증 연동 전 화면입니다. 실제 로그인은 Spring Boot 인증 API 구현 후 활성화됩니다.</p><label htmlFor="login-email">이메일</label><input id="login-email" type="email" disabled placeholder="이메일"/><label htmlFor="login-password">비밀번호</label><input id="login-password" type="password" disabled placeholder="비밀번호"/><button className="button primary" disabled>로그인</button></div></section>}
-      {page === '설정' && <><section className="record-panel settings-panel"><header className="panel-heading"><h2>화면 설정</h2></header><div className="settings-body"><label htmlFor="default-page">시작 화면</label><select id="default-page" value={data.defaultPage || 'Home'} onChange={e => { const value = e.target.value === '기록일지' ? '기록일지' : 'Home'; setData(current => ({ ...current, defaultPage: value })); }}><option>Home</option><option>기록일지</option></select><label htmlFor="default-tab">기록일지 시작 탭</label><select id="default-tab" value={data.defaultTab} onChange={e => { const next = e.target.value as Tab; setData(current => ({ ...current, defaultTab: next })); setTab(next); }}>{TABS.map(item => <option key={item}>{item}</option>)}</select><p>기록일지의 기본 탭을 변경합니다. 모든 기록은 현재 브라우저에 저장되며 아직 다른 기기와 동기화되지 않습니다.</p></div></section><ExcelImport data={data} onImport={batch=>setData(current=>({...current,task:[...current.task,...batch.task],today:[...current.today,...batch.today],upcoming:[...current.upcoming,...batch.upcoming]}))}/></>}
+      {page === '설정' && <><section className="record-panel settings-panel"><header className="panel-heading"><h2>화면 설정</h2></header><div className="settings-body"><label htmlFor="default-page">시작 화면</label><select id="default-page" value={data.defaultPage || '전체보기'} onChange={e => { const value = e.target.value === '업무관리' ? '업무관리' : '전체보기'; setData(current => ({ ...current, defaultPage: value })); }}><option>전체보기</option><option>업무관리</option></select><label htmlFor="default-tab">업무관리 시작 탭</label><select id="default-tab" value={data.defaultTab} onChange={e => { const next = e.target.value as Tab; setData(current => ({ ...current, defaultTab: next })); setTab(next); }}>{TABS.map(item => <option key={item}>{item}</option>)}</select><p>업무관리의 기본 탭을 변경합니다. 모든 기록은 현재 브라우저에 저장되며 아직 다른 기기와 동기화되지 않습니다.</p></div></section><ExcelImport data={data} onImport={batch=>setData(current=>({...current,task:[...current.task,...batch.task],today:[...current.today,...batch.today],upcoming:[...current.upcoming,...batch.upcoming]}))}/></>}
     </main>
     {taskModal && <TaskDialog key={taskModal} id={taskModal} data={data} onClose={()=>setTaskModal(null)} onOpen={setTaskModal} onAdd={draft=>add('task',draft)} onPatch={(id,change)=>patch('task',id,change)} onDelete={id=>remove('task',id)}/>}
   </div>;
