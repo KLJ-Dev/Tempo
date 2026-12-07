@@ -7,7 +7,7 @@ type Page = 'Home' | '기록일지' | '캘린더' | '설정' | '개인정보' | 
 type Kind = 'task' | 'today' | 'upcoming';
 type CalendarType = '양력' | '음력';
 type RecordBase = { calendarType?: CalendarType; lunarDate?: string; leapMonth?: boolean; id: string; priority: Priority; content: string; note: string; taskId?: string; date?: string };
-export type Task = RecordBase & { completed: boolean; dueDate: string };
+export type Task = RecordBase & { completed: boolean; dueDate: string; parentId?: string };
 export type Today = RecordBase & { completed: boolean };
 export type Upcoming = RecordBase & { dueDate: string };
 type Entry = Task | Today | Upcoming;
@@ -78,7 +78,7 @@ function loadStore(): Store {
       if (!upcoming.some(row => row.id === id)) upcoming.push({ id, dueDate: date, content, note: '', priority: '중', calendarType: '양력' });
     }
     return {
-      task: array(s.task).map(row => ({ ...base(row), completed: object(row).completed === true, dueDate: string(object(row).dueDate) })),
+      task: array(s.task).map(row => ({ ...base(row), completed: object(row).completed === true, dueDate: string(object(row).dueDate), parentId: string(object(row).parentId) || undefined })),
       today: array(s.today).map(row => ({ ...base(row), date: string(object(row).date) || dateKey(new Date()), completed: object(row).completed === true })),
       upcoming,
       memos: [],
@@ -110,9 +110,50 @@ function compare(a: Entry, b: Entry, column: Column) {
   return typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'ko');
 }
 
-function RecordGrid({ kind, rows, tasks, activeTask, onAdd, onPatch, onDelete }: {
+function taskPath(tasks: Task[], id: string): string {
+  const names: string[] = [], visited = new Set<string>();
+  let current = tasks.find(t => t.id === id);
+  while (current && !visited.has(current.id)) {
+    visited.add(current.id); names.unshift(current.content || '제목 없음');
+    current = tasks.find(t => t.id === current?.parentId);
+  }
+  return names.join(' / ');
+}
+function isInTask(tasks: Task[], id: string | undefined, root: string): boolean {
+  const visited = new Set<string>();
+  let current = id;
+  while (current && !visited.has(current)) {
+    if (current === root) return true;
+    visited.add(current); current = tasks.find(t => t.id === current)?.parentId;
+  }
+  return false;
+}
+function taskStats(tasks: Task[], today: Today[], id: string) {
+  const descendants = tasks.filter(t => t.id !== id && isInTask(tasks,t.id,id));
+  const leaves = descendants.filter(t => !tasks.some(child => child.parentId === t.id));
+  const own = tasks.find(t => t.id === id);
+  const tracked = leaves.length ? leaves : own ? [own] : [];
+  const linked = today.filter(t => isInTask(tasks,t.taskId,id));
+  const done = tracked.filter(t => t.completed).length;
+  return { total: tracked.length, done, percent: tracked.length ? Math.round(done/tracked.length*100) : 0, todayTotal: linked.length, todayDone: linked.filter(t => t.completed).length };
+}
+function TaskTree({ tasks, active, onSelect, onAdd }: { tasks: Task[]; active: string | null; onSelect: (id: string) => void; onAdd: (parent?: string) => void }) {
+  const [collapsed,setCollapsed] = useState<string[]>([]);
+  function render(parent?: string, ancestors: string[] = []) {
+    return tasks.filter(t => parent ? t.parentId === parent : !t.parentId || !tasks.some(p => p.id === t.parentId)).filter(t => !ancestors.includes(t.id)).map(task => {
+      const children = tasks.some(t => t.parentId === task.id);
+      return <div className="tree-branch" key={task.id}><div className="tree-row">
+        <button type="button" className="tree-toggle" aria-label={collapsed.includes(task.id)?'펼치기':'접기'} disabled={!children} onClick={() => setCollapsed(old => old.includes(task.id)?old.filter(id=>id!==task.id):[...old,task.id])}>{children?(collapsed.includes(task.id)?'▸':'▾'):'·'}</button>
+        <button type="button" className={'side-task '+(active===task.id?'active':'')} onClick={()=>onSelect(task.id)}>{task.completed?'✓':'○'} {task.content||'제목 없음'}</button>
+        <button type="button" className="tree-add" aria-label={(task.content||'Task')+' 하위 Task 추가'} onClick={()=>{setCollapsed(old=>old.filter(id=>id!==task.id));onAdd(task.id)}}>＋</button>
+      </div>{children&&!collapsed.includes(task.id)&&<div className="tree-children">{render(task.id,[...ancestors,task.id])}</div>}</div>;
+    });
+  }
+  return <div className="task-tree">{render()}</div>;
+}
+function RecordGrid({ kind, rows, tasks, activeTask, onAdd, onPatch, onDelete, onOpenTask }: {
   kind: Kind; rows: Entry[]; tasks: Task[]; activeTask: string | null; onAdd: (draft: Draft) => void;
-  onPatch: (id: string, patch: Partial<Draft>) => void; onDelete: (id: string) => void;
+  onPatch: (id: string, patch: Partial<Draft>) => void; onDelete: (id: string) => void; onOpenTask: (id: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
@@ -127,7 +168,7 @@ function RecordGrid({ kind, rows, tasks, activeTask, onAdd, onPatch, onDelete }:
   useEffect(() => {
     if (draft && scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [draft !== null]);
-  function startAdd() { setDraft({ ...EMPTY_DRAFT, taskId: activeTask || undefined }); setSelected(null); }
+  function startAdd() { setDraft({ ...EMPTY_DRAFT, taskId: kind === 'task' ? undefined : activeTask || undefined, parentId: kind === 'task' ? activeTask || undefined : undefined }); setSelected(null); }
   function saveDraft(event: FormEvent) {
     event.preventDefault();
     if (!draft || !draft.content.trim() || (kind === 'upcoming' && draft.calendarType === '음력' && !draft.dueDate)) return;
@@ -148,7 +189,8 @@ function RecordGrid({ kind, rows, tasks, activeTask, onAdd, onPatch, onDelete }:
       return <input aria-label={label} type="date" value={solar} onChange={e => change({ dueDate: e.target.value })}/>;
     }
     const field = <input aria-label={label} className={column === 'content' && 'completed' in row && row.completed ? 'completed-text' : ''} value={row[column]} placeholder={isDraft ? (column === 'content' ? '내용 입력' : '비고 입력') : ''} required={isDraft && column === 'content'} form={isDraft ? formId : undefined} autoFocus={isDraft && column === 'content'} onChange={e => change({ [column]: e.target.value })}/>;
-    return column === 'content' && kind !== 'task' ? <div className="linked-content">{field}<select aria-label="연결 Task" value={row.taskId || ''} onChange={e => change({ taskId: e.target.value || undefined })}><option value="">독립 업무</option>{tasks.map(task => <option key={task.id} value={task.id}>{task.content}</option>)}</select></div> : field;
+    if (column === 'content' && kind === 'task') return <div className="linked-content">{field}{!isDraft && 'id' in row && <button type="button" className="task-open" onClick={()=>onOpenTask(row.id)}>하위 Task / 진행률 ›</button>}{('parentId' in row && row.parentId) && <small className="task-parent-name">{taskPath(tasks,row.parentId)}</small>}</div>;
+    return column === 'content' && kind !== 'task' ? <div className="linked-content">{field}<select aria-label="연결 Task" value={row.taskId || ''} onChange={e => change({ taskId: e.target.value || undefined })}><option value="">독립 업무</option>{tasks.map(task => <option key={task.id} value={task.id}>{taskPath(tasks,task.id)}</option>)}</select></div> : field;
   }
   return <section className={'record-panel panel-' + kind}>
     <header className="panel-heading">
@@ -277,6 +319,7 @@ export default function App() {
   const [activeTask, setActiveTask] = useState<string | null>(null);
   const [taskName, setTaskName] = useState('');
   const [addingTask, setAddingTask] = useState(false);
+  const [newParent,setNewParent] = useState<string | undefined>(undefined);
   const [storageError, setStorageError] = useState(false);
   const [currentDate, setCurrentDate] = useState(() => new Date());
   useEffect(() => {
@@ -302,7 +345,7 @@ export default function App() {
   function add(kind: Kind, draft: Draft) {
     const row: RecordBase = { id: newId(), priority: draft.priority, content: draft.content, note: draft.note, taskId: kind === 'task' ? undefined : draft.taskId, date: kind === 'today' ? dateKey(currentDate) : undefined };
     setData(current => {
-      if (kind === 'task') return { ...current, task: [...current.task, { ...row, completed: draft.completed, dueDate: draft.dueDate }] };
+      if (kind === 'task') return { ...current, task: [...current.task, { ...row, completed: draft.completed, dueDate: draft.dueDate, parentId: draft.parentId }] };
       if (kind === 'today') return { ...current, today: [...current.today, { ...row, completed: draft.completed }] };
       return { ...current, upcoming: [...current.upcoming, { ...row, dueDate: draft.dueDate, calendarType: draft.calendarType || '양력', lunarDate: draft.lunarDate, leapMonth: draft.leapMonth }] };
     });
@@ -315,11 +358,11 @@ export default function App() {
     });
   }
   function remove(kind: Kind, id: string) {
-    setData(current => kind === 'task' ? { ...current, task: current.task.filter(row => row.id !== id), today: current.today.map(row => row.taskId === id ? { ...row, taskId: undefined } : row), upcoming: current.upcoming.map(row => row.taskId === id ? { ...row, taskId: undefined } : row) } : { ...current, [kind]: current[kind].filter(row => row.id !== id) });
+    setData(current => kind === 'task' ? { ...current, task: current.task.filter(row => row.id !== id).map(row => row.parentId === id ? { ...row, parentId: current.task.find(t => t.id === id)?.parentId } : row), today: current.today.map(row => row.taskId === id ? { ...row, taskId: undefined } : row), upcoming: current.upcoming.map(row => row.taskId === id ? { ...row, taskId: undefined } : row) } : { ...current, [kind]: current[kind].filter(row => row.id !== id) });
     if (kind === 'task' && activeTask === id) setActiveTask(null);
   }
   function grid(kind: Kind, home = false) {
-    return <RecordGrid key={kind} kind={kind} rows={data[kind].filter(row => home ? (kind === 'today' ? (!row.date || row.date === dateKey(currentDate)) : kind === 'upcoming' ? (!('dueDate' in row) || !row.dueDate || row.dueDate >= dateKey(currentDate)) : true) : (!activeTask || (kind === 'task' ? row.id === activeTask : row.taskId === activeTask)))} tasks={data.task} activeTask={home ? null : activeTask} onAdd={draft => add(kind, draft)} onPatch={(id, change) => patch(kind, id, change)} onDelete={id => remove(kind, id)}/>;
+    return <RecordGrid key={kind} kind={kind} rows={data[kind].filter(row => home ? (kind === 'today' ? (!row.date || row.date === dateKey(currentDate)) : kind === 'upcoming' ? (!('dueDate' in row) || !row.dueDate || row.dueDate >= dateKey(currentDate)) : true) : (!activeTask || (kind === 'task' ? isInTask(data.task,row.id,activeTask) : isInTask(data.task,row.taskId,activeTask))))} tasks={data.task} activeTask={home ? null : activeTask} onAdd={draft => add(kind, draft)} onPatch={(id, change) => patch(kind, id, change)} onDelete={id => remove(kind, id)} onOpenTask={id=>{setActiveTask(id);setPage('기록일지');setTab('전체');setMenuOpen(false);}}/>;
   }
   function calendar(compact = false) { return <Calendar compact={compact} records={data} onAdd={draft => add('upcoming',draft)} onEdit={(id,change) => patch('upcoming',id,change)} onDelete={id => remove('upcoming',id)}/>; }
   const todayLabel = `${currentDate.getFullYear()}년 ${currentDate.getMonth() + 1}월 ${currentDate.getDate()}일`;
@@ -330,14 +373,14 @@ export default function App() {
       <button className="brand" onClick={() => { setPage('Home'); setActiveTask(null); setMenuOpen(false); }}><span className="brand-symbol">◩</span>Tempo</button>
       <span className="topbar-divider"/><span className="page-label">{page}</span><div className="account-menu" onKeyDown={e => { if(e.key === "Escape") setAccountOpen(false); }}><button className="account-icon" aria-label="사용자 메뉴" aria-expanded={accountOpen} onClick={() => setAccountOpen(v => !v)}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></button>{accountOpen && <><button className="account-backdrop" aria-label="사용자 메뉴 닫기" onClick={() => setAccountOpen(false)}/><nav className="account-dropdown"><strong>{data.profile?.name || "내 계정"}</strong><small>로컬 워크스페이스</small>{(["개인정보", "설정", "로그인"] as Page[]).map(item => <button key={item} onClick={() => { setPage(item); setAccountOpen(false); setMenuOpen(false); }}>{item}</button>)}</nav></>}</div>
     </header>
-    {menuOpen && <><button className="menu-backdrop" aria-label="메뉴 닫기" onClick={() => setMenuOpen(false)}/><aside id="side-menu" className="sidebar" aria-label="메인 메뉴"><div className="sidebar-heading"><strong>Tempo</strong><button className="menu-toggle" aria-label="메뉴 닫기" onClick={() => setMenuOpen(false)}>×</button></div>{calendar(true)}<nav>{PAGES.map((item, index) => <button key={item} className={'nav-link ' + (page === item ? 'active' : '')} aria-current={page === item ? 'page' : undefined} onClick={() => { setPage(item); setActiveTask(null); setMenuOpen(false); }}><span aria-hidden="true">{['⌂', '▦', '▣'][index]}</span>{item}</button>)}</nav><section className="sidebar-tasks"><header><strong>Task</strong><button className="button secondary" aria-label="Task 추가" onClick={() => setAddingTask(v => !v)}>＋</button></header>{addingTask && <form onSubmit={e => { e.preventDefault(); if (!taskName.trim()) return; add("task", { ...EMPTY_DRAFT, content: taskName.trim() }); setTaskName(""); setAddingTask(false); setActiveTask(null); setPage("기록일지"); setTab("Task"); setMenuOpen(false); }}><input autoFocus aria-label="Task 이름" value={taskName} onChange={e => setTaskName(e.target.value)} placeholder="Task 이름"/><button className="button primary" type="submit">추가</button></form>}{data.task.map(task => <button key={task.id} className={"side-task " + (activeTask === task.id ? "active" : "")} onClick={() => { setActiveTask(task.id); setPage("기록일지"); setTab("전체"); setMenuOpen(false); }}>{task.completed ? "✓" : "○"} {task.content || "제목 없음"}</button>)}{!data.task.length && <small>등록된 Task가 없습니다.</small>}</section></aside></>}
+    {menuOpen && <><button className="menu-backdrop" aria-label="메뉴 닫기" onClick={() => setMenuOpen(false)}/><aside id="side-menu" className="sidebar" aria-label="메인 메뉴"><div className="sidebar-heading"><strong>Tempo</strong><button className="menu-toggle" aria-label="메뉴 닫기" onClick={() => setMenuOpen(false)}>×</button></div>{calendar(true)}<nav>{PAGES.map((item, index) => <button key={item} className={'nav-link ' + (page === item ? 'active' : '')} aria-current={page === item ? 'page' : undefined} onClick={() => { setPage(item); setActiveTask(null); setMenuOpen(false); }}><span aria-hidden="true">{['⌂', '▦', '▣'][index]}</span>{item}</button>)}</nav><section className="sidebar-tasks"><header><strong>Task</strong><button className="button secondary" aria-label="Task 추가" onClick={() => {setNewParent(undefined);setAddingTask(v => !v);}}>＋</button></header>{addingTask && <form onSubmit={e => { e.preventDefault(); if (!taskName.trim()) return; add("task", { ...EMPTY_DRAFT, content: taskName.trim(), parentId: newParent }); setTaskName(""); setAddingTask(false); setActiveTask(newParent || null); setPage("기록일지"); setTab("Task"); setMenuOpen(false); }}><input autoFocus aria-label="Task 이름" value={taskName} onChange={e => setTaskName(e.target.value)} placeholder={newParent ? "하위 Task 이름" : "Task 이름"}/><button className="button primary" type="submit">추가</button></form>}<TaskTree tasks={data.task} active={activeTask} onSelect={id=>{setActiveTask(id);setPage("기록일지");setTab("전체");setMenuOpen(false);}} onAdd={parent=>{setNewParent(parent);setTaskName('');setAddingTask(true);}}/>{!data.task.length && <small>등록된 Task가 없습니다.</small>}</section></aside></>}
     <main className="main-content">
       <div className="date-heading"><time className="current-date" dateTime={dateKey(currentDate)}><span>{todayLabel}</span><span className="current-weekday">{weekdayLabel}</span></time></div>
       <div className="page-heading"><h1>{page}</h1>{storageError && <span className="storage-warning" role="status">브라우저 저장 실패 · 현재 화면에만 유지됩니다.</span>}</div>
       <nav className="home-nav" aria-label="화면 이동">{(['Home','기록일지','설정'] as Page[]).map(item => <button key={item} className={page===item?'active':''} onClick={() => { setPage(item); setActiveTask(null); }}>{item}</button>)}</nav>
       {page === 'Home' && <div className="home-layout"><div className="home-left">{calendar()}{grid('upcoming',true)}</div><div className="home-right"><Progress rows={data.today.filter(row => !row.date || row.date === dateKey(currentDate))}/>{grid('today',true)}{grid('task',true)}</div></div>}
       {page === '기록일지' && <>
-        {activeTask && <div className="task-filter"><strong>{data.task.find(t => t.id === activeTask)?.content}</strong><span>Today {data.today.filter(t => t.taskId === activeTask && t.completed).length}/{data.today.filter(t => t.taskId === activeTask).length} 완료</span><button className="button secondary" onClick={() => setActiveTask(null)}>전체 업무 보기</button></div>}
+        {activeTask && <div className="task-detail record-panel"><div className="task-filter"><strong>{taskPath(data.task,activeTask)}</strong><button className="button secondary" onClick={() => setActiveTask(null)}>전체 업무 보기</button></div><div className="task-detail-body"><TaskTree tasks={data.task.filter(t=>isInTask(data.task,t.id,activeTask))} active={activeTask} onSelect={setActiveTask} onAdd={parent=>{setNewParent(parent);setTaskName('');setAddingTask(true);setMenuOpen(true);}}/><div className="task-stats"><strong>{taskStats(data.task,data.today,activeTask).percent}%</strong><progress max={100} value={taskStats(data.task,data.today,activeTask).percent}/><span>Task {taskStats(data.task,data.today,activeTask).done}/{taskStats(data.task,data.today,activeTask).total} 완료</span><span>연결 Today {taskStats(data.task,data.today,activeTask).todayDone}/{taskStats(data.task,data.today,activeTask).todayTotal} 완료</span></div></div></div>}
         <nav className="tabs" aria-label="기록일지 탭">{TABS.map(item => <button key={item} aria-pressed={tab === item} className={tab === item ? 'active' : ''} onClick={() => setTab(item)}>{item}</button>)}</nav>
         <div className={'record-layout ' + (tab === '전체' ? 'overview' : 'single')}>
           {(tab === '전체' || tab === 'Task') && grid('task')}
