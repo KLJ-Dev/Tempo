@@ -255,3 +255,18 @@ h1 { font-size: 25px; font-weight: 750; letter-spacing: -.7px; margin: 0; color:
   .home-nav button { padding:8px 12px; }
   .task-detail-body { grid-template-columns:minmax(0,1fr); }
 }
+
+
+/* 설정의 엑셀 가져오기 및 독립 Task 관리 */
+.excel-panel { max-width:850px; margin-top:16px; }
+.excel-guide { display:grid; gap:7px; border:1px solid #e1e9f2; border-radius:7px; padding:10px; min-width:0; }
+.excel-guide > div { display:flex; flex-wrap:wrap; gap:5px; }
+.excel-guide span { background:#eef3fa; border:1px solid #dce5f0; padding:5px 8px; border-radius:4px; font-size:12px; }
+.excel-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.import-errors { max-height:220px; overflow:auto; color:#b32632; padding-left:22px; font-size:12px; overflow-wrap:anywhere; }
+.import-summary { border:1px solid #dce5f0; border-radius:6px; padding:12px; display:grid; gap:10px; }
+.task-management { margin-bottom:14px; }
+.task-management > .task-tree { padding:10px; max-height:260px; overflow-y:auto; }
+.inline-task-form { display:flex; align-items:end; flex-wrap:wrap; gap:8px; padding:12px; }
+.inline-task-form label { flex:1; min-width:150px; display:grid; gap:5px; font-size:12px; overflow-wrap:anywhere; }
+.inline-task-form input { min-width:0; width:100%; border:1px solid #d7e1ed; border-radius:5px; padding:7px; }
