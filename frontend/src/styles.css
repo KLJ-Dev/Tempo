@@ -314,3 +314,9 @@ h1 { font-size: 25px; font-weight: 750; letter-spacing: -.7px; margin: 0; color:
 .calendar-page .panel-upcoming { display:flex; flex-direction:column; height:330px; }
 .calendar-page .panel-heading,.calendar-page .draft-actions { flex-shrink:0; }
 @media(max-width:600px) { .home-nav { gap:0; } .home-nav button { flex:1; min-width:0; padding:8px 3px; font-size:12px; white-space:nowrap; } }
+
+/* 업무관리 화면 선택 */
+.work-view-toolbar { display:flex; align-items:center; gap:8px; margin-bottom:14px; }
+.work-view-icon { color:var(--primary,#2563eb); flex-shrink:0; }
+.work-view-toolbar label { font-size:13px; color:#64748b; white-space:nowrap; }
+.work-view-toolbar select { width:160px; max-width:100%; min-width:0; padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; color:#334155; font:inherit; }
