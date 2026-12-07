@@ -308,3 +308,9 @@ h1 { font-size: 25px; font-weight: 750; letter-spacing: -.7px; margin: 0; color:
 .schedule-advanced { display:grid; gap:10px; background:#f8fafc; border:1px solid #e1e9f2; border-radius:6px; padding:12px; min-width:0; }
 .task-disclosure,.task-chevron-space { width:18px; flex:0 0 18px; display:inline-flex; align-items:center; justify-content:center; min-height:20px; }
 @media(prefers-reduced-motion:reduce) { .disclosure-chevron { transition:none; } }
+
+/* 캘린더 전용 화면 */
+.calendar-page { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; }
+.calendar-page .panel-upcoming { display:flex; flex-direction:column; height:330px; }
+.calendar-page .panel-heading,.calendar-page .draft-actions { flex-shrink:0; }
+@media(max-width:600px) { .home-nav { gap:0; } .home-nav button { flex:1; min-width:0; padding:8px 3px; font-size:12px; white-space:nowrap; } }
