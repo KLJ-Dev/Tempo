@@ -270,3 +270,31 @@ h1 { font-size: 25px; font-weight: 750; letter-spacing: -.7px; margin: 0; color:
 .inline-task-form { display:flex; align-items:end; flex-wrap:wrap; gap:8px; padding:12px; }
 .inline-task-form label { flex:1; min-width:150px; display:grid; gap:5px; font-size:12px; overflow-wrap:anywhere; }
 .inline-task-form input { min-width:0; width:100%; border:1px solid #d7e1ed; border-radius:5px; padding:7px; }
+
+
+/* Task 상세 팝업 및 계층형 기록일지 */
+.task-cell { display:flex; gap:3px; align-items:center; min-width:0; }
+.task-title { flex:1; min-width:0; border:0; background:transparent; color:#263a51; text-align:left; padding:6px 3px; font-size:12px; overflow-wrap:anywhere; }
+.task-title:hover { color:#2c6bb9; text-decoration:underline; }
+.task-title.completed-text { color:#8e9baa; text-decoration:line-through; }
+.task-chevron { flex-shrink:0; border:0; background:transparent; color:#58718a; padding:3px; font-size:13px; }
+.task-chevron:hover:not(:disabled) { background:#eaf2ff; border-radius:4px; }
+.task-dialog { width:min(760px,calc(100vw - 24px)); }
+.task-dialog-body { display:grid; gap:14px; padding:16px; min-width:0; }
+.task-breadcrumb { display:flex; flex-wrap:wrap; align-items:center; gap:8px; color:#64748b; overflow-wrap:anywhere; }
+.task-dialog-fields { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr); gap:9px; }
+.task-dialog-fields label { display:grid; gap:5px; min-width:0; font-size:12px; color:#456483; }
+.task-dialog-fields input:not([type=checkbox]),.task-dialog-fields select { width:100%; min-width:0; border:1px solid #dbe5f1; border-radius:5px; padding:7px; background:#fff; }
+.task-dialog-fields input[type=checkbox] { width:18px; height:18px; accent-color:#2c6bb9; }
+.task-dialog-note { grid-column:1/-1; }
+.task-dialog-subtitle { font-weight:650; color:#334155; }
+.task-dialog .panel-task { display:flex; flex-direction:column; max-height:330px; }
+.task-dialog .panel-task .panel-heading,.task-dialog .draft-actions { flex-shrink:0; }
+@media(max-width:600px) {
+  .task-dialog-body { padding:10px; gap:10px; }
+  .task-dialog-fields { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  .task-dialog .col-completed { width:10%; }
+  .task-dialog .col-priority { width:14%; }
+  .task-dialog .col-dueDate { width:27%; }
+  .task-dialog .col-note { width:17%; }
+}
