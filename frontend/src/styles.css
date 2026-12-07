@@ -298,3 +298,13 @@ h1 { font-size: 25px; font-weight: 750; letter-spacing: -.7px; margin: 0; color:
   .task-dialog .col-dueDate { width:27%; }
   .task-dialog .col-note { width:17%; }
 }
+
+
+/* 일정 상세 설정과 Task 계층의 공통 펼침 표시 */
+.disclosure-chevron { display:inline-block; width:7px; height:7px; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:rotate(-45deg); transition:transform .15s ease; flex-shrink:0; }
+.disclosure-chevron.expanded { transform:rotate(45deg); }
+.advanced-toggle { display:flex; align-items:center; gap:9px; width:100%; justify-self:stretch!important; padding:7px 3px; border:0; background:transparent; color:#64748b; font-size:12px; text-align:left; }
+.advanced-toggle:hover { color:#2c6bb9; }
+.schedule-advanced { display:grid; gap:10px; background:#f8fafc; border:1px solid #e1e9f2; border-radius:6px; padding:12px; min-width:0; }
+.task-disclosure,.task-chevron-space { width:18px; flex:0 0 18px; display:inline-flex; align-items:center; justify-content:center; min-height:20px; }
+@media(prefers-reduced-motion:reduce) { .disclosure-chevron { transition:none; } }
