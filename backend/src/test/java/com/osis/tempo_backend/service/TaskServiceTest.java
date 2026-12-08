@@ -17,7 +17,7 @@ class TaskServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new TaskService();
+        service = new TaskService(event -> {});
     }
 
     @Test
