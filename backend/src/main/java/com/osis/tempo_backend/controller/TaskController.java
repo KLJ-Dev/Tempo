@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/tasks")
 public class TaskController {
     private final TaskService taskService;
 
@@ -18,30 +18,29 @@ public class TaskController {
         this.taskService = taskService;
     }
 
-    // 기존 조회 및 등록 URL도 유지한다.
-    @GetMapping({"", "/tasks"})
+    @GetMapping
     public List<TaskResponse> getTasks() {
         return taskService.getTasks();
     }
 
-    @GetMapping({"/{id}", "/tasks/{id}"})
+    @GetMapping("/{id}")
     public TaskResponse getTask(@PathVariable("id") UUID id) {
         return taskService.getTask(id);
     }
 
-    @PostMapping({"", "/tasks"})
+    @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public TaskResponse createTask(@RequestBody TaskRequest request) {
         return taskService.createTask(request);
     }
 
-    @PutMapping("/tasks/{id}")
+    @PutMapping("/{id}")
     public TaskResponse updateTask(@PathVariable("id") UUID id,
                                    @RequestBody TaskRequest request) {
         return taskService.updateTask(id, request);
     }
 
-    @DeleteMapping("/tasks/{id}")
+    @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteTask(@PathVariable("id") UUID id) {
         taskService.deleteTask(id);
