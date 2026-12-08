@@ -1,6 +1,8 @@
 package com.osis.tempo_backend.service;
 
 import com.osis.tempo_backend.model.Task;
+import com.osis.tempo_backend.event.TaskDeletedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import com.osis.tempo_backend.dto.TaskResponse;
 import com.osis.tempo_backend.dto.TaskRequest;
 
@@ -18,7 +20,10 @@ public class TaskService {
 
     private final List<Task> tasks = new ArrayList<>();
 
-    public TaskService() {
+    private final ApplicationEventPublisher eventPublisher;
+
+    public TaskService(ApplicationEventPublisher eventPublisher) {
+        this.eventPublisher = eventPublisher;
         tasks.add(new Task(UUID.randomUUID(), false, "상", LocalDate.now(),
                 "Spring Boot 백엔드 개발", "", null));
     }
@@ -69,6 +74,7 @@ public class TaskService {
             }
         }
         tasks.remove(task);
+        eventPublisher.publishEvent(new TaskDeletedEvent(id));
     }
 
     private Task findTask(UUID id) {

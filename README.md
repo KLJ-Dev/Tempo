@@ -259,3 +259,11 @@ UI는 React 18 + TypeScript + Vite 및 CSS Grid로 구성합니다. 기존 드�
 ## 업무관리 화면 선택 개선
 - 업무 구분 ComboBox(전체, Today, Task, Upcoming) 및 선택 항목 아이콘을 표시한다. 기존 그리드와 시작 화면 설정은 유지한다.
 - 정적 검토 수행, 실제 빌드 및 브라우저 검증 미실행.
+
+
+## 백엔드 일정 통합 설계 (2026년 12월)
+
+- Task는 업무 계층 및 목표, Schedule은 실제 일정 데이터와 완료 기록을 관리한다.
+- Today, Upcoming, Calendar는 Schedule의 날짜별 조회 관점이다. 백엔드에 별도 Today/Upcoming 저장 객체를 추가하지 않는다.
+- 현재 백엔드는 Task/Schedule의 메모리 기반 REST API를 구현하며 PostgreSQL 저장은 후속 단계이다. API 규격과 검증 상태는 [제작과정.md](제작과정.md)의 04~06 항목을 참고한다.
+- 기존 React 화면의 localStorage 모델과 데이터 이전은 서버 연결 단계에서 처리한다. 서버 재시작 시 임시 데이터는 초기화된다.

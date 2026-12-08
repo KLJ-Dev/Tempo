@@ -5,28 +5,35 @@ import java.util.UUID;
 
 public class ScheduleResponse {
 
-    private boolean completed;
-    private String priority;
-    private LocalDate dueDate;
-    private String content;
-    private String note;
-    private String calendarType;
-    private String lunarDate;
-    private boolean leapMonth;
-    private UUID taskId;
+    private final UUID id;
 
-    public ScheduleResponse(boolean completed,String priority, LocalDate dueDate,
-                            String content,String note,String calendarType,
-                            String lunarDate,boolean leapMonth,UUID taskId) {
-     this.completed = completed;
-     this.priority = priority;
-     this.dueDate = dueDate;
-     this.content = content;
-     this.note = note;
-     this.calendarType = calendarType;
-     this.lunarDate = lunarDate;
-     this.leapMonth = leapMonth;
-     this.taskId = taskId;
+    private final boolean completed;
+    private final String priority;
+    private final LocalDate dueDate;
+    private final String content;
+    private final String note;
+    private final String calendarType;
+    private final String lunarDate;
+    private final boolean leapMonth;
+    private final UUID taskId;
+
+    public ScheduleResponse(UUID id, boolean completed, String priority, LocalDate dueDate,
+                            String content, String note, String calendarType,
+                            String lunarDate, boolean leapMonth, UUID taskId) {
+        this.id = id;
+        this.completed = completed;
+        this.priority = priority;
+        this.dueDate = dueDate;
+        this.content = content;
+        this.note = note;
+        this.calendarType = calendarType;
+        this.lunarDate = lunarDate;
+        this.leapMonth = leapMonth;
+        this.taskId = taskId;
+    }
+
+    public UUID getId() {
+        return id;
     }
 
     public boolean isCompleted() {
