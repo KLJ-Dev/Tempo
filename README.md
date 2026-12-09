@@ -267,3 +267,5 @@ UI는 React 18 + TypeScript + Vite 및 CSS Grid로 구성합니다. 기존 드�
 - Today, Upcoming, Calendar는 Schedule의 날짜별 조회 관점이다. 백엔드에 별도 Today/Upcoming 저장 객체를 추가하지 않는다.
 - 현재 백엔드는 Task/Schedule의 메모리 기반 REST API를 구현하며 PostgreSQL 저장은 후속 단계이다. API 규격과 검증 상태는 [제작과정.md](제작과정.md)의 04~06 항목을 참고한다.
 - 기존 React 화면의 localStorage 모델과 데이터 이전은 서버 연결 단계에서 처리한다. 서버 재시작 시 임시 데이터는 초기화된다.
+
+> 2026-12-09 재구성: 엔티티 우선 설계에 맞춰 기존 메모리 기반 Controller/DTO/Model/Service/Event 및 관련 테스트를 정리한다. 기존 API 구현은 Git 이력과 제작과정.md에 남긴다. 현재 Spring Boot 기본 실행 환경과 DB bootstrap SQL만 유지하며 API는 다시 구현한다.
