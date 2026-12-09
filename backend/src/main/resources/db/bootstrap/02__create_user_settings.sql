@@ -10,8 +10,8 @@ CREATE TABLE user_settings (
     -- 기본 업무 탭
     default_tab VARCHAR(20) NOT NULL,
 
-    -- 화면 테마
-    theme VARCHAR(20) NOT NULL,
+    -- 화면 테마 (L:LIGHT / D:DARK)
+    theme VARCHAR(20) NOT NULL DEFAULT 'L',
 
     -- 사용자 테이블 참조 (1:1 관계)
     FOREIGN KEY (user_id)
