@@ -8,7 +8,7 @@ ALTER ROLE tempo_user
 -- Tempo 데이터베이스 생성
 -- OWNER: 데이터베이스 소유자
 -- ENCODING: 문자 인코딩 방식
-CREATE DATABASE tempo_user
+CREATE DATABASE tempo
     OWNER tempo_user
     ENCODING 'UTF8';
 
