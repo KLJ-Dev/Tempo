@@ -5,7 +5,7 @@ CREATE TABLE users (
     -- 로그인 이메일, 중복 불가
     email VARCHAR(254) NOT NULL UNIQUE,
     -- 암호화된 비밀번호 해시
-    password_has VARCHAR(255) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
     -- 사용자 이름
     name VARCHAR(100) NOT NULL,
     -- 사용자 권한 (USER / ADMIN)
