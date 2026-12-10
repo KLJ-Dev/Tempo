@@ -61,7 +61,7 @@ PC와 모바일 브라우저는 동일한 백엔드 API를 통해 일정 데이�
 | Entity | 데이터베이스 매핑 |
 | DTO | API 요청 및 응답 데이터 |
 
-PostgreSQL을 데이터 저장소로 사용하고 Spring Data JPA를 통해 연동합니다.
+PostgreSQL을 데이터 저장소로 사용합니다. JDBC로 직접 구현한 뒤 JdbcTemplate과 Spring Data JPA를 순차적으로 적용하며 비교 학습합니다.
 
 > 현재 아키텍처는 초기 설계안이며 실제 구현이 완료되었다는 의미는 아닙니다.
 
@@ -98,7 +98,7 @@ PostgreSQL을 데이터 저장소로 사용하고 Spring Data JPA를 통해 연�
 | Upcoming | 중요도 · 날짜 · 구분(양력/음력) · 내용 · 비고 | id, priority, dueDate, calendarType, lunarDate, leapMonth, content, note, taskId |
 | Memo | 기존 데이터 이전용 | id, date, content |
 
-ID는 화면에 노출하지 않습니다. 중요도는 상·중·하, 기한은 YYYY-MM-DD 형식(미정 가능)으로 관리합니다. Today는 Task와 별도 모델이며 자동 날짜 변경·초기화는 하지 않습니다. 캘린더와 Upcoming은 동일한 일정 데이터를 사용합니다. Java Entity 및 PostgreSQL 테이블은 아직 구현하지 않았습니다.
+ID는 화면에 노출하지 않습니다. 중요도는 상·중·하, Task의 완료 기한은 YYYY-MM-DD 형식의 필수 값으로 관리합니다. 기존 기한 미입력 데이터는 임의 변경하지 않으며 사용자가 기한을 지정해야 합니다. Today는 Task와 별도 모델이며 자동 날짜 변경·초기화는 하지 않습니다. 캘린더와 Upcoming은 동일한 일정 데이터를 사용합니다. Java Entity는 아직 구현하지 않았으며 PostgreSQL 테이블은 저장소의 SQL로 정의되어 있습니다.
 
 ### 데이터 저장
 
@@ -231,7 +231,7 @@ UI는 React 18 + TypeScript + Vite 및 CSS Grid로 구성합니다. 기존 드�
   - Task: 완료, 중요도, 기한, 내용, 비고, 상위 Task
   - Today: 완료, 중요도, 날짜, 내용, 비고, 연결 Task
   - Upcoming: 중요도, 날짜, 구분, 내용, 비고, 연결 Task, 윤달
-- 내용 필수, Upcoming 날짜 필수. 완료 및 윤달 Y/N, 중요도 상/중/하(기본 중), 구분 양력/음력(기본 양력), Today 날짜 생략 시 오늘. 날짜 YYYY-MM-DD. 음력 날짜는 양력으로 변환하고 원본과 윤달 여부를 보존한다.
+- 내용 필수, Task 기한 및 Upcoming 날짜 필수. 완료 및 윤달 Y/N, 중요도 상/중/하(기본 중), 구분 양력/음력(기본 양력), Today 날짜 생략 시 오늘. 날짜 YYYY-MM-DD. 음력 날짜는 양력으로 변환하고 원본과 윤달 여부를 보존한다.
 - 상위/연결 Task는 전체 경로(예: 개발 / 디자인 패턴 공부)를 사용한다. 상위 Task부터 해석하여 기존 Task를 재사용한다. 중복 경로로 연결이 모호하거나 잘못된 날짜/값이 있으면 가져오지 않고 오류를 표시한다.
 - 유효한 파일은 신규 건수 확인 후 가져오기 버튼으로 추가한다. 기존 데이터는 덮어쓰지 않는다. Today/Upcoming은 날짜·내용·연결 Task 조합을 중복 기준으로 한다.
 - 빈 양식은 세 시트의 헤더를 자동 생성하여 다운로드한다.
