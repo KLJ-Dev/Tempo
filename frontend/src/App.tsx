@@ -175,7 +175,7 @@ function RecordGrid({ kind, rows, tasks, activeTask, onAdd, onPatch, onDelete, o
   function startAdd() { setDraft({ ...EMPTY_DRAFT, taskId: kind === 'task' ? undefined : activeTask || undefined, parentId: kind === 'task' ? activeTask || undefined : undefined }); setSelected(null); }
   function saveDraft(event: FormEvent) {
     event.preventDefault();
-    if (!draft || !draft.content.trim() || (kind === 'upcoming' && !draft.dueDate)) return;
+    if (!draft || !draft.content.trim() || (kind !== 'today' && !draft.dueDate)) return;
     onAdd({ ...draft, content: draft.content.trim() });
     setDraft(null);
   }
@@ -190,7 +190,7 @@ function RecordGrid({ kind, rows, tasks, activeTask, onAdd, onPatch, onDelete, o
         <input key={row.lunarDate || solar} aria-label="음력 날짜 YYYY-MM-DD" type="text" defaultValue={row.lunarDate || ''} placeholder="YYYY-MM-DD" onBlur={e => { const value = e.target.value.trim(); const converted = solarFor(value, !!row.leapMonth); if (!converted) { e.target.value = row.lunarDate || ''; window.alert('유효한 음력 날짜를 입력하세요.'); return; } change({ dueDate: converted, lunarDate: value }); }}/>
         <label><input type="checkbox" checked={!!row.leapMonth} onChange={e => { const converted = solarFor(row.lunarDate || '', e.target.checked); if (!converted) { window.alert('해당 음력 날짜에 윤달이 없습니다.'); return; } change({ dueDate: converted, leapMonth: e.target.checked }); }}/>윤달</label><small>{solar}</small>
       </div>;
-      return <input aria-label={label} type="date" value={solar} onChange={e => change({ dueDate: e.target.value })}/>;
+      return <input aria-label={label} type="date" required={kind === 'task' || kind === 'upcoming'} form={isDraft ? formId : undefined} value={solar} onChange={e => { if (!isDraft && kind === 'task' && !e.target.value) return; change({ dueDate: e.target.value }); }}/>;
     }
     const field = <input aria-label={label} className={column === 'content' && 'completed' in row && row.completed ? 'completed-text' : ''} value={row[column]} placeholder={isDraft ? (column === 'content' ? '내용 입력' : '비고 입력') : ''} required={isDraft && column === 'content'} form={isDraft ? formId : undefined} autoFocus={isDraft && column === 'content'} onChange={e => change({ [column]: e.target.value })}/>;
     if (column === 'content' && kind === 'task') {
@@ -228,7 +228,7 @@ function RecordGrid({ kind, rows, tasks, activeTask, onAdd, onPatch, onDelete, o
         </tbody>
       </table>
     </div>
-    {draft && <div className="draft-actions"><span>새 레코드</span><button className="button secondary" onClick={() => setDraft(null)}>취소</button><button className="button primary" form={formId} type="submit" disabled={!draft.content.trim() || (kind === 'upcoming' && !draft.dueDate)}>저장</button></div>}
+    {draft && <div className="draft-actions"><span>새 레코드</span><button className="button secondary" onClick={() => setDraft(null)}>취소</button><button className="button primary" form={formId} type="submit" disabled={!draft.content.trim() || (kind !== 'today' && !draft.dueDate)}>저장</button></div>}
   </section>;
 }
 
@@ -390,7 +390,7 @@ function ExcelImport({data,onImport}:{data:Store;onImport:(batch:ImportBatch)=>v
         if(sheet.rowCount>10001||sheet.columnCount>100)throw Error(name+' 시트는 10,000행 및 100열 이하만 지원합니다.');
         const headers=new Map<string,number>();
         sheet.getRow(1).eachCell((cell,col)=>{const key=cell.text.trim();if(headers.has(key))throw Error(name+' 중복 헤더: '+key);headers.set(key,col);});
-        if(!headers.has('내용')||(name==='Upcoming'&&!headers.has('날짜')))throw Error(name+' 시트의 필수 헤더를 확인하세요.');
+        if(!headers.has('내용')||(name==='Task'&&!headers.has('기한'))||(name==='Upcoming'&&!headers.has('날짜')))throw Error(name+' 시트의 필수 헤더를 확인하세요.');
         sheet.eachRow((row,line)=>{
           if(line===1)return;
           const values:Record<string,unknown>={};
@@ -425,7 +425,9 @@ function ExcelImport({data,onImport}:{data:Store;onImport:(batch:ImportBatch)=>v
             if(seenTask.has(path))throw Error('같은 Task 경로가 중복되었습니다.');
             seenTask.add(path);
             if(paths.has(path)) { if(!paths.get(path))throw Error('기존 Task 경로가 중복되었습니다.'); continue; }
-            const item:Task={id:r.id,parentId:parentId||undefined,content,priority:importPriority(v['중요도']),completed:importBoolean(v['완료']),dueDate:validateSolar(importDate(v['기한'],date1904)),note:text(v['비고'])};
+            const dueDate=validateSolar(importDate(v['기한'],date1904));
+            if(!dueDate)throw Error('Task 기한은 필수입니다.');
+            const item:Task={id:r.id,parentId:parentId||undefined,content,priority:importPriority(v['중요도']),completed:importBoolean(v['완료']),dueDate,note:text(v['비고'])};
             batch.task.push(item);paths.set(path,item.id);
           }catch(e){fail('Task',r.line,e);}
         }
@@ -489,7 +491,7 @@ function TaskDialog({id,data,onClose,onOpen,onAdd,onPatch,onDelete}:{id:string;d
           <label>내용<input value={task.content} onChange={e=>onPatch(id,{content:e.target.value})}/></label>
           <label>완료<input type="checkbox" checked={task.completed} onChange={e=>onPatch(id,{completed:e.target.checked})}/></label>
           <label>중요도<select value={task.priority} onChange={e=>onPatch(id,{priority:priority(e.target.value)})}><option>상</option><option>중</option><option>하</option></select></label>
-          <label>기한<input type="date" value={task.dueDate} onChange={e=>onPatch(id,{dueDate:e.target.value})}/></label>
+          <label>기한<input type="date" required value={task.dueDate} onChange={e=>{if(e.target.value)onPatch(id,{dueDate:e.target.value});}}/></label>
           <label className="task-dialog-note">비고<input value={task.note} onChange={e=>onPatch(id,{note:e.target.value})}/></label>
         </div>
         <div className="task-stats"><strong>{stats.percent}%</strong><progress max={100} value={stats.percent}/><span>Task {stats.done}/{stats.total} 완료 · 연결 Today {stats.todayDone}/{stats.todayTotal} 완료</span></div>
@@ -523,6 +525,7 @@ export default function App() {
   }, [data]);
 
   function add(kind: Kind, draft: Draft) {
+    if (kind === 'task' && !draft.dueDate) return;
     const row: RecordBase = { id: newId(), priority: draft.priority, content: draft.content, note: draft.note, taskId: kind === 'task' ? undefined : draft.taskId, date: kind === 'today' ? dateKey(currentDate) : undefined };
     setData(current => {
       if (kind === 'task') return { ...current, task: [...current.task, { ...row, completed: draft.completed, dueDate: draft.dueDate, parentId: draft.parentId }] };
@@ -531,6 +534,7 @@ export default function App() {
     });
   }
   function patch(kind: Kind, id: string, change: Partial<Draft>) {
+    if (kind === 'task' && 'dueDate' in change && !change.dueDate) return;
     if (kind === 'upcoming') { const { completed: _completed, ...scheduleChange } = change; void _completed; change = scheduleChange; }
     setData(current => {
       if (kind === 'task') return { ...current, task: current.task.map(row => row.id === id ? { ...row, ...change } : row) };
