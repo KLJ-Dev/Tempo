@@ -77,8 +77,6 @@
 .tempo-workspace button.tp-primary{background:var(--tw-accent,#6356af);color:#fff;border-color:transparent}
 .tempo-workspace button.tp-primary:hover:not(:disabled){background:var(--tw-accent,#6356af);filter:brightness(.93)}
 .tempo-workspace.tw-dark button.tp-primary{color:#191a1e}
-@media(max-width:1200px){.tw-open .tp-drag,.tw-open .tp-resize{display:none}}
-@media(max-width:950px){.tp-drag,.tp-resize{display:none}}
 
 /* Configurable integer grid; scale changes physical grid width and row height. */
 /* Fixed X by Y square canvas; its full height participates in page layout. */
@@ -209,7 +207,7 @@
 .tp-template-head .tp-template-title span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tp-template-body{scrollbar-width:thin}
 @container (max-width: 150px){.tp-template-head{gap:3px;padding:4px}.tp-template-head small,.tp-template-title svg{display:none}.tp-template-controls{gap:2px}.tempo-workspace .tp-template-head .tp-template-controls button{padding:3px;min-width:23px;min-height:23px;font-size:12px}.tp-template-title{font-size:11px!important}.tp-template-body{padding:4px 4px 17px}}
-@container (max-width: 76px){.tp-template-head>div:first-child{display:none}.tp-template-head{justify-content:flex-start;padding:2px}.tp-template-controls .tp-drag{display:none}.tempo-workspace .tp-template-head .tp-template-controls .tp-popover-trigger{min-width:22px;min-height:22px}.tp-template-body{padding:1px}.tp-resize{width:13px;height:13px;font-size:9px}}
+@container (max-width: 76px){.tp-template-head>div:first-child{display:none}.tp-template-head{justify-content:flex-start;padding:2px}.tp-template-controls{flex:1;min-width:0;gap:1px}.tempo-workspace .tp-template-head .tp-template-controls button{flex:1;min-width:0;width:50%;padding:0;min-height:20px}.tp-template-body{padding:1px}.tp-resize{width:13px;height:13px;font-size:9px}}
 @container (max-height: 80px){.tp-template-head{padding:2px 4px;min-height:0}.tp-template-head small{display:none}.tempo-workspace .tp-template-head .tp-template-controls button{padding:2px 4px;min-height:20px}.tp-template-body{padding:1px}}
 /* Destructive action belongs to the end of the scrolling document, not the fixed footer. */
 .tp-settings-scroll>.tp-popover-danger-section{flex-shrink:0;margin-top:0;padding-top:14px}
@@ -251,3 +249,9 @@
 .tempo-workspace .tp-textbox-input{box-sizing:border-box;width:100%;flex:1;min-height:24px;min-width:0;resize:none;border:0;background:transparent;color:var(--tw-ink);font:inherit;font-size:13px;line-height:1.65;padding:5px;outline:none;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 .tp-textbox-input::placeholder{color:var(--tw-muted)}
 .tp-textbox-input:focus-visible{outline:1px solid var(--tw-accent);outline-offset:-1px;border-radius:4px}
+
+/* Keep the existing Pointer Events drag/resize controls usable at every viewport width. */
+.tempo-workspace .tp-template-head .tp-template-controls .tp-drag{display:inline-flex;align-items:center;justify-content:center;touch-action:none;cursor:grab}
+.tempo-workspace .tp-template .tp-resize{display:flex;align-items:center;justify-content:center;touch-action:none;z-index:2}
+@media(pointer:coarse){.tempo-workspace .tp-template-head .tp-template-controls button{min-height:28px}.tempo-workspace .tp-template .tp-resize{width:26px;height:26px}}
+@container (max-width: 76px){.tempo-workspace .tp-template-head .tp-template-controls button{min-width:0;min-height:0;height:clamp(8px,35cqh,24px);padding:0;font-size:clamp(8px,30cqw,13px);line-height:1}.tempo-workspace .tp-template .tp-resize{width:clamp(6px,42cqw,20px);height:clamp(6px,40cqh,20px);font-size:clamp(7px,30cqw,12px)}}
