@@ -86,3 +86,8 @@ export const isBlankRow = (row:DataRow, columns:DataColumn[]) => columns.every(c
 export function clampMove(t:TemplateInstance,grid:GridSettings):TemplateInstance {
  return {...t,x:Math.max(0,Math.min(grid.columns-t.width,t.x)),y:Math.max(0,Math.min(grid.rows-t.height,t.y))};
 }
+
+// Resize keeps the top-left anchor and clamps the requested dimensions to the fixed canvas.
+export function clampResize(t:TemplateInstance,grid:GridSettings):TemplateInstance {
+ return {...t,width:Math.max(1,Math.min(grid.columns-t.x,t.width)),height:Math.max(1,Math.min(grid.rows-t.y,t.height))};
+}
