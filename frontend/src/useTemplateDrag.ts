@@ -100,11 +100,9 @@ export function useTemplateDrag() {
    const speed=(distance:number)=>Math.min(18,Math.max(0,(edge-distance)/2.4));
    if(x>=left&&x<=right&&y>=top&&y<=bottom){
     const next=current().next;
-    const maxW=settings.columns-template.x,maxH=settings.rows-template.y;
+    const maxH=settings.rows-template.y;
     if(y-top<edge)scroller.scrollTop=Math.max(0,scroller.scrollTop-speed(y-top));
     else if(bottom-y<edge&&(!resizing||next.height<maxH))scroller.scrollTop=Math.min(scroller.scrollHeight-scroller.clientHeight,scroller.scrollTop+speed(bottom-y));
-    if(x-left<edge)scroller.scrollLeft=Math.max(0,scroller.scrollLeft-speed(x-left));
-    else if(right-x<edge&&(!resizing||next.width<maxW))scroller.scrollLeft=Math.min(scroller.scrollWidth-scroller.clientWidth,scroller.scrollLeft+speed(right-x));
    }
    paint();raf=requestAnimationFrame(frame);
   }
