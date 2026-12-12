@@ -1,5 +1,5 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
-import { contentScale, validLayout, type GridSettings, type TemplateInstance } from './workspaceModel';
+import { clampMove, contentScale, validLayout, type GridSettings, type TemplateInstance } from './workspaceModel';
 
 // Shared measurement keeps the live card and drag preview at the same content scale.
 export function applyTemplateContentScale(body:HTMLElement):void {
@@ -50,9 +50,11 @@ export function useTemplateDrag() {
   const current=()=>{
    const g=geometry(),clip=scroller.getBoundingClientRect();
    const geo={left:g.rect.left,top:g.rect.top,stepX:g.stepX,stepY:g.stepY};
-   const next=resizing?resizeCandidateAt(template,geo,x,y,edgeOffsetX,edgeOffsetY,g.gapX,g.gapY):candidateAt(template,geo,x,y,grabX,grabY);
+   const next=resizing?resizeCandidateAt(template,geo,x,y,edgeOffsetX,edgeOffsetY,g.gapX,g.gapY):clampMove(candidateAt(template,geo,x,y,grabX,grabY),settings);
    const inside=x>=Math.max(g.rect.left,clip.left,0)&&x<=Math.min(g.rect.right,clip.right,window.innerWidth)&&y>=Math.max(g.rect.top,clip.top,0)&&y<=Math.min(g.rect.bottom,clip.bottom,window.innerHeight);
-   return {...g,next,valid:inside&&validLayout(next,siblings,settings)};
+   // Movement follows the clamped footprint, not the pointer's membership in the canvas.
+   // Resizing retains its existing boundary behavior.
+   return {...g,next,valid:(!resizing||inside)&&validLayout(next,siblings,settings)};
   };
   function activate(){
    started=true;onStart();

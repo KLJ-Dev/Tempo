@@ -221,7 +221,18 @@ Moment 창형도 펼친 리스트형과 동일한 제목·템플릿 수·유형 
 - `useTemplateDrag.ts`: Moment 내부 자동 스크롤 제거. 기존 좌표, 정사각형 스냅, 충돌 검증과 크기 제한 없는 템플릿 배치는 유지한다. 페이지 자동 스크롤은 추가하지 않는다.
 - 검증: 변경된 CSS 규칙을 격리 Chromium에서 144개 폭/열/행/배율 조합으로 검사. 정사각형 셀, 가로 넘침 없음, 전체 높이 표시, Moment scrollTop=0 및 긴 88개 조합의 페이지 높이 확장 확인. 전체 React 빌드 및 실제 앱 통합 테스트 미수행.
 
-## 21. GitHub 협업 및 다음 작업
+## 21. TextBox 및 유효 경계 드롭
+
+TextBox는 Calendar/DataBox와 동등한 독립 Template 유형(TEXTBOX)으로 추가한다. Moment의 + TextBox 버튼으로 생성하고 초기 크기는 6×2(가용 칸에 맞춤), 내용은 PreviewContent.text의 일반 텍스트로 최대 20,000자, 줄바꿈과 브라우저 자동 저장을 지원한다. 기존 공통 배치·크기·디자인·비율 옵션·삭제 확인을 재사용한다. Calendar/DataBox 및 구버전 데이터는 유지한다. 드래그 이동은 포인터가 Moment/Chapter 영역을 벗어나더라도 원래 Moment 내 가장 가까운 경계 정수 좌표로 보정하고 보정 위치가 유효하면 초록색 표시 및 드롭을 허용한다. 충돌하면 거부하며 다른 템플릿 자동 이동, Moment 간 이동/확장 및 리사이즈 경계 정책 변경은 하지 않는다.
+
+페이지화 설계 후보: 현재 그리드 편집 구조는 유지하고 향후 Chapter 열람 모드에서 편집 버튼/격자를 숨기며 Moment 순서대로 문서처럼 표시한다. TextBox 자동 높이와 그리드·문서 블록 혼합 배치는 후속 검토 사항이며 이번에 페이지 모드나 DB 스키마를 구현하지 않는다.
+
+- `workspaceModel.ts`: TEXTBOX, 초기 크기, text 저장 검증 및 clampMove 함수.
+- `PreviewTemplates.tsx`, `ChapterWorkspace.tsx`, `platform.css`: 텍스트 입력 UI 및 공통 템플릿 설정·요약 연결.
+- `useTemplateDrag.ts`: 이동 후보를 먼저 경계에 보정하고 같은 후보를 미리보기 및 커밋 검증에 사용. 리사이즈 정책 유지.
+- 검증: 실제 Git blob 900822e15a1c86ea926ed1071143056aaf042ee1 / 2ac0c5a6025b79b495668530361f9ebbfd2f46f1과 일치하는 모델·훅 strict TypeScript 검사(React 타입 스텁), Node 신규 생성/텍스트 저장 복원/기존 데이터/경계 보정/충돌/잘못된 텍스트 거부 테스트 통과. 전체 React 빌드 및 브라우저 통합 테스트 미수행.
+
+## 22. GitHub 협업 및 다음 작업
 
 - [PR #49](https://github.com/KLJ-Dev/Tempo/pull/49)의 병합 상태 및 최신 디자인 문서 브랜치를 작업 시작 시 다시 확인한다. PR #49와 메인 UI PR #52는 main 병합 완료. 후속 작업은 최신 main을 기준으로 한다. 중복 PR/충돌을 방지하고 실제 개발은 별도 브랜치에서 진행한다.
 - Issue #50에 결정·검증을 누적한다. 전체 설계 Issue는 아직 종료하지 않는다. STEP 01 세부 화면과 STEP 02~05의 기능 우선순위/ERD/API/개발 순서가 남아 있다.
