@@ -18,7 +18,7 @@ export function resizeCandidateAt(template:TemplateInstance,geometry:DragGeometr
  return {...template,width:Math.round((clientX+edgeOffsetX-geometry.left-template.x*geometry.stepX+gapX)/geometry.stepX),height:Math.round((clientY+edgeOffsetY-geometry.top-template.y*geometry.stepY+gapY)/geometry.stepY)};
 }
 
-type Options = {mode?:'move'|'resize';dynamicRows?:boolean;template:TemplateInstance;grid:GridSettings;siblings:TemplateInstance[];onCommit:(next:TemplateInstance)=>void;onStart:()=>void;onInvalid:()=>void};
+type Options = {mode?:'move'|'resize';template:TemplateInstance;grid:GridSettings;siblings:TemplateInstance[];onCommit:(next:TemplateInstance)=>void;onStart:()=>void;onInvalid:()=>void};
 export function useTemplateDrag() {
  const stopRef=useRef<(()=>void)|null>(null);
  useEffect(()=>()=>stopRef.current?.(),[]);
@@ -33,9 +33,7 @@ export function useTemplateDrag() {
   const card:HTMLElement=cardElement,grid:HTMLElement=gridElement,root:HTMLElement=rootElement;
   event.preventDefault();
   stopRef.current?.();
-  const {template,grid:settings,siblings,onCommit,onStart,onInvalid,mode='move',dynamicRows=false}=options;
-  const originalRows=grid.style.getPropertyValue('--tp-rows');
-  const otherRows=Math.max(1,...siblings.filter(t=>t.templateId!==template.templateId&&t.momentId===template.momentId&&(t.gridBlockId??'main')===(template.gridBlockId??'main')).map(t=>t.y+t.height));
+  const {template,grid:settings,siblings,onCommit,onStart,onInvalid,mode='move'}=options;
   const resizing=mode==='resize';
   const pointerId=event.pointerId,source=card.getBoundingClientRect();
   const grabX=event.clientX-source.left,grabY=event.clientY-source.top;
@@ -73,9 +71,6 @@ export function useTemplateDrag() {
   function paint(){
    if(!ghost||!target||!status)return;
    const {rect,stepX,stepY,gapX,gapY,next,valid}=current();
-   const rows=dynamicRows?Math.max(otherRows,next.y+next.height):settings.rows;
-   if(dynamicRows)grid.style.setProperty('--tp-rows',String(rows));
-   const bottom=dynamicRows?rect.top+rows*stepY-gapY:rect.bottom;
    const cx=resizing?template.x:Math.max(0,Math.min(settings.columns-template.width,next.x));
    const cy=resizing?template.y:Math.max(0,Math.min(settings.rows-template.height,next.y));
    const left=rect.left+cx*stepX,top=rect.top+cy*stepY;
@@ -83,11 +78,11 @@ export function useTemplateDrag() {
    const previewH=next.height;
    const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value));
    const ghostLeft=resizing?left:clamp(x-grabX,rect.left,rect.right-source.width);
-   const ghostTop=resizing?top:clamp(y-grabY,rect.top,bottom-source.height);
+   const ghostTop=resizing?top:clamp(y-grabY,rect.top,rect.bottom-source.height);
    ghost.style.transform='translate3d('+ghostLeft+'px,'+ghostTop+'px,0)';
    if(resizing){
     const maxW=rect.right-left;
-    const maxH=dynamicRows?(settings.rows-template.y)*stepY-gapY:rect.bottom-top;
+    const maxH=rect.bottom-top;
     ghost.style.width=clamp(x+edgeOffsetX-left,Math.min(stepX-gapX,maxW),maxW)+'px';
     ghost.style.height=clamp(y+edgeOffsetY-top,Math.min(stepY-gapY,maxH),maxH)+'px';
     if(template.style.proportionalContent){const body=ghost.querySelector<HTMLElement>('.tp-template-body');if(body)applyTemplateContentScale(body)}
@@ -117,7 +112,6 @@ export function useTemplateDrag() {
    window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',cancel);window.removeEventListener('keydown',key,true);window.removeEventListener('blur',abort);window.removeEventListener('resize',abort);handle.removeEventListener('lostpointercapture',lost);
    if(handle.hasPointerCapture(pointerId))handle.releasePointerCapture(pointerId);
    grid.classList.remove('tp-grid-dragging');grid.style.removeProperty('--tp-drag-step');
-   if(dynamicRows){if(originalRows)grid.style.setProperty('--tp-rows',originalRows);else grid.style.removeProperty('--tp-rows')}
    target?.remove();status?.remove();card.classList.remove('tp-drag-source');stopRef.current=null;
    if(ghost){
     const node=ghost;ghost=null;
