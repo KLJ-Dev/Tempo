@@ -163,13 +163,13 @@
 .tp-settings-scroll{display:flex;flex-direction:column;gap:22px;min-height:0;max-height:min(48vh,390px);overflow-y:auto;overscroll-behavior:contain;padding:0 5px 5px 0;scrollbar-width:thin}
 .tp-settings-section{display:grid;gap:10px;flex-shrink:0;min-width:0;scroll-margin-top:0}
 .tp-settings-section h2{margin:0 0 3px;padding:4px 0 10px;border-bottom:1px solid var(--tw-line);font-size:18px;font-weight:650;letter-spacing:-.35px;color:var(--tw-ink)}
-.tp-settings-section:last-child{min-height:min(48vh,390px);align-content:start}
+.tp-settings-section[aria-label="연결"]{min-height:min(48vh,390px);align-content:start}
 .tp-settings-section .tp-layout-fields{min-width:0}
 .tp-settings-section .tp-layout-fields label{min-width:0}
 .tp-settings-section input,.tp-settings-section select{box-sizing:border-box;min-width:0;width:100%}
 .tp-settings-section .tp-check input{width:auto}
 .tp-anchored-popover .tp-editor:has(.tp-settings-scroll)>.tp-primary,.tp-anchored-popover .tp-editor:has(.tp-settings-scroll)>.tp-popover-danger-section{flex-shrink:0}
-@media(max-height:500px){.tp-settings-scroll{max-height:170px}.tp-settings-section:last-child{min-height:170px}}
+@media(max-height:500px){.tp-settings-scroll{max-height:170px}.tp-settings-section[aria-label="연결"]{min-height:170px}}
 
 /* Chapter Moment view modes: shared records, different overview density. */
 .tempo-workspace .tp-moment-views{display:inline-flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--tw-line);border-radius:8px;background:var(--tw-soft);flex-shrink:0}
@@ -200,3 +200,24 @@
 .tp-view-list>.tp-moment-expanded,.tp-view-summary>.tp-moment-expanded{padding:0 14px 14px}
 .tp-view-list>.tp-moment-expanded>.tp-moment-overview,.tp-view-summary>.tp-moment-expanded>.tp-moment-overview{padding:13px 0;margin-bottom:12px;border-bottom:1px solid var(--tw-line);border-radius:0}
 @media(max-width:760px){.tp-chapter-hero .tp-actions{align-self:flex-end}.tp-view-list .tp-moment-overview{flex-wrap:wrap}.tp-view-list .tp-overview-main{flex-basis:60%}.tp-view-summary{grid-template-columns:1fr}}
+
+/* Flexible template sizes. Content zoom changes uniformly without locking the card aspect. */
+.tp-template-content{min-width:0;min-height:100%}
+.tp-content-proportional{zoom:var(--tp-content-zoom,1)}
+.tp-template{container-type:size}
+.tp-template-head{min-width:0}
+.tp-template-head .tp-template-title span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-template-body{scrollbar-width:thin}
+@container (max-width: 150px){.tp-template-head{gap:3px;padding:4px}.tp-template-head small,.tp-template-title svg{display:none}.tp-template-controls{gap:2px}.tempo-workspace .tp-template-head .tp-template-controls button{padding:3px;min-width:23px;min-height:23px;font-size:12px}.tp-template-title{font-size:11px!important}.tp-template-body{padding:4px 4px 17px}}
+@container (max-width: 76px){.tp-template-head>div:first-child{display:none}.tp-template-head{justify-content:flex-start;padding:2px}.tp-template-controls .tp-drag{display:none}.tempo-workspace .tp-template-head .tp-template-controls .tp-popover-trigger{min-width:22px;min-height:22px}.tp-template-body{padding:1px}.tp-resize{width:13px;height:13px;font-size:9px}}
+@container (max-height: 80px){.tp-template-head{padding:2px 4px;min-height:0}.tp-template-head small{display:none}.tempo-workspace .tp-template-head .tp-template-controls button{padding:2px 4px;min-height:20px}.tp-template-body{padding:1px}}
+/* Destructive action belongs to the end of the scrolling document, not the fixed footer. */
+.tp-settings-scroll>.tp-popover-danger-section{flex-shrink:0;margin-top:0;padding-top:14px}
+.tp-coordinate-details{border:1px solid var(--tw-line);border-radius:8px;padding:9px}
+.tp-coordinate-details>summary{cursor:pointer;color:var(--tw-muted);font-size:12px}
+.tp-coordinate-details[open]>summary{margin-bottom:10px}
+.tp-proportional-option{font-weight:650}
+.tp-chapter-menu>button{display:flex;align-items:center;gap:9px}
+.tp-chapter-menu>button svg,.tp-add-moment-button svg{flex-shrink:0}
+.tempo-workspace .tp-add-moment-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px}
+@media(max-width:450px){.tp-add-moment-button span{display:none}}

@@ -1,5 +1,13 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
-import { limits, validLayout, type GridSettings, type TemplateInstance } from './workspaceModel';
+import { contentScale, validLayout, type GridSettings, type TemplateInstance } from './workspaceModel';
+
+// Shared measurement keeps the live card and drag preview at the same content scale.
+export function applyTemplateContentScale(body:HTMLElement):void {
+ const css=getComputedStyle(body);
+ const width=body.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
+ const height=body.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom);
+ body.style.setProperty('--tp-content-zoom',String(contentScale(width,height)));
+}
 
 export type DragGeometry = {left:number;top:number;stepX:number;stepY:number};
 export function candidateAt(template:TemplateInstance,geometry:DragGeometry,clientX:number,clientY:number,grabX:number,grabY:number):TemplateInstance {
@@ -73,11 +81,11 @@ export function useTemplateDrag() {
    const ghostTop=resizing?top:clamp(y-grabY,rect.top,rect.bottom-source.height);
    ghost.style.transform='translate3d('+ghostLeft+'px,'+ghostTop+'px,0)';
    if(resizing){
-    const limit=limits[template.templateType];
-    const maxW=Math.min(rect.right-left,limit.maxW*stepX-gapX);
-    const maxH=Math.min(rect.bottom-top,limit.maxH*stepY-gapY);
+    const maxW=rect.right-left;
+    const maxH=rect.bottom-top;
     ghost.style.width=clamp(x+edgeOffsetX-left,Math.min(32,maxW),maxW)+'px';
     ghost.style.height=clamp(y+edgeOffsetY-top,Math.min(32,maxH),maxH)+'px';
+    if(template.style.proportionalContent){const body=ghost.querySelector<HTMLElement>('.tp-template-body');if(body)applyTemplateContentScale(body)}
    }
    target.style.transform='translate3d('+(cx*stepX)+'px,'+(cy*stepY)+'px,0)';
    target.style.width=Math.max(1,previewW*stepX-gapX)+'px';target.style.height=Math.max(1,previewH*stepY-gapY)+'px';
@@ -91,8 +99,8 @@ export function useTemplateDrag() {
    const top=Math.max(0,clip.top),bottom=Math.min(window.innerHeight,clip.top+scroller.clientHeight);
    const speed=(distance:number)=>Math.min(18,Math.max(0,(edge-distance)/2.4));
    if(x>=left&&x<=right&&y>=top&&y<=bottom){
-    const next=current().next,limit=limits[template.templateType];
-    const maxW=Math.min(limit.maxW,settings.columns-template.x),maxH=Math.min(limit.maxH,settings.rows-template.y);
+    const next=current().next;
+    const maxW=settings.columns-template.x,maxH=settings.rows-template.y;
     if(y-top<edge)scroller.scrollTop=Math.max(0,scroller.scrollTop-speed(y-top));
     else if(bottom-y<edge&&(!resizing||next.height<maxH))scroller.scrollTop=Math.min(scroller.scrollHeight-scroller.clientHeight,scroller.scrollTop+speed(bottom-y));
     if(x-left<edge)scroller.scrollLeft=Math.max(0,scroller.scrollLeft-speed(x-left));
