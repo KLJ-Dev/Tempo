@@ -1,5 +1,5 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
-import { clampMove, contentScale, validLayout, type GridSettings, type TemplateInstance } from './workspaceModel';
+import { clampMove, clampResize, contentScale, validLayout, type GridSettings, type TemplateInstance } from './workspaceModel';
 
 // Shared measurement keeps the live card and drag preview at the same content scale.
 export function applyTemplateContentScale(body:HTMLElement):void {
@@ -30,7 +30,7 @@ export function useTemplateDrag() {
   const rootElement=handle.closest<HTMLElement>('.tempo-workspace');
   const scrollElement=gridElement?.closest<HTMLElement>('.tp-grid-scroll');
   if(!cardElement||!gridElement||!rootElement||!scrollElement||getComputedStyle(gridElement).display!=='grid')return;
-  const card:HTMLElement=cardElement,grid:HTMLElement=gridElement,root:HTMLElement=rootElement,scroller:HTMLElement=scrollElement;
+  const card:HTMLElement=cardElement,grid:HTMLElement=gridElement,root:HTMLElement=rootElement;
   event.preventDefault();
   stopRef.current?.();
   const {template,grid:settings,siblings,onCommit,onStart,onInvalid,mode='move'}=options;
@@ -48,13 +48,11 @@ export function useTemplateDrag() {
    return {rect,stepX:step,stepY:step,gapX,gapY};
   };
   const current=()=>{
-   const g=geometry(),clip=scroller.getBoundingClientRect();
+   const g=geometry();
    const geo={left:g.rect.left,top:g.rect.top,stepX:g.stepX,stepY:g.stepY};
-   const next=resizing?resizeCandidateAt(template,geo,x,y,edgeOffsetX,edgeOffsetY,g.gapX,g.gapY):clampMove(candidateAt(template,geo,x,y,grabX,grabY),settings);
-   const inside=x>=Math.max(g.rect.left,clip.left,0)&&x<=Math.min(g.rect.right,clip.right,window.innerWidth)&&y>=Math.max(g.rect.top,clip.top,0)&&y<=Math.min(g.rect.bottom,clip.bottom,window.innerHeight);
-   // Movement follows the clamped footprint, not the pointer's membership in the canvas.
-   // Resizing retains its existing boundary behavior.
-   return {...g,next,valid:(!resizing||inside)&&validLayout(next,siblings,settings)};
+   const next=resizing?clampResize(resizeCandidateAt(template,geo,x,y,edgeOffsetX,edgeOffsetY,g.gapX,g.gapY),settings):clampMove(candidateAt(template,geo,x,y,grabX,grabY),settings);
+   // Both operations validate the actual clamped footprint, not the raw pointer.
+   return {...g,next,valid:validLayout(next,siblings,settings)};
   };
   function activate(){
    started=true;onStart();
@@ -76,8 +74,8 @@ export function useTemplateDrag() {
    const cx=resizing?template.x:Math.max(0,Math.min(settings.columns-template.width,next.x));
    const cy=resizing?template.y:Math.max(0,Math.min(settings.rows-template.height,next.y));
    const left=rect.left+cx*stepX,top=rect.top+cy*stepY;
-   const previewW=resizing?Math.max(1,Math.min(settings.columns-cx,next.width)):template.width;
-   const previewH=resizing?Math.max(1,Math.min(settings.rows-cy,next.height)):template.height;
+   const previewW=next.width;
+   const previewH=next.height;
    const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value));
    const ghostLeft=resizing?left:clamp(x-grabX,rect.left,rect.right-source.width);
    const ghostTop=resizing?top:clamp(y-grabY,rect.top,rect.bottom-source.height);
@@ -85,8 +83,8 @@ export function useTemplateDrag() {
    if(resizing){
     const maxW=rect.right-left;
     const maxH=rect.bottom-top;
-    ghost.style.width=clamp(x+edgeOffsetX-left,Math.min(32,maxW),maxW)+'px';
-    ghost.style.height=clamp(y+edgeOffsetY-top,Math.min(32,maxH),maxH)+'px';
+    ghost.style.width=clamp(x+edgeOffsetX-left,Math.min(stepX-gapX,maxW),maxW)+'px';
+    ghost.style.height=clamp(y+edgeOffsetY-top,Math.min(stepY-gapY,maxH),maxH)+'px';
     if(template.style.proportionalContent){const body=ghost.querySelector<HTMLElement>('.tp-template-body');if(body)applyTemplateContentScale(body)}
    }
    target.style.transform='translate3d('+(cx*stepX)+'px,'+(cy*stepY)+'px,0)';
