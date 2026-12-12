@@ -125,3 +125,27 @@
 .tempo-workspace .tp-delete-action:hover:not(:disabled),.tempo-workspace .tp-editor .tp-delete-action:hover:not(:disabled){background:#ae303d;color:#fff;border-color:#ae303d}
 .tp-anchored-popover .tp-editor{min-width:0}
 .tp-anchored-popover .tp-editor input,.tp-anchored-popover .tp-editor select{max-width:100%}
+
+/* Android-style drag feedback: actual content follows pointer, snapped footprint indicates validity. */
+.tp-grid-dragging{background-image:linear-gradient(to right,var(--tw-line) 1px,transparent 1px),linear-gradient(to bottom,var(--tw-line) 1px,transparent 1px);background-size:var(--tp-drag-step-x) var(--tp-drag-step-y);outline:1px dashed var(--tw-line);outline-offset:3px;border-radius:5px}
+.tp-template-controls .tp-drag{touch-action:none;user-select:none;-webkit-user-select:none}
+.tp-template.tp-drag-source{opacity:.24;outline:1px dashed var(--tw-muted)}
+.tp-drop-target{position:fixed;left:0;top:0;pointer-events:none;z-index:59;border:2px dashed #28976d;border-radius:12px;background:#28976d22;transition:transform 110ms ease-out,background-color 100ms,border-color 100ms;box-sizing:border-box}
+.tp-drop-target[data-valid="false"]{border-color:#d14c57;background:#d14c5726}
+.tp-template.tp-drag-ghost{z-index:60;pointer-events:none;user-select:none;box-shadow:0 14px 36px #00000030;opacity:.93;border-color:#28976d;will-change:transform;overflow:visible}
+.tp-template.tp-drag-ghost[data-valid="false"]{border-color:#d14c57}
+.tp-drag-ghost .tp-template-body{overflow:hidden}
+.tp-drop-status{position:absolute;top:10px;left:50%;transform:translateX(-50%);border-radius:20px;padding:6px 12px;background:#21835d;color:#fff;white-space:nowrap;font-size:12px;font-weight:650;box-shadow:0 3px 10px #00000016}
+.tp-drag-ghost[data-valid="false"] .tp-drop-status{background:#b83e49}
+@media(prefers-reduced-motion:reduce){.tp-drop-target{transition:none}}
+/* More breathing room in chapter and template titles; descriptions remain editable, not displayed. */
+.tw-hero.tp-chapter-hero{align-items:center;padding:18px 0 22px}
+.tw-hero .tp-chapter-heading{display:flex;align-items:center;gap:13px;min-width:0;margin:0}
+.tp-chapter-heading span,.tp-chapter-title span,.tp-moment-title span,.tp-template-title span{overflow-wrap:anywhere;min-width:0}
+.tp-chapter-icon,.tp-moment-title svg,.tp-template-title svg{flex-shrink:0;color:var(--tw-muted)}
+.tp-chapter-row-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:7px}
+.tempo-workspace .tp-chapter-title{display:inline-flex;align-items:center;gap:11px}
+.tp-chapter-row{padding:18px 0}
+.tp-moment-head .tp-moment-title{display:flex;align-items:center;gap:9px}
+.tp-template-head .tp-template-title{display:flex;align-items:center;gap:7px}
+.tp-template-title svg{align-self:center}

@@ -141,7 +141,15 @@ Chapter 우상단은 톱니바퀴 하나만 표시(수정, Moment 추가, 필요
 - `platform.css`: 팝업과 삭제 영역 분리, 빨간 삭제 버튼 및 비활성 공유 스타일. 기존 기록 고정 패널, Moment 편집/삭제, 저장 키, Entity, Java/SQL은 유지.
 - 검증: 저장소 소스 및 변경 범위 정적 대조. 전체 React 빌드 및 실제 브라우저 위치/키보드/삭제 동작은 미검증.
 
-## 12. GitHub 협업 및 다음 작업
+## 12. Android식 드래그 미리보기 및 제목 정리
+
+템플릿 이동은 Pointer Events 및 requestAnimationFrame 기반으로 변경한다. 그립을 잡고 이동하면 실제 카드의 미리보기는 포인터를 따라가며 원본은 흐려진다. 격자 및 후보 배치 영역은 실시간 표시(초록: 배치 가능, 빨강: 충돌/경계 초과 등 배치 불가). 유효한 드롭만 저장하고, 불가 드롭은 원래 위치로 돌아간다. Esc·포인터 취소는 변경하지 않는다. 다른 카드 자동 밀어내기 및 다른 Moment 이동은 현재 미지원.
+
+- `useTemplateDrag.ts`: Pointer Events, 포인터 잡은 위치 보존, 정수 그리드 좌표 계산, `validLayout` 검증, 드래그 중 복제 카드와 격자 후보 영역, 드롭 스냅/복귀 애니메이션, 경계 스크롤, 포인터 취소 및 Esc 처리. reduced-motion 설정 존중. 신규 라이브러리 미도입.
+- `ChapterWorkspace.tsx` / `platform.css`: 기존 HTML5 드래그 이벤트를 교체, Chapter/Moment/Template 제목의 아이콘 및 간격 추가. Chapter 상세 및 목록의 설명 문구는 숨김(데이터/편집 유지). 기존 그리드·크기 조절·편집 팝업·저장 구조 보존. 좁은 화면에서는 기존 세로 배치 및 수치 설정 유지.
+- 검증: Git blob `63599c684a145f547ad0407847fee122a65fd6f4` 및 `c9c150768825ad2de45394814bd2683c69f230eb`와 일치하는 훅/모델 파일, 최소 React 타입 스텁 기반 strict TypeScript 검사 및 Node 좌표/충돌/경계 등 7개 검증 통과. 실제 React 의존성 및 브라우저 통합 검증은 미수행. 사용자 병합 승인 전 main 변경 금지.
+
+## 13. GitHub 협업 및 다음 작업
 
 - [PR #49](https://github.com/KLJ-Dev/Tempo/pull/49)의 병합 상태 및 최신 디자인 문서 브랜치를 작업 시작 시 다시 확인한다. PR #49와 메인 UI PR #52는 main 병합 완료. 후속 작업은 최신 main을 기준으로 한다. 중복 PR/충돌을 방지하고 실제 개발은 별도 브랜치에서 진행한다.
 - Issue #50에 결정·검증을 누적한다. 전체 설계 Issue는 아직 종료하지 않는다. STEP 01 세부 화면과 STEP 02~05의 기능 우선순위/ERD/API/개발 순서가 남아 있다.
