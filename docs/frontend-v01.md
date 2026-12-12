@@ -41,7 +41,7 @@
 GitHub Header/계정 팝업/My Chapters, Claude Sidebar/검색, Anytype Chapter 구성도 유지한다.
 
 - 화려한 배경·카드별 다색·네온·과한 그림자 및 글래스 효과를 지양한다. 감성은 조형에 담는다. 정보는 충분히 배치하되 업무용 ERP처럼 차갑지 않도록 한다.
-- AI 제안: 화이트/그레이/차콜 중심, 단일 강조색(바이올렛 후보), 라이트/다크 대응, 얇은 구분선, 부드러운 모서리, 둥근 선형 아이콘, 자연스러운 미세 전환. 정확한 디자인 토큰과 화면 밀도는 미확정.
+- AI 제안: 화이트/그레이/차콜 중심, 단일 강조색(바이올렛 후보), 라이트/다크 대응, 얇은 구분선, 부드러운 모서리, 둥근 선형 아이콘, 자연스러운 미세 전환. 사용자 선택: Signature(1안) + Focus(3안) 결합형. 초기 코드 토큰은 중립색/제한 바이올렛, Header 58px, Sidebar 205px, Drawer 286px, 카드 모서리 12px, compact 간격 11px. 폰트는 설치된 Pretendard/Noto Sans KR/Malgun Gothic/system fallback; 별도 웹폰트 설치 없음. 세부 토큰은 실제 화면 검증 후 조정 가능.
 - UI 서체 후보: Pretendard, SUIT, Nunito, Plus Jakarta Sans, Outfit, Space Grotesk, 고운돋움, 고운바탕, 마루부리. 본문 및 DataBox 가독성과 제목 감성을 구분하고, 실제 웹폰트 사용 전 한글 지원과 라이선스를 검토한다. 로고 글자는 일반 폰트로 다시 쓰지 않는다.
 - 로고 원본은 488×107 WebP. 고해상도/투명/벡터 제작 시 형태를 유지하고 품질·소형 아이콘·상표 검증을 별도로 보고한다.
 
@@ -86,7 +86,14 @@ AppHeader, Sidebar, ProfileMenu, ChapterList, ChapterView, MomentContainer, Temp
 
 첫 응답에서 현행 분석, 공통 디자인 시안, 구현 범위/순서를 제공한다. 확정된 로고와 레이아웃을 다시 선택하라고 하지 않는다. 미확정 디자인을 검토 후 프론트엔드 기능 코드 수정에 들어간다. 실제 테스트를 못 했으면 미검증으로 보고한다.
 
-## 7. GitHub 협업 및 다음 작업
+## 7. 1·3안 결합형 초기 구현
+
+- `frontend/src/Workspace.tsx`, `workspace.css`: 공식 WebP 원본의 data URI, Header/Sidebar, 계정 메뉴, Home/Chapter 화면, 선택 템플릿 Drawer, 공통 테마·밀도·모서리 즉시 변경(세션 상태), 반응형 레이아웃.
+- `App.tsx`: 기존 Calendar/Today/Upcoming/Task/Progress/설정/Excel/프로필/로그인 접근 유지, 원래 localStorage 키 및 CRUD 로직 변경 없음. Calendar/Today/Upcoming은 기존 고정 기록 뷰이며 신규 데이터 모델을 구현한 것은 아니다.
+- Chapter 목록은 기존 Home 진입만 지원. 새로 만들기·통합 검색·플러그인·알림은 비활성, 실제 인증·사용자 정의 DataBox·그리드 이동·개별 스타일 저장·공통 Source Binding은 미구현.
+- 변경 전후 소스 정적 대조 완료. 실제 npm build/브라우저 테스트는 미검증. 백엔드·DB·배포 변경 없음.
+
+## 8. GitHub 협업 및 다음 작업
 
 - [PR #49](https://github.com/KLJ-Dev/Tempo/pull/49)의 병합 상태 및 최신 디자인 문서 브랜치를 작업 시작 시 다시 확인한다. 현재 문서 작업은 PR #49 head를 기반으로 한다. 중복 PR/충돌을 방지하고 실제 개발은 별도 브랜치에서 진행한다.
 - Issue #50에 결정·검증을 누적한다. 전체 설계 Issue는 아직 종료하지 않는다. STEP 01 세부 화면과 STEP 02~05의 기능 우선순위/ERD/API/개발 순서가 남아 있다.
