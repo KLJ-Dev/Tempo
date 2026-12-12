@@ -56,9 +56,9 @@ GitHub Header/계정 팝업/My Chapters, Claude Sidebar/검색, Anytype Chapter 
 | Sidebar | Claude 참고, 새로 만들기(Chapter/Moment), Home, 검색, 플러그인 비활성, Chapter. Recent Chapters 없음. |
 | 계정/설정 | 프로필, 계정 설정, 테마, 로그아웃. 언어·시간대·기본 Chapter·날짜 형식·주 시작 요일은 세부 설계 후 확정. |
 | My Chapters | GitHub My repositories 참고; 이름/설명/소유자/Private/마지막 수정 시각, New Chapter, 검색/깔때기 Filter, Relevance/Last updated/Name, Likes 비활성. 가짜 공유/좋아요 수 금지. |
-| Chapter 상세 | Anytype 참고, 보기 모드 기본, 연필로 선택적 편집. Moment 컨테이너 배치. |
+| Chapter 상세 | 보기 모드 기본, 톱니바퀴 메뉴(수정/Moment 추가/Home 지정/공유 비활성/하단 삭제). Moment 컨테이너 배치. |
 | Moment/Template | Android 홈 그리드 기반 정수 x/y/width/height, 드래그·리사이즈, 템플릿별 min/max, 추가·삭제·복원. 칸 수·충돌·모바일 배치 정책은 미확정. |
-| 공통 Drawer | 기본/디자인/연결 탭, 이름·배경·폰트·글자색·테두리·모서리·미리보기 후보. 데스크톱 열림 시 본문 폭 조정. 초기 열림·폭·모바일 동작 미확정. |
+| 설정 UI | Template 연필 인접 팝업: 기본/디자인/연결 탭, 하단 빨간 삭제. Chapter/Moment 상세 설정은 기존 우측 Drawer. |
 | Calendar | 월 이동/오늘/날짜 선택/간단 메모/상세 편집 및 삭제. 기존 달력 및 양력/음력 보존 검토. |
 | DataBox | 빈 카드 + 버튼 → 이미지 또는 테이블 양식 선택. 테이블: 기본 Column1/Column2, 행·열 CRUD, 빈 행 제한, 셀 편집. 이미지: 파일 선택/표시/교체/삭제. 조건/수식 비활성. |
 | Data Connection | Input/Output 관계, Source Binding, 전체/오늘/예정/기한 초과 고정 필터. Calendar/Today/Upcoming 원본 복제 없음. OneWay/TwoWay 및 원본 삭제/연결 해제는 ERD/API 단계. |
@@ -117,7 +117,7 @@ AppHeader, Sidebar, ProfileMenu, ChapterList, ChapterView, MomentContainer, Temp
 
 ## 9. Workspace 사용성 보완
 
-Chapter/Moment 우상단 연필·− 버튼, 공통 우측 편집 Drawer, X/Y 칸 수 및 배율(기본 10×12, 100%; X 4~24, Y 3~1020, 배율 50~150%), 접이식 Sidebar, 새로 만들기 우측 Chapter 팝업, 검색 비활성, 바로가기 하단 추가/제거, DataBox 빈 행 추가 제한.
+Chapter 톱니바퀴 메뉴, Moment 우상단 연필·− 버튼, Template 연필 인접 팝업 및 하단 빨간 삭제, X/Y 칸 수 및 배율(기본 10×12, 100%; X 4~24, Y 3~1020, 배율 50~150%), 접이식 Sidebar, 새로 만들기 우측 Chapter 팝업, 검색 비활성, 바로가기 하단 추가/제거, DataBox 빈 행 추가 제한.
 
 - 새로 만들기 버튼 오른쪽 팝업에는 Chapter만 표시한다. 바로가기 목록 아래 추가 버튼은 저장된 Chapter 및 기존 기록 화면을 등록하고, −는 링크만 제거한다. 목록은 tempo:workspace:shortcuts:v1에 저장한다. 기존 기록 데이터는 제거하지 않는다.
 - Chapter/Moment 공통 편집 창에서 이름과 그리드 설정을 변경한다. Chapter 그리드 변경은 하위 Moment에 적용하며, 이름만 변경하는 경우 개별 설정을 유지한다. 기본값 10×12, 100%, 템플릿 min/max 기존 유지. 범위를 줄일 때 기존 배치 충돌/범위 검증, 기존 저장 시 Y 칸 수 자동 확장으로 호환성을 유지한다.
@@ -132,7 +132,16 @@ Chapter/Moment 우상단 연필·− 버튼, 공통 우측 편집 Drawer, X/Y �
 - `platform.css`: 기존 중립색 스타일의 빈 카드 및 양식 팝업. 한 카드에 양식 하나, 이미지 PNG/JPEG/WebP/GIF 파일당 1MB 이하로 제한. 전체 브라우저 저장 한도 및 저장 실패 안내는 기존 정책을 따른다. 서버 업로드와 영구 파일 저장은 후속.
 - 검증: Git blob c9c150768825ad2de45394814bd2683c69f230eb와 동일한 모델의 strict TypeScript 컴파일 및 신규 빈 상태/양식 선택/구버전 테이블 보존/이미지 형식·크기/저장 복원 테스트 통과. 전체 React 빌드 및 브라우저 파일 선택/팝업 동작은 미검증.
 
-## 11. GitHub 협업 및 다음 작업
+## 11. 편집 및 삭제 안전 정책
+
+Chapter 우상단은 톱니바퀴 하나만 표시(수정, Moment 추가, 필요한 경우 기본 Home 지정, 공유 비활성, 하단 빨간 삭제). Template 헤더는 연필만 편집 버튼으로 표시하고 삭제는 연필 인접 설정 팝업 최하단 빨간 버튼으로 분리. 삭제 확인 유지. Moment 편집 방식은 기존 유지.
+
+- `AnchoredPopover.tsx`: 공통 버튼 인접 팝업, Workspace 루트로 Portal 렌더링하여 카드 overflow에 잘리지 않도록 처리, 화면 경계/스크롤/크기 변화에 맞춰 위치 조정, 외부 클릭·Esc·닫기 지원.
+- `ChapterWorkspace.tsx`: 템플릿 추가 시 Drawer 자동 열림 제거, 연필 팝업에서 기존 설정 편집 및 하단 삭제 확인. Chapter 헤더의 수정/삭제/Moment 추가/Home 지정 버튼을 톱니바퀴 메뉴로 통합. 공유 외 신규 비활성 메뉴 없음. Chapter의 수정 메뉴는 기존 상세 Drawer를 사용한다.
+- `platform.css`: 팝업과 삭제 영역 분리, 빨간 삭제 버튼 및 비활성 공유 스타일. 기존 기록 고정 패널, Moment 편집/삭제, 저장 키, Entity, Java/SQL은 유지.
+- 검증: 저장소 소스 및 변경 범위 정적 대조. 전체 React 빌드 및 실제 브라우저 위치/키보드/삭제 동작은 미검증.
+
+## 12. GitHub 협업 및 다음 작업
 
 - [PR #49](https://github.com/KLJ-Dev/Tempo/pull/49)의 병합 상태 및 최신 디자인 문서 브랜치를 작업 시작 시 다시 확인한다. PR #49와 메인 UI PR #52는 main 병합 완료. 후속 작업은 최신 main을 기준으로 한다. 중복 PR/충돌을 방지하고 실제 개발은 별도 브랜치에서 진행한다.
 - Issue #50에 결정·검증을 누적한다. 전체 설계 Issue는 아직 종료하지 않는다. STEP 01 세부 화면과 STEP 02~05의 기능 우선순위/ERD/API/개발 순서가 남아 있다.
