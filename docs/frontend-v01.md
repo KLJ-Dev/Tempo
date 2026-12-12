@@ -153,7 +153,18 @@ Chapter 우상단은 톱니바퀴 하나만 표시(수정, Moment 추가, 필요
 
 시안은 실제 실행 캡처가 아닌 배치 피드백 명세다. 브라우저 탭 제목은 `Tempo`만 사용한다. 파비콘은 공식 WebP 로고의 책 심볼을 잘라 활용하며 원본 로고는 변경하지 않는다. `frontend/index.html` 제목 및 `public/favicon.svg` 연결. 브라우저 표시/캐시 갱신은 미검증.
 
-## 13. GitHub 협업 및 다음 작업
+## 13. 실시간 크기 조절 및 설정 ScrollSpy
+
+템플릿 우측 하단 핸들은 이동과 동일한 Pointer Events/requestAnimationFrame 기반 크기 조절을 사용한다. 좌측 상단을 고정하고 미리보기 크기는 포인터를 따라 연속적으로 변경한다. 정수 칸 후보는 초록/빨강 점선과 W×H 및 변경 가능/불가로 표시하며, min/max·그리드 경계·충돌을 검사한다. 유효한 크기만 저장하고 불가/취소 시 기존 크기를 보존한다. 좁은 화면은 기존 숫자 설정을 유지한다.
+
+Template 설정 팝업은 기본·디자인·연결을 한 화면에 연속 배치한다. 각 섹션은 Markdown 대제목처럼 제목 아래 구분선을 표시한다. 상단 세 메뉴는 스크롤 영역 밖에 고정하고 메뉴 클릭 시 해당 섹션으로 이동하며, 본문 스크롤 시 현재 섹션 메뉴를 활성화한다(ScrollSpy). 변경 적용과 하단 빨간 삭제 버튼은 유지한다. Chapter/Moment Drawer는 이번 범위에서 변경하지 않는다.
+
+- `useTemplateDrag.ts`: move/resize 공통 처리, 포인터의 핸들 오프셋 보존, resizeCandidateAt 정수 크기 계산, 연속 픽셀 미리보기, 스냅/복귀 애니메이션, 기존 취소 및 저장 검증 공유.
+- `ChapterWorkspace.tsx`: 이전 pointerup 기반 크기 계산 제거. 기존 TemplateEditor 필드를 세 섹션으로 연속 렌더링하고 독립 스크롤 영역 및 상단 활성 메뉴를 연결. 기존 팝업, 적용, 삭제 확인, 저장 구조 보존.
+- `platform.css`: 크기 후보 애니메이션, 섹션 제목과 구분선, 메뉴 고정, 독립 스크롤, reduced-motion 지원.
+- 검증: 실제 Git blob 0638531e7f1211f1e7a5baf10f90727a2c41e418 및 c9c150768825ad2de45394814bd2683c69f230eb와 일치하는 훅/모델 파일의 최소 React 타입 스텁 기반 strict TypeScript 검사 및 Node 10개 assertion(크기 유지/확장/최소 크기/오른쪽·아래 경계/겹침/인접/이동/반올림 등) 통과. 전체 React 빌드 및 브라우저 리사이즈/ScrollSpy 체감은 미검증. 기존 데이터 모델 및 Java/SQL 변경 없음.
+
+## 14. GitHub 협업 및 다음 작업
 
 - [PR #49](https://github.com/KLJ-Dev/Tempo/pull/49)의 병합 상태 및 최신 디자인 문서 브랜치를 작업 시작 시 다시 확인한다. PR #49와 메인 UI PR #52는 main 병합 완료. 후속 작업은 최신 main을 기준으로 한다. 중복 PR/충돌을 방지하고 실제 개발은 별도 브랜치에서 진행한다.
 - Issue #50에 결정·검증을 누적한다. 전체 설계 Issue는 아직 종료하지 않는다. STEP 01 세부 화면과 STEP 02~05의 기능 우선순위/ERD/API/개발 순서가 남아 있다.
