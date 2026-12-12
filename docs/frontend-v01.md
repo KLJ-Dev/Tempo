@@ -74,6 +74,8 @@ AppHeader, Sidebar, ProfileMenu, ChapterList, ChapterView, MomentContainer, Temp
 
 ## 6. 제작 순서와 검증
 
+**최신 사용자 결정:** 프론트엔드 전면 개편 우선. 로그인/회원가입 좌우 분할 UI, Chapter/Moment CRUD 화면, 공통 TemplateInstance 및 CALENDAR/DATABOX 렌더링·배치/설정 순으로 진행한다. 1차 모델은 User/UserSetting/Chapter/Moment/TemplateInstance 5개이며 sourceId와 실제 일정/행/열 모델은 2차 확장. 백엔드 없는 상태에서는 명시적인 로컬 미리보기만 지원하며 가짜 인증 및 비밀번호 저장은 금지한다. 기존 기록 및 저장 키를 보존한다.
+
 | 단계 | 작업 | 확인 |
 |---|---|---|
 | FE-01 | 문서/Issue/브랜치/소스 분석 | 현행 기능, 기존 저장 키, PR #49 의존성 확인 |
