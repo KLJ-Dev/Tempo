@@ -23,8 +23,10 @@ export const freshContent = (kind: TemplateType): PreviewContent => ({events: []
 export const newChapter = (name: string, sortOrder: number): Chapter => ({chapterId:id(),userId:null,name,description:'',sortOrder,updatedAt:new Date().toISOString(),grid:{...DEFAULT_GRID}});
 export const newMoment = (chapterId: string, sortOrder: number, grid: GridSettings=DEFAULT_GRID): Moment => ({momentId:id(),chapterId,name:'새 Moment',sortOrder,gridColumns:grid.columns,gridRows:grid.rows,gridScale:grid.scale,style:{}});
 export function newTemplate(moment: Moment, kind: TemplateType, siblings: TemplateInstance[]): TemplateInstance {
- const d = limits[kind];
- return {templateId:id(),momentId:moment.momentId,templateType:kind,name:kind==='CALENDAR'?'Calendar':'DataBox',x:0,y:siblings.reduce((max,t)=>Math.max(max,t.y+t.height),0),width:Math.min(d.w,moment.gridColumns),height:Math.min(d.h,momentGrid(moment).rows),style:{},settings:kind==='CALENDAR'?{weekStart:'MONDAY'}:{showHeader:true}};
+ const d=limits[kind],grid=momentGrid(moment);
+ const template:TemplateInstance={templateId:id(),momentId:moment.momentId,templateType:kind,name:kind==='CALENDAR'?'Calendar':'DataBox',x:0,y:0,width:Math.min(d.w,grid.columns),height:Math.min(d.h,grid.rows),style:{},settings:kind==='CALENDAR'?{weekStart:'MONDAY'}:{showHeader:true}};
+ for(let y=0;y<=grid.rows-template.height;y++)for(let x=0;x<=grid.columns-template.width;x++){const next={...template,x,y};if(validLayout(next,siblings,grid))return next}
+ return {...template,y:grid.rows}; // rejected by caller: no free rectangle
 }
 export function initialStore(): PreviewStore {
  const chapter=newChapter('Home',0),moment=newMoment(chapter.chapterId,0);
@@ -57,5 +59,5 @@ export function validLayout(t: TemplateInstance, siblings: TemplateInstance[], g
  return [t.x,t.y,t.width,t.height].every(Number.isInteger)&&t.x>=0&&t.y>=0&&t.y+t.height<=grid.rows&&t.width>=d.minW&&t.width<=d.maxW&&t.height>=d.minH&&t.height<=d.maxH&&t.x+t.width<=grid.columns&&!siblings.some(s=>overlaps(t,s));
 }
 
-// A row with only unset/blank cells or unchecked default booleans is a draft.
-export const isBlankRow = (row:DataRow, columns:DataColumn[]) => columns.every(c=>{const v=row.values[c.id];return v===undefined||v===null||(typeof v==='string'&&v.trim()==='')||(c.type==='BOOLEAN'&&v===false)});
+// False and zero are meaningful values; only unset/whitespace cells are blank.
+export const isBlankRow = (row:DataRow, columns:DataColumn[]) => columns.every(c=>{const v=row.values[c.id];return v===undefined||v===null||(typeof v==='string'&&v.trim()==='')});
