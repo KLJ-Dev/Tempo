@@ -54,7 +54,7 @@ Tempo
 
 | 영역 | 상태(문서 변경 전 main 기준) |
 |---|---|
-| Frontend | React 18 + TypeScript + Vite. 프론트엔드 1차 개편: 로그인/회원가입 분할 폼(입력 검증 및 미연동 안내), My Chapters 및 기본 Home 선택, Chapter/Moment/Template CRUD, Calendar 일정 및 DataBox 열·행·셀 로컬 CRUD, 10열 배치/크기 조절과 개별 Drawer 구현. 새 저장 키 `tempo:workspace:preview:v1` 사용, 기존 기록은 별도 메뉴와 기존 저장 키로 보존. 실제 인증/API/DB 및 공통 DataSource 연동은 미구현. 전체 React 빌드/브라우저는 미검증. |
+| Frontend | React 18 + TypeScript + Vite. 프론트엔드 1차 개편: 로그인/회원가입 분할 폼(입력 검증 및 미연동 안내), My Chapters 및 기본 Home 선택, Chapter/Moment/Template CRUD, Calendar 일정 및 DataBox 열·행·셀 로컬 CRUD, 가변 그리드 배치/크기 조절과 개별 Drawer 구현. Chapter/Moment 우상단 연필·− 버튼, 공통 우측 편집 Drawer, X/Y 칸 수 및 배율(기본 10×12, 100%; X 4~24, Y 3~1020, 배율 50~150%), 접이식 Sidebar, 새로 만들기 우측 Chapter 팝업, 검색 비활성, 바로가기 하단 추가/제거, DataBox 빈 행 추가 제한. 새 저장 키 `tempo:workspace:preview:v1` 사용, 기존 기록은 별도 메뉴와 기존 저장 키로 보존. 실제 인증/API/DB 및 공통 DataSource 연동은 미구현. 전체 React 빌드/브라우저는 미검증. |
 | Backend | Java 21, Gradle, Spring Boot 4.2.0(선언 기준), Web MVC/JDBC/PostgreSQL 드라이버. 일반 Java Entity 4개 존재. 현재 Repository/REST API/인증 구현 필요. |
 | DB | users, user_settings, tasks, schedules V1~V4 SQL 존재. 로컬 DB 연결 성공은 사용자 보고이며 현행 실제 DB 및 스키마 검증 필요. |
 | 설계 | 1차 User/UserSetting/Chapter/Moment/TemplateInstance. Calendar/DataBox는 공통 템플릿 유형. 2차 DataSource·일정·행/열 확장 설계 보존. 프론트엔드 개편 우선. |

@@ -115,7 +115,17 @@ AppHeader, Sidebar, ProfileMenu, ChapterList, ChapterView, MomentContainer, Temp
 - 비밀번호는 UI 상태에만 존재하며 제출 시 인증 미연동 안내 후 지운다. 실제 계정 생성/로그인은 없다. 인증 세션 및 UserSetting 서버 연동은 후속.
 - 검증: GitHub blob SHA와 일치하는 workspaceModel.ts의 strict TypeScript 컴파일 및 Node 모델 테스트(초기 상태, 충돌/범위/정수, 신규 배치, 저장 복원 및 손상/참조 오류) 성공. 전체 React 타입 검사, npm build, 브라우저 및 모바일 테스트는 GitHub/npm DNS 제한과 의존성 미설치로 미수행.
 
-## 9. GitHub 협업 및 다음 작업
+## 9. Workspace 사용성 보완
+
+Chapter/Moment 우상단 연필·− 버튼, 공통 우측 편집 Drawer, X/Y 칸 수 및 배율(기본 10×12, 100%; X 4~24, Y 3~1020, 배율 50~150%), 접이식 Sidebar, 새로 만들기 우측 Chapter 팝업, 검색 비활성, 바로가기 하단 추가/제거, DataBox 빈 행 추가 제한.
+
+- 새로 만들기 버튼 오른쪽 팝업에는 Chapter만 표시한다. 바로가기 목록 아래 추가 버튼은 저장된 Chapter 및 기존 기록 화면을 등록하고, −는 링크만 제거한다. 목록은 tempo:workspace:shortcuts:v1에 저장한다. 기존 기록 데이터는 제거하지 않는다.
+- Chapter/Moment 공통 편집 창에서 이름과 그리드 설정을 변경한다. Chapter 그리드 변경은 하위 Moment에 적용하며, 이름만 변경하는 경우 개별 설정을 유지한다. 기본값 10×12, 100%, 템플릿 min/max 기존 유지. 범위를 줄일 때 기존 배치 충돌/범위 검증, 기존 저장 시 Y 칸 수 자동 확장으로 호환성을 유지한다.
+- Home에서 기존 기록/목록 버튼, 상시 로컬 미리보기 배너, Sidebar 문구 제거. 실제 로그인 미연결 안내와 저장 오류는 유지한다.
+- DataBox는 빈 행이 있으면 추가를 제한하고 Boolean 미입력/false, 숫자 0을 구분한다. 기존 여러 빈 행은 자동 삭제하지 않는다.
+- 검증: 원본 Git blob d048c1a93d440b4c2a622d4927c6308e9f8e2dd2와 동일한 모델의 strict TypeScript 컴파일, 기본 배치/범위·겹침/구버전 복원/빈 배치 탐색/빈 행·false·0 테스트 통과. 전체 React 빌드 및 브라우저 검증 미수행(GitHub/npm DNS 및 의존성 제한).
+
+## 10. GitHub 협업 및 다음 작업
 
 - [PR #49](https://github.com/KLJ-Dev/Tempo/pull/49)의 병합 상태 및 최신 디자인 문서 브랜치를 작업 시작 시 다시 확인한다. PR #49와 메인 UI PR #52는 main 병합 완료. 후속 작업은 최신 main을 기준으로 한다. 중복 PR/충돌을 방지하고 실제 개발은 별도 브랜치에서 진행한다.
 - Issue #50에 결정·검증을 누적한다. 전체 설계 Issue는 아직 종료하지 않는다. STEP 01 세부 화면과 STEP 02~05의 기능 우선순위/ERD/API/개발 순서가 남아 있다.
