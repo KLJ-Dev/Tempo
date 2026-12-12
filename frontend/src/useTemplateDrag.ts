@@ -1,6 +1,14 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { contentScale, validLayout, type GridSettings, type TemplateInstance } from './workspaceModel';
 
+// Shared measurement keeps the live card and drag preview at the same content scale.
+export function applyTemplateContentScale(body:HTMLElement):void {
+ const css=getComputedStyle(body);
+ const width=body.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
+ const height=body.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom);
+ body.style.setProperty('--tp-content-zoom',String(contentScale(width,height)));
+}
+
 export type DragGeometry = {left:number;top:number;stepX:number;stepY:number};
 export function candidateAt(template:TemplateInstance,geometry:DragGeometry,clientX:number,clientY:number,grabX:number,grabY:number):TemplateInstance {
  return {...template,x:Math.round((clientX-grabX-geometry.left)/geometry.stepX),y:Math.round((clientY-grabY-geometry.top)/geometry.stepY)};
@@ -77,7 +85,7 @@ export function useTemplateDrag() {
     const maxH=rect.bottom-top;
     ghost.style.width=clamp(x+edgeOffsetX-left,Math.min(32,maxW),maxW)+'px';
     ghost.style.height=clamp(y+edgeOffsetY-top,Math.min(32,maxH),maxH)+'px';
-    if(template.style.proportionalContent){const body=ghost.querySelector<HTMLElement>('.tp-template-body');if(body)body.style.setProperty('--tp-content-zoom',String(contentScale(body.clientWidth,body.clientHeight)))}
+    if(template.style.proportionalContent){const body=ghost.querySelector<HTMLElement>('.tp-template-body');if(body)applyTemplateContentScale(body)}
    }
    target.style.transform='translate3d('+(cx*stepX)+'px,'+(cy*stepY)+'px,0)';
    target.style.width=Math.max(1,previewW*stepX-gapX)+'px';target.style.height=Math.max(1,previewH*stepY-gapY)+'px';
