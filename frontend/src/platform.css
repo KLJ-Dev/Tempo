@@ -221,3 +221,27 @@
 .tp-chapter-menu>button svg,.tp-add-moment-button svg{flex-shrink:0}
 .tempo-workspace .tp-add-moment-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px}
 @media(max-width:450px){.tp-add-moment-button span{display:none}}
+
+/* Shared Moment heading: the expanded list layout is also the normal window layout. */
+.tp-view-window>.tp-moment>.tp-static-overview{padding:5px 0 15px;margin-bottom:14px;border-bottom:1px solid var(--tw-line);border-radius:0}
+.tp-static-overview:hover{background:transparent}
+.tp-moment-overview.tp-static-overview{cursor:default}
+.tp-view-window .tp-moment-head{margin-bottom:16px}
+.tp-overview-main,.tp-overview-types{min-width:0}
+.tp-static-overview .tp-overview-title{font-size:17px}
+/* Same view switcher for My Chapters; previews never duplicate editable records. */
+.tp-chapter-row-info{flex:1;min-width:0}
+.tp-chapter-row-main{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.tp-chapter-row-main>div{min-width:0}
+.tp-chapter-row-main>button{flex-shrink:0}
+.tp-chapter-view-window,.tp-chapter-view-summary{display:grid;gap:12px}
+.tp-chapter-view-summary{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));align-items:start}
+.tp-chapter-view-window>.tp-chapter-row,.tp-chapter-view-summary>.tp-chapter-row{padding:14px;border:1px solid var(--tw-line);border-radius:var(--tw-radius)}
+.tp-chapter-preview{display:grid;gap:7px;margin-top:13px;padding-top:13px;border-top:1px solid var(--tw-line)}
+.tp-chapter-moment-preview{min-width:0;border:1px solid var(--tw-line);border-radius:7px;padding:10px;background:var(--tw-soft)}
+.tp-chapter-preview-label{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px}
+.tp-chapter-preview-label strong{overflow-wrap:anywhere}
+.tp-chapter-preview-label small{font-size:11px}
+.tp-chapter-moment-preview svg{display:block;width:100%;height:84px;margin-top:8px;color:var(--tw-muted)}
+.tp-chapter-empty{margin:10px 0 0!important}
+@media(max-width:760px){.tp-view-window>.tp-moment>.tp-static-overview{flex-wrap:wrap}.tp-chapter-view-summary{grid-template-columns:1fr}}

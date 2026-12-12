@@ -201,7 +201,15 @@ Chapter 우상단의 Moment 추가 버튼은 톱니바퀴 바로 옆에 독립 �
 - `ChapterWorkspace.tsx` / `platform.css`: ResizeObserver 및 콘텐츠 zoom, 소형 카드 헤더·스크롤, 체크박스 저장, 직접 배치 상세 항목, 420px 편집 팝업, 스크롤 삭제와 고정 적용, Chapter의 Moment 추가 버튼·수정/공유 아이콘.
 - 검증: Git blob 622d287a1f0f1e435cd8b540a6d18f8cbed842e6 / 1e8aa9872c0accc2453adf605fd5334365c9235b와 동일한 모델/드래그 훅 strict TypeScript 검사(React 타입 스텁) 및 Node 10개 assertion 통과. 격리 Chromium에서 실제 컴파일 훅의 정상 리사이즈, 경계/충돌 거부 및 고정 정사각형 캔버스 회귀 검증 통과. 전체 React 빌드와 실제 앱 콘텐츠 확대·축소 및 팝업 통합 검증은 미수행. Java/SQL/DB 및 배포 설정 변경 없음.
 
-## 18. GitHub 협업 및 다음 작업
+## 18. Chapter 목록 보기와 공통 Moment 헤더
+
+Moment 창형도 펼친 리스트형과 동일한 제목·템플릿 수·유형 요약 및 하단 구분선을 사용한다. 창형은 항상 펼쳐져 있으며 접기 버튼이 없다. My Chapters 목록의 우측 상단에도 창형/리스트형/요약형 아이콘 그룹을 표시한다. 리스트형(기본)은 기존 Chapter 목록, 창형은 Chapter별 내부 Moment 이름·템플릿 수, 요약형은 Moment 배치 축소 도식 카드이다. 모든 보기에서 검색·정렬·Chapter 열기를 유지하며 선택한 목록 보기 방식은 별도 로컬 키 tempo:workspace:chapter-view:v1에 저장한다. Chapter 내부 Moment의 보기 방식과는 독립적이다. Chapter/Moment 공통 배율 설정은 50~150% 범위에서 10% 단위 선택으로 변경하되 기존 비정규 배율값은 명시적으로 바꾸기 전까지 보존한다. Template 설정 팝업 및 Chapter/Moment Drawer는 변경 적용의 유효성 검사를 통과하고 상태가 반영되면 닫으며, 검증 실패 시 오류를 표시하고 열린 상태를 유지한다.
+
+- `ChapterWorkspace.tsx`: 공통 MomentOverview 헤더, My Chapters의 보기 선택 및 실제 Moment 기반 미리보기, 배율 선택값, 변경 적용 후 편집창 닫기.
+- `platform.css`: 창형 구분선, Chapter 목록의 창형/요약형 카드 및 반응형 배치.
+- 기존 데이터 모델, 좌표 및 크기 검증, 저장 키, 백엔드는 유지한다. 전체 React 빌드와 실제 브라우저 통합 동작은 미검증.
+
+## 19. GitHub 협업 및 다음 작업
 
 - [PR #49](https://github.com/KLJ-Dev/Tempo/pull/49)의 병합 상태 및 최신 디자인 문서 브랜치를 작업 시작 시 다시 확인한다. PR #49와 메인 UI PR #52는 main 병합 완료. 후속 작업은 최신 main을 기준으로 한다. 중복 PR/충돌을 방지하고 실제 개발은 별도 브랜치에서 진행한다.
 - Issue #50에 결정·검증을 누적한다. 전체 설계 Issue는 아직 종료하지 않는다. STEP 01 세부 화면과 STEP 02~05의 기능 우선순위/ERD/API/개발 순서가 남아 있다.
