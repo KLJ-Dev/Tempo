@@ -511,6 +511,7 @@ export default function App() {
   const [page, setPage] = useState<Page>(() => data.defaultPage || '전체보기');
   const [tab, setTab] = useState<Tab>(() => data.defaultTab);
   const [shortcutChapterId,setShortcutChapterId]=useState<string|null>(null);
+  const [createChapterRequested,setCreateChapterRequested]=useState(false);
   const [drawer, setDrawer] = useState<string | null>(null);
   const [taskModal,setTaskModal] = useState<string|null>(null);
   const [storageError, setStorageError] = useState(false);
@@ -559,10 +560,10 @@ export default function App() {
   const todayLabel = `${currentDate.getFullYear()}년 ${currentDate.getMonth() + 1}월 ${currentDate.getDate()}일`;
   const weekdayLabel = new Intl.DateTimeFormat('ko-KR', { weekday: 'long' }).format(currentDate);
   const panel = (title: string, children: ReactNode, wide = false) => <TemplatePanel title={title} wide={wide} selected={drawer===title} onEdit={()=>setDrawer(current=>current===title?null:title)}>{children}</TemplatePanel>;
-  const navigate = (next: Page) => { setShortcutChapterId(null); setDrawer(null); setTaskModal(null); setPage(next); };
+  const navigate = (next: Page) => { setCreateChapterRequested(false); setShortcutChapterId(null); setDrawer(null); setTaskModal(null); setPage(next); };
   if(page==='로그인') return <AuthScreen onBack={()=>navigate('전체보기')}/>;
-  if(page==='전체보기'||page==='챕터') return <ChapterWorkspace page={page} onPage={navigate} profileName={data.profile?.name} requestedChapterId={shortcutChapterId}/>;
-  return <WorkspaceShell page={page} onPage={navigate} onOpenChapter={chapterId=>{setShortcutChapterId(chapterId);setDrawer(null);setTaskModal(null);setPage('챕터')}} profileName={data.profile?.name} drawer={drawer} onDrawer={setDrawer}>
+  if(page==='전체보기'||page==='챕터') return <ChapterWorkspace page={page} onPage={navigate} profileName={data.profile?.name} requestedChapterId={shortcutChapterId} requestedCreate={createChapterRequested}/>;
+  return <WorkspaceShell page={page} onPage={navigate} onNew={()=>{setShortcutChapterId(null);setCreateChapterRequested(true);setDrawer(null);setTaskModal(null);setPage('챕터')}} onOpenChapter={chapterId=>{setCreateChapterRequested(false);setShortcutChapterId(chapterId);setDrawer(null);setTaskModal(null);setPage('챕터')}} profileName={data.profile?.name} drawer={drawer} onDrawer={setDrawer}>
       <div className="tw-breadcrumb">MY LIFE / {'RECORDS'}</div>
       <div className="tw-hero"><div><h1>{page==='기존 기록'?'기록 모아보기':page}</h1><p>{'나의 기록 공간'}</p></div><time className="tw-date" dateTime={dateKey(currentDate)}>{todayLabel} · {weekdayLabel}</time></div>
       {storageError && <p className="storage-warning" role="status">브라우저 저장 실패 · 현재 화면에만 유지됩니다.</p>}
