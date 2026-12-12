@@ -245,3 +245,9 @@
 .tp-chapter-moment-preview svg{display:block;width:100%;height:84px;margin-top:8px;color:var(--tw-muted)}
 .tp-chapter-empty{margin:10px 0 0!important}
 @media(max-width:760px){.tp-view-window>.tp-moment>.tp-static-overview{flex-wrap:wrap}.tp-chapter-view-summary{grid-template-columns:1fr}}
+
+/* TextBox shares the existing template grid, sizing and proportional content behavior. */
+.tp-template-content:has(>.tp-textbox-input){height:100%;display:flex;flex-direction:column}
+.tempo-workspace .tp-textbox-input{box-sizing:border-box;width:100%;flex:1;min-height:24px;min-width:0;resize:none;border:0;background:transparent;color:var(--tw-ink);font:inherit;font-size:13px;line-height:1.65;padding:5px;outline:none;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.tp-textbox-input::placeholder{color:var(--tw-muted)}
+.tp-textbox-input:focus-visible{outline:1px solid var(--tw-accent);outline-offset:-1px;border-radius:4px}
