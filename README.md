@@ -37,7 +37,7 @@ Tempo
 
 - Chapter: 웹페이지처럼 구성하는 독립 화면. Moment: 내부 템플릿을 묶는 컨테이너. Template: 배치되는 실제 기능.
 - 초기 템플릿은 Calendar와 DataBox 두 종류. 데이터 원본과 화면 인스턴스를 분리하고 일정 데이터를 복제하지 않습니다.
-- 메인 UI는 5안 작업형(우측 Drawer가 열리면 본문 가용 너비를 조정), 로그인/가입은 3안 좌우 분할형. 네이버·카카오·Google 계정 인증은 후속 기능입니다.
+- 메인 UI의 시각 스타일은 Signature(1안)+Focus(3안) 결합형으로 사용자 선택 확정. 메인 UI는 5안 작업형(우측 Drawer가 열리면 본문 가용 너비를 조정), 로그인/가입은 3안 좌우 분할형. 네이버·카카오·Google 계정 인증은 후속 기능입니다.
 - Instagram 수준의 절제된 색상과 부드러운 조형을 적용합니다. 감성은 일기장, 몰입감은 Football Manager, 편의성은 iOS, 자유도는 Android를 참고합니다. 구체적인 UI 서체·디자인 토큰은 미확정입니다.
 - 초기 범위: 계정·인증·설정, Header/Sidebar, Chapter/Moment 관리, 템플릿 자유 배치·설정, Calendar, DataBox, 공통 원본 참조/기본 필터, 통합 검색.
 - 초기 제외/비활성: Recent Chapters(제거), 플러그인·사용자 조건식/수식/Transform·Likes(비활성), 공유·공동 편집·AI·소셜·고급 연결 기능(후속). 세부 범위는 제작지시서를 따릅니다.
@@ -52,7 +52,7 @@ Tempo
 
 | 영역 | 상태(문서 변경 전 main 기준) |
 |---|---|
-| Frontend | React 18 + TypeScript + Vite. 고정 업무관리/캘린더 및 localStorage 기반 기존 프로토타입 소스 존재. 새 Chapter UI는 아직 구현되지 않음. 다음 작업은 프론트엔드 공통 디자인 확정 및 개편이며, 실제 인증/DB 연동은 별도 설계 후 진행. |
+| Frontend | React 18 + TypeScript + Vite. 1·3안 결합형 공통 Workspace, Header/Sidebar/설정 Drawer 및 기존 기록 뷰의 재배치 소스 구현. 기존 localStorage 및 기능 유지. Chapter 목록은 기존 Home 진입만 지원하며 실제 Chapter/Moment/Template/DataBox CRUD, 인증 및 DB 연결은 후속. 실제 빌드 및 브라우저 검증 필요. |
 | Backend | Java 21, Gradle, Spring Boot 4.2.0(선언 기준), Web MVC/JDBC/PostgreSQL 드라이버. 일반 Java Entity 4개 존재. 현재 Repository/REST API/인증 구현 필요. |
 | DB | users, user_settings, tasks, schedules V1~V4 SQL 존재. 로컬 DB 연결 성공은 사용자 보고이며 현행 실제 DB 및 스키마 검증 필요. |
 | 설계 | 새 Chapter/Moment/TemplateInstance/DataBox/연결 모델은 ERD 후보. 구체적인 타입·FK·API는 구현 전 확정. |
