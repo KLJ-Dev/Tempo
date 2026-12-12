@@ -14,14 +14,25 @@ const MOMENT_VIEWS: {mode:MomentViewMode;label:string}[]=[{mode:'LIST',label:'�
 function MomentViewSwitcher({mode,onChange,label='Moment 표시 방식'}:{mode:MomentViewMode;onChange:(mode:MomentViewMode)=>void;label?:string}){
  return <div className="tp-moment-views" role="group" aria-label={label}>{MOMENT_VIEWS.map(v=><button key={v.mode} type="button" className={v.mode===mode?'active':''} aria-pressed={v.mode===mode} aria-label={v.label} title={v.label} onClick={()=>onChange(v.mode)}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{v.mode==='WINDOW'?<><rect x="3" y="3" width="18" height="8" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/><path d="M3 6h18M3 17h18"/></>:v.mode==='LIST'?<><path d="M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1"/></>:<><rect x="3" y="3" width="7.5" height="7.5" rx="1.3"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.3"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.3"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.3"/></>}</svg></button>)}</div>
 }
+// Overview is a compact schematic of sequential document blocks, not an overlapping Moment-wide grid.
+function documentOverview(m:Moment,templates:TemplateInstance[]){
+ const columns=momentGrid(m).columns;let rows=0;const items:TemplateInstance[]=[];
+ for(const block of documentBlocks(m)){
+  if(block.kind==='MARKDOWN'){rows+=Math.max(1,Math.min(8,block.text.split('\n').length));continue}
+  const own=blockTemplates(m,block.id,templates),factor=block.width/100,offset=block.align==='right'?columns*(1-factor):0;
+  items.push(...own.map(t=>({...t,x:offset+t.x*factor,y:rows+t.y*factor,width:t.width*factor,height:t.height*factor})));
+  rows+=blockRows(own)*factor+1;
+ }
+ return {columns,rows:Math.max(1,rows),items};
+}
 function MomentOverview({moment,templates,mode,expanded,onToggle}:{moment:Moment;templates:TemplateInstance[];mode:MomentViewMode;expanded:boolean;onToggle:()=>void}){
- const grid=momentGrid(moment);
+ const grid=momentGrid(moment),preview=documentOverview(moment,templates);
  const calendarCount=templates.filter(t=>t.templateType==='CALENDAR').length;
  const databoxCount=templates.filter(t=>t.templateType==='DATABOX').length;
  const textboxCount=templates.filter(t=>t.templateType==='TEXTBOX').length;
  const contents=<>
   <span className="tp-overview-main"><span className="tp-overview-title"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 10h18M10 10v11"/></svg><strong>{moment.name}</strong></span><small>{templates.length}개 템플릿 · {grid.columns}×{grid.rows}</small></span>
-  {mode==='SUMMARY'&&!expanded&&<span className="tp-overview-preview" aria-hidden="true"><svg viewBox={`0 0 ${grid.columns*10} ${grid.rows*10}`} preserveAspectRatio="xMidYMid meet"><rect x=".5" y=".5" width={grid.columns*10-1} height={grid.rows*10-1} rx="2" fill="none" stroke="currentColor" strokeOpacity=".15"/>{templates.map(t=><rect key={t.templateId} x={t.x*10+.5} y={t.y*10+.5} width={t.width*10-1} height={t.height*10-1} rx="1" fill={t.templateType==='CALENDAR'?'#8a91b4':'#95959d'} fillOpacity=".2" stroke="currentColor" strokeOpacity=".25"/>)}</svg></span>}
+  {mode==='SUMMARY'&&!expanded&&<span className="tp-overview-preview" aria-hidden="true"><svg viewBox={`0 0 ${preview.columns*10} ${preview.rows*10}`} preserveAspectRatio="xMidYMid meet"><rect x=".5" y=".5" width={preview.columns*10-1} height={preview.rows*10-1} rx="2" fill="none" stroke="currentColor" strokeOpacity=".15"/>{preview.items.map(t=><rect key={t.templateId} x={t.x*10+.5} y={t.y*10+.5} width={t.width*10-1} height={t.height*10-1} rx="1" fill={t.templateType==='CALENDAR'?'#8a91b4':'#95959d'} fillOpacity=".2" stroke="currentColor" strokeOpacity=".25"/>)}</svg></span>}
   <span className="tp-overview-types">{calendarCount>0&&<small>Calendar {calendarCount}</small>}{databoxCount>0&&<small>DataBox {databoxCount}</small>}{textboxCount>0&&<small>TextBox {textboxCount}</small>}{!templates.length&&<small>빈 Moment</small>}</span>
   {mode!=='WINDOW'&&<svg className="tp-overview-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={expanded?'m6 15 6-6 6 6':'m6 9 6 6 6-6'}/></svg>}
  </>;
@@ -35,8 +46,8 @@ function ChapterPreview({moments,templates,mode}:{moments:Moment[];templates:Tem
  if(mode==='LIST')return null;
  if(!moments.length)return <p className="tp-muted tp-chapter-empty">Moment 없음</p>;
  return <div className="tp-chapter-preview">{moments.map(m=>{
-  const grid=momentGrid(m),items=templates.filter(t=>t.momentId===m.momentId);
-  return <div key={m.momentId} className="tp-chapter-moment-preview"><div className="tp-chapter-preview-label"><strong>{m.name}</strong><small>{items.length}개 템플릿</small></div>{mode==='SUMMARY'&&<svg viewBox={'0 0 '+grid.columns*10+' '+grid.rows*10} preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x=".5" y=".5" width={grid.columns*10-1} height={grid.rows*10-1} fill="none" stroke="currentColor" strokeOpacity=".2"/>{items.map(t=><rect key={t.templateId} x={t.x*10+.5} y={t.y*10+.5} width={t.width*10-1} height={t.height*10-1} rx="1" fill={t.templateType==='CALENDAR'?'#8a91b4':'#95959d'} fillOpacity=".2" stroke="currentColor" strokeOpacity=".25"/>)}</svg>}</div>
+  const preview=documentOverview(m,templates),items=templates.filter(t=>t.momentId===m.momentId);
+  return <div key={m.momentId} className="tp-chapter-moment-preview"><div className="tp-chapter-preview-label"><strong>{m.name}</strong><small>{items.length}개 템플릿</small></div>{mode==='SUMMARY'&&<svg viewBox={'0 0 '+preview.columns*10+' '+preview.rows*10} preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x=".5" y=".5" width={preview.columns*10-1} height={preview.rows*10-1} fill="none" stroke="currentColor" strokeOpacity=".2"/>{preview.items.map(t=><rect key={t.templateId} x={t.x*10+.5} y={t.y*10+.5} width={t.width*10-1} height={t.height*10-1} rx="1" fill={t.templateType==='CALENDAR'?'#8a91b4':'#95959d'} fillOpacity=".2" stroke="currentColor" strokeOpacity=".25"/>)}</svg>}</div>
  })}</div>;
 }
 function TemplateContent({proportional,children}:{proportional:boolean;children:ReactNode}){
