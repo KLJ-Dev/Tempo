@@ -1,16 +1,22 @@
 # Tempo
 
+![Tempo 공식 로고](docs/images/tempo-v01/final-tempo-logo.webp)
+
 **하루를 기록하고, 인생의 템포를 설계하다.**
 
 사람마다 인생의 방향과 속도는 다릅니다. 자신만의 템포로 살아가며 그 여정의 모든 순간을 소중히 기록하는 것, 그것이 Tempo의 철학입니다.
 
 Tempo는 일정 관리에서 출발하여 자신의 삶을 기록하고 관리하는 사용자 정의 개인 인생 기록 플랫폼으로 발전합니다. 먼저 개인용으로 충분히 활용할 수 있는 서비스부터 완성하고, 이후 데이터 기반 회고 및 선택적 성취 공유로 확장합니다.
 
+인생은 시작과 끝보다 그 사이의 여정이 중요하다. Tempo는 가슴 뛰는 설렘, 몽글몽글한 감성, 멋지고 재미있는 역동적인 인생의 순간을 기록하는 공간을 지향한다. 감성은 장식적인 색상이 아니라 서체, 곡선, 테두리, 여백과 인터랙션에서 표현한다.
+
 ## 1. 제작 문서
 
 | 문서 | 역할 |
 |---|---|
 | **[제작지시서.md](제작지시서.md)** | 최신 통합 결론, 기능/UI 명세, ERD 후보, 코드 대조 및 Work 실행 기준 |
+| **[프론트엔드 제작지시서](docs/frontend-v01.md)** | 새 채팅/Work 인수인계, 화면별 구현 범위와 테스트 |
+| [Issue #50](https://github.com/KLJ-Dev/Tempo/issues/50) | 실제 설계 결정 및 후속 토론 |
 | [제작과정.md](제작과정.md) | 기존 Java/Spring Boot/PostgreSQL 학습 내용 및 최신 개발 순서 |
 | [과거 README 원문](https://github.com/KLJ-Dev/Tempo/blob/b19d7076976178a29eaae165ae20550ce149c875/README.md) | 기존 일정 관리 프로토타입, 화면/데이터 규칙, Excel, 배포 설정 및 개발 이력 |
 
@@ -31,11 +37,14 @@ Tempo
 
 - Chapter: 웹페이지처럼 구성하는 독립 화면. Moment: 내부 템플릿을 묶는 컨테이너. Template: 배치되는 실제 기능.
 - 초기 템플릿은 Calendar와 DataBox 두 종류. 데이터 원본과 화면 인스턴스를 분리하고 일정 데이터를 복제하지 않습니다.
-- 전체 UI는 iOS풍으로 통일합니다. GitHub/Claude/Anytype은 메뉴·화면 구성, Android는 정수 그리드 배치의 참고입니다.
+- 메인 UI는 5안 작업형(우측 Drawer가 열리면 본문 가용 너비를 조정), 로그인/가입은 3안 좌우 분할형. 네이버·카카오·Google 계정 인증은 후속 기능입니다.
+- Instagram 수준의 절제된 색상과 부드러운 조형을 적용합니다. 감성은 일기장, 몰입감은 Football Manager, 편의성은 iOS, 자유도는 Android를 참고합니다. 구체적인 UI 서체·디자인 토큰은 미확정입니다.
 - 초기 범위: 계정·인증·설정, Header/Sidebar, Chapter/Moment 관리, 템플릿 자유 배치·설정, Calendar, DataBox, 공통 원본 참조/기본 필터, 통합 검색.
 - 초기 제외/비활성: Recent Chapters(제거), 플러그인·사용자 조건식/수식/Transform·Likes(비활성), 공유·공동 편집·AI·소셜·고급 연결 기능(후속). 세부 범위는 제작지시서를 따릅니다.
 
-![아이폰풍 UI 방향](docs/images/tempo-v01/ios-ui-direction.svg)
+![확정 메인 레이아웃 — 5안 작업형](docs/images/tempo-v01/approved-main-workspace.svg)
+
+[로그인 좌우 분할형 재구성](docs/images/tempo-v01/approved-login-split.svg) · [기존 iOS풍 시안](docs/images/tempo-v01/ios-ui-direction.svg)
 
 정적 재구성 시안입니다. 실제 구현 화면이 아닙니다. [전체 UI 시안](docs/images/tempo-v01/mvp-ui-overview.svg) · [데이터 연결 설정](docs/images/tempo-v01/data-connection.svg) · [조건부 디자인(후속)](docs/images/tempo-v01/condition-style-editor.svg).
 
@@ -43,7 +52,7 @@ Tempo
 
 | 영역 | 상태(문서 변경 전 main 기준) |
 |---|---|
-| Frontend | React 18 + TypeScript + Vite. 고정 업무관리/캘린더 및 localStorage 기반 기존 프로토타입 소스 존재. 새 Chapter UI는 아직 구현되지 않음. |
+| Frontend | React 18 + TypeScript + Vite. 고정 업무관리/캘린더 및 localStorage 기반 기존 프로토타입 소스 존재. 새 Chapter UI는 아직 구현되지 않음. 다음 작업은 프론트엔드 공통 디자인 확정 및 개편이며, 실제 인증/DB 연동은 별도 설계 후 진행. |
 | Backend | Java 21, Gradle, Spring Boot 4.2.0(선언 기준), Web MVC/JDBC/PostgreSQL 드라이버. 일반 Java Entity 4개 존재. 현재 Repository/REST API/인증 구현 필요. |
 | DB | users, user_settings, tasks, schedules V1~V4 SQL 존재. 로컬 DB 연결 성공은 사용자 보고이며 현행 실제 DB 및 스키마 검증 필요. |
 | 설계 | 새 Chapter/Moment/TemplateInstance/DataBox/연결 모델은 ERD 후보. 구체적인 타입·FK·API는 구현 전 확정. |
@@ -57,7 +66,7 @@ Tempo
 Tempo/
 ├── frontend/          # React + TypeScript
 ├── backend/           # Java + Spring Boot
-├── docs/images/       # 학습 및 UI 시안
+├── docs/              # 프론트엔드 제작지시서 및 학습·UI 시안
 ├── README.md
 ├── 제작지시서.md
 ├── 제작과정.md
