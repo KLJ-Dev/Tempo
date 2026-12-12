@@ -147,7 +147,11 @@ Chapter 우상단은 톱니바퀴 하나만 표시(수정, Moment 추가, 필요
 
 - `useTemplateDrag.ts`: Pointer Events, 포인터 잡은 위치 보존, 정수 그리드 좌표 계산, `validLayout` 검증, 드래그 중 복제 카드와 격자 후보 영역, 드롭 스냅/복귀 애니메이션, 경계 스크롤, 포인터 취소 및 Esc 처리. reduced-motion 설정 존중. 신규 라이브러리 미도입.
 - `ChapterWorkspace.tsx` / `platform.css`: 기존 HTML5 드래그 이벤트를 교체, Chapter/Moment/Template 제목의 아이콘 및 간격 추가. Chapter 상세 및 목록의 설명 문구는 숨김(데이터/편집 유지). 기존 그리드·크기 조절·편집 팝업·저장 구조 보존. 좁은 화면에서는 기존 세로 배치 및 수치 설정 유지.
-- 검증: Git blob `63599c684a145f547ad0407847fee122a65fd6f4` 및 `c9c150768825ad2de45394814bd2683c69f230eb`와 일치하는 훅/모델 파일, 최소 React 타입 스텁 기반 strict TypeScript 검사 및 Node 좌표/충돌/경계 등 7개 검증 통과. 실제 React 의존성 및 브라우저 통합 검증은 미수행. 사용자 병합 승인 전 main 변경 금지.
+- 검증: Git blob `63599c684a145f547ad0407847fee122a65fd6f4` 및 `c9c150768825ad2de45394814bd2683c69f230eb`와 일치하는 훅/모델 파일, 최소 React 타입 스텁 기반 strict TypeScript 검사 및 Node 좌표/충돌/경계 등 7개 검증 통과. 실제 React 의존성 및 브라우저 통합 검증은 미수행. PR #59는 사용자 승인 후 main 병합 완료.
+
+![템플릿 드래그 배치 가능 및 불가 시안](images/tempo-v01/template-drag-feedback.svg)
+
+시안은 실제 실행 캡처가 아닌 배치 피드백 명세다. 브라우저 탭 제목은 `Tempo`만 사용한다. 파비콘은 공식 WebP 로고의 책 심볼을 잘라 활용하며 원본 로고는 변경하지 않는다. `frontend/index.html` 제목 및 `public/favicon.svg` 연결. 브라우저 표시/캐시 갱신은 미검증.
 
 ## 13. GitHub 협업 및 다음 작업
 
