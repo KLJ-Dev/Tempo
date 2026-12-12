@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { id, isBlankRow, type PreviewContent, type TemplateInstance, type DataColumn, type DataRow } from './workspaceModel';
+import { useEffect, useRef, useState, type FormEvent, type ChangeEvent } from 'react';
+import { id, isBlankRow, dataBoxFormat, selectDataBoxFormat, IMAGE_MIME, MAX_IMAGE_BYTES, validImage, type PreviewContent, type TemplateInstance, type DataColumn, type DataRow } from './workspaceModel';
 type Props = { template: TemplateInstance; data: PreviewContent; onChange: (next: PreviewContent) => void };
 const dateKey=(d:Date)=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 export function PreviewCalendar({template,data,onChange}:Props) {
@@ -18,7 +18,42 @@ export function PreviewCalendar({template,data,onChange}:Props) {
  return <div className="tp-calendar"><div className="tp-calendar-head"><button type="button" aria-label="이전 달" onClick={()=>move(-1)}>‹</button><strong>{month.getFullYear()}년 {month.getMonth()+1}월</strong><button type="button" aria-label="다음 달" onClick={()=>move(1)}>›</button><button type="button" onClick={()=>choose(new Date())}>오늘</button></div><div className="tp-calendar-grid">{labels.map(d=><span className="tp-weekday" key={d}>{d}</span>)}{cells.map(d=>{const key=dateKey(d),events=data.events.filter(v=>v.date===key);return <button type="button" className={'tp-day'+(d.getMonth()!==month.getMonth()?' outside':'')+(key===selected?' selected':'')+(key===dateKey(new Date())?' today':'')} key={key} aria-label={key+' 일정 '+events.length+'개'} aria-pressed={key===selected} onClick={()=>choose(d)}><span>{d.getDate()}</span>{events.length>0&&<small>{events.length}개</small>}</button>})}</div><div className="tp-event-list"><strong>{selected}</strong>{data.events.filter(v=>v.date===selected).map(v=><div className="tp-event" key={v.id}><span>{v.text}</span><button type="button" onClick={()=>{setEditing(v.id);setText(v.text)}} aria-label="일정 수정" title="수정">✎</button><button type="button" aria-label="일정 삭제" onClick={()=>{onChange({...data,events:data.events.filter(e=>e.id!==v.id)});if(editing===v.id){setEditing(null);setText('')}}} title="삭제">−</button></div>)}<form className="tp-inline" onSubmit={save}><input aria-label="일정 내용" maxLength={250} value={text} placeholder="일정 또는 메모" onChange={e=>setText(e.target.value)}/><button className="tp-primary" type="submit" disabled={!text.trim()}>{editing?'저장':'추가'}</button>{editing&&<button type="button" onClick={()=>{setEditing(null);setText('')}}>취소</button>}</form></div></div>;
 }
 function emptyValue():string {return ''}
-export function PreviewDataBox({template,data,onChange}:Props) {
+export function PreviewDataBox(props:Props) {
+ const {data,onChange}=props;
+ const [open,setOpen]=useState(false);
+ const format=dataBoxFormat(data);
+ const choose=(kind:'TABLE'|'IMAGE')=>{onChange(selectDataBoxFormat(data,kind));setOpen(false)};
+ if(format==='TABLE')return <TableDataBox {...props}/>;
+ if(format==='IMAGE')return <ImageDataBox {...props}/>;
+ return <div className="tp-databox-empty" onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setOpen(false)}}}>
+  <div className="tp-format-anchor"><button type="button" className="tp-format-plus" aria-label="DataBox 양식 추가" title="양식 추가" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>+</button>
+  {open&&<div className="tp-format-popup" role="group" aria-label="DataBox 양식 선택"><strong>어떤 양식으로 채울까요?</strong><button type="button" onClick={()=>choose('IMAGE')}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m4 18 6-6 4 4 3-3 4 4"/></svg><span>이미지<small>사진 및 이미지 기록</small></span></button><button type="button" onClick={()=>choose('TABLE')}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M10 4v16M3 15h18"/></svg><span>테이블<small>행과 열로 구성된 데이터</small></span></button><button type="button" className="tp-format-cancel" onClick={()=>setOpen(false)}>취소</button></div>}</div>
+  {!open&&<small>양식 추가</small>}
+ </div>;
+}
+function ImageDataBox({data,onChange}:Props) {
+ const input=useRef<HTMLInputElement>(null);
+ const reader=useRef<FileReader|null>(null);
+ const [message,setMessage]=useState('');
+ const [busy,setBusy]=useState(false);
+ useEffect(()=>()=>{if(reader.current?.readyState===FileReader.LOADING)reader.current.abort()},[]);
+ const upload=(e:ChangeEvent<HTMLInputElement>)=>{
+  const file=e.currentTarget.files?.[0];e.currentTarget.value='';if(!file||busy)return;
+  setMessage('');
+  if(!(IMAGE_MIME as readonly string[]).includes(file.type)){setMessage('PNG, JPEG, WebP, GIF 이미지만 사용할 수 있습니다.');return}
+  if(file.size>MAX_IMAGE_BYTES||!file.size){setMessage('이미지는 1MB 이하의 파일만 사용할 수 있습니다.');return}
+  if(data.image&&!window.confirm('현재 이미지를 교체할까요?'))return;
+  const task=new FileReader();reader.current=task;setBusy(true);
+  task.onerror=()=>{setMessage('이미지를 읽지 못했습니다.');setBusy(false)};
+  task.onload=()=>{const image={name:file.name.slice(0,255),src:typeof task.result==='string'?task.result:''};if(!validImage(image)){setMessage('이미지 형식이 올바르지 않습니다.');setBusy(false);return}
+   const probe=new Image();probe.onload=()=>{if(reader.current!==task)return;onChange({...data,image});setBusy(false)};probe.onerror=()=>{if(reader.current!==task)return;setMessage('이미지를 표시할 수 없습니다.');setBusy(false)};probe.src=image.src;
+  };
+  task.readAsDataURL(file);
+ };
+ useEffect(()=>()=>{reader.current=null},[]);
+ return <div className="tp-imagebox"><input ref={input} type="file" accept={IMAGE_MIME.join(',')} hidden onChange={upload}/>{data.image?<><div className="tp-image-frame"><img src={data.image.src} alt={data.image.name}/></div><div className="tp-box-toolbar"><button type="button" disabled={busy} onClick={()=>input.current?.click()}>이미지 교체</button><button type="button" aria-label="이미지 삭제" title="삭제" disabled={busy} onClick={()=>{if(window.confirm('이미지를 삭제할까요?')){onChange({...data,image:undefined});setMessage('')}}}>−</button><small>{data.image.name}</small></div></>:<div className="tp-image-empty"><button type="button" className="tp-format-plus" disabled={busy} aria-label="이미지 파일 선택" onClick={()=>input.current?.click()}>+</button><small>{busy?'이미지 읽는 중':'이미지 선택'}</small><small>PNG · JPEG · WebP · GIF / 1MB 이하</small><button type="button" className="tp-image-back" disabled={busy} onClick={()=>onChange({...data,format:'EMPTY',image:undefined})}>양식 다시 선택</button></div>}{message&&<p className="tp-muted" role="alert">{message}</p>}</div>;
+}
+function TableDataBox({template,data,onChange}:Props) {
  const [editing,setEditing]=useState(false);
  const [sort,setSort]=useState<{key:string;asc:boolean}|null>(null);
  const [filter,setFilter]=useState('');
