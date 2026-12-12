@@ -12,7 +12,7 @@ export const chapterMomentView = (chapter?:Chapter):MomentViewMode => chapter?.m
 export type Moment = { momentId: string; chapterId: string; name: string; sortOrder: number; gridColumns: number; gridRows?: number; gridScale?: number; style: Record<string, unknown> };
 export const chapterGrid = (c: Chapter): GridSettings => c.grid??DEFAULT_GRID;
 export const momentGrid = (m: Moment): GridSettings => ({columns:m.gridColumns,rows:m.gridRows??DEFAULT_GRID.rows,scale:m.gridScale??DEFAULT_GRID.scale});
-export type TemplateInstance = { templateId: string; momentId: string; templateType: TemplateType; name: string; x: number; y: number; width: number; height: number; style: { accent?: string; radius?: number }; settings: { weekStart?: 'MONDAY' | 'SUNDAY'; showHeader?: boolean } };
+export type TemplateInstance = { templateId: string; momentId: string; templateType: TemplateType; name: string; x: number; y: number; width: number; height: number; style: { accent?: string; radius?: number; proportionalContent?: boolean }; settings: { weekStart?: 'MONDAY' | 'SUNDAY'; showHeader?: boolean } };
 // Local preview content is intentionally separate from layout settings and the future DataSource contract.
 export type CalendarItem = { id: string; date: string; text: string };
 export type DataColumn = { id: string; name: string; type: 'TEXT' | 'NUMBER' | 'DATE' | 'BOOLEAN' };
@@ -28,7 +28,14 @@ export const validImage = (v: unknown): v is DataBoxImage => {if(!v||typeof v!==
 export type PreviewStore = { version: 1; chapters: Chapter[]; moments: Moment[]; templates: TemplateInstance[]; content: Record<string, PreviewContent>; homeId: string | null };
 export const PREVIEW_KEY = 'tempo:workspace:preview:v1';
 export const id = () => crypto.randomUUID(); // localhost or HTTPS
-export const limits = { CALENDAR: { minW: 4, minH: 3, maxW: 10, maxH: 8, w: 6, h: 4 }, DATABOX: { minW: 2, minH: 2, maxW: 10, maxH: 12, w: 4, h: 4 } } as const;
+// These are initial sizes, never template-specific resize constraints.
+export const initialTemplateSizes = { CALENDAR: { w:6,h:4 }, DATABOX: { w:4,h:4 } } as const;
+// Uniform scaling of content, not a lock on the template's outer aspect ratio.
+// Keep text usable on small cards and prevent excessive enlargement on sparse cards.
+export function contentScale(width:number,height:number):number {
+ if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)return 1;
+ return Math.max(.85,Math.min(1.4,width/360,height/260));
+}
 export const freshContent = (kind: TemplateType): PreviewContent => ({events:[],columns:[],rows:[],...(kind==='DATABOX'?{format:'EMPTY' as const}:{})});
 export function selectDataBoxFormat(data:PreviewContent,format:'TABLE'|'IMAGE'):PreviewContent {
  if(dataBoxFormat(data)!=='EMPTY')return data;
@@ -37,7 +44,7 @@ export function selectDataBoxFormat(data:PreviewContent,format:'TABLE'|'IMAGE'):
 export const newChapter = (name: string, sortOrder: number): Chapter => ({chapterId:id(),userId:null,name,description:'',sortOrder,updatedAt:new Date().toISOString(),grid:{...DEFAULT_GRID}});
 export const newMoment = (chapterId: string, sortOrder: number, grid: GridSettings=DEFAULT_GRID): Moment => ({momentId:id(),chapterId,name:'새 Moment',sortOrder,gridColumns:grid.columns,gridRows:grid.rows,gridScale:grid.scale,style:{}});
 export function newTemplate(moment: Moment, kind: TemplateType, siblings: TemplateInstance[]): TemplateInstance {
- const d=limits[kind],grid=momentGrid(moment);
+ const d=initialTemplateSizes[kind],grid=momentGrid(moment);
  const template:TemplateInstance={templateId:id(),momentId:moment.momentId,templateType:kind,name:kind==='CALENDAR'?'Calendar':'DataBox',x:0,y:0,width:Math.min(d.w,grid.columns),height:Math.min(d.h,grid.rows),style:{},settings:kind==='CALENDAR'?{weekStart:'MONDAY'}:{showHeader:true}};
  for(let y=0;y<=grid.rows-template.height;y++)for(let x=0;x<=grid.columns-template.width;x++){const next={...template,x,y};if(validLayout(next,siblings,grid))return next}
  return {...template,y:grid.rows}; // rejected by caller: no free rectangle
@@ -54,7 +61,7 @@ export function loadPreview(): {store: PreviewStore; blocked: boolean} {
   const raw=localStorage.getItem(PREVIEW_KEY);
   if(!raw)return {store:initialStore(),blocked:false};
   const s=JSON.parse(raw) as PreviewStore;
-  if(s.version!==1||!Array.isArray(s.chapters)||!Array.isArray(s.moments)||!Array.isArray(s.templates)||!s.content||typeof s.content!=='object'||!s.chapters.every(c=>typeof c.chapterId==='string'&&typeof c.name==='string')||!s.moments.every(m=>typeof m.momentId==='string'&&typeof m.chapterId==='string'&&Number.isInteger(m.gridColumns))||!s.templates.every(t=>typeof t.templateId==='string'&&typeof t.momentId==='string'&& (t.templateType==='CALENDAR'||t.templateType==='DATABOX')&&typeof t.name==='string'&&[t.x,t.y,t.width,t.height].every(Number.isInteger)&&t.x>=0&&t.y>=0&&t.x+t.width<=24&&t.width>=limits[t.templateType].minW&&t.width<=limits[t.templateType].maxW&&t.height>=limits[t.templateType].minH&&t.height<=limits[t.templateType].maxH&&t.style&&t.settings&&Array.isArray(s.content[t.templateId]?.events)&&Array.isArray(s.content[t.templateId]?.columns)&&Array.isArray(s.content[t.templateId]?.rows)))throw Error('invalid preview');
+  if(s.version!==1||!Array.isArray(s.chapters)||!Array.isArray(s.moments)||!Array.isArray(s.templates)||!s.content||typeof s.content!=='object'||!s.chapters.every(c=>typeof c.chapterId==='string'&&typeof c.name==='string')||!s.moments.every(m=>typeof m.momentId==='string'&&typeof m.chapterId==='string'&&Number.isInteger(m.gridColumns))||!s.templates.every(t=>typeof t.templateId==='string'&&typeof t.momentId==='string'&& (t.templateType==='CALENDAR'||t.templateType==='DATABOX')&&typeof t.name==='string'&&[t.x,t.y,t.width,t.height].every(Number.isInteger)&&t.x>=0&&t.y>=0&&t.x+t.width<=24&&t.width>=1&&t.height>=1&&t.style&&t.settings&&Array.isArray(s.content[t.templateId]?.events)&&Array.isArray(s.content[t.templateId]?.columns)&&Array.isArray(s.content[t.templateId]?.rows)))throw Error('invalid preview');
   // Preserve old preview layouts without resetting or deleting existing content.
   s.moments=s.moments.map(m=>({...m,gridRows:m.gridRows??Math.max(DEFAULT_GRID.rows,...s.templates.filter(t=>t.momentId===m.momentId).map(t=>t.y+t.height)),gridScale:m.gridScale??100}));
   s.chapters=s.chapters.map(c=>({...c,grid:c.grid??{...DEFAULT_GRID,rows:Math.max(DEFAULT_GRID.rows,...s.moments.filter(m=>m.chapterId===c.chapterId).map(m=>m.gridRows??12))}}));
@@ -69,8 +76,7 @@ export function overlaps(a: TemplateInstance,b: TemplateInstance): boolean {
  return a.templateId!==b.templateId&&a.momentId===b.momentId&&a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y;
 }
 export function validLayout(t: TemplateInstance, siblings: TemplateInstance[], grid:GridSettings=DEFAULT_GRID): boolean {
- const d=limits[t.templateType];
- return [t.x,t.y,t.width,t.height].every(Number.isInteger)&&t.x>=0&&t.y>=0&&t.y+t.height<=grid.rows&&t.width>=d.minW&&t.width<=d.maxW&&t.height>=d.minH&&t.height<=d.maxH&&t.x+t.width<=grid.columns&&!siblings.some(s=>overlaps(t,s));
+ return [t.x,t.y,t.width,t.height].every(Number.isInteger)&&t.x>=0&&t.y>=0&&t.y+t.height<=grid.rows&&t.width>=1&&t.height>=1&&t.x+t.width<=grid.columns&&!siblings.some(s=>overlaps(t,s));
 }
 
 // False and zero are meaningful values; only unset/whitespace cells are blank.
