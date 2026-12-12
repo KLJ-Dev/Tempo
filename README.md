@@ -14,11 +14,9 @@ Tempo는 일정 관리에서 출발하여 자신의 삶을 기록하고 관리�
 
 | 문서 | 역할 |
 |---|---|
-| **[제작지시서.md](제작지시서.md)** | 최신 통합 결론, 기능/UI 명세, ERD 후보, 코드 대조 및 Work 실행 기준 |
-| **[프론트엔드 제작지시서](docs/frontend-v01.md)** | 새 채팅/Work 인수인계, 화면별 구현 범위와 테스트 |
+| **[제작지시서.md](제작지시서.md)** | 제품 철학·사용자 설계 아이디어·UI/기능·ERD/API·기술 학습·개발 순서·검증의 단일 기준 |
+| **[프론트엔드 제작지시서](docs/frontend-v01.md)** | 새 채팅/Work 인수인계, 구현 이력 및 테스트 참고(최신 기준은 제작지시서) |
 | [Issue #50](https://github.com/KLJ-Dev/Tempo/issues/50) | 실제 설계 결정 및 후속 토론 |
-| [제작.md](제작.md) | 사용자 설계 아이디어: Markdown과 드래그 앤 드롭 혼합 편집 |
-| [제작과정.md](제작과정.md) | 기존 Java/Spring Boot/PostgreSQL 학습 내용 및 최신 개발 순서 |
 | [과거 README 원문](https://github.com/KLJ-Dev/Tempo/blob/b19d7076976178a29eaae165ae20550ce149c875/README.md) | 기존 일정 관리 프로토타입, 화면/데이터 규칙, Excel, 배포 설정 및 개발 이력 |
 
 작업 전 위 문서를 순서대로 확인합니다. 기능 범위의 이전 설명과 충돌하면 최신 제작지시서와 사용자 결정을 우선하되 실제 코드·데이터의 보존 및 호환성을 검토합니다.
@@ -49,7 +47,7 @@ Tempo
 
 정적 재구성 시안입니다. 실제 구현 화면이 아닙니다. [전체 UI 시안](docs/images/tempo-v01/mvp-ui-overview.svg) · [데이터 연결 설정](docs/images/tempo-v01/data-connection.svg) · [조건부 디자인(후속)](docs/images/tempo-v01/condition-style-editor.svg).
 
-**1주 로컬 MVP 목표(2026-12-19):** 로그인/회원가입, 메인 화면, Chapter/Moment/Template CRUD, Calendar/DataBox CRUD 및 실제 DB 연동. [최신 7일 제작 순서](제작과정.md)와 [1차 5개 Entity ERD 및 2차 확장 설계](제작지시서.md#3-erd--1차-구현-기준-5개-entity)을 참조합니다. 기존 V1~V4 SQL과 DB는 유지합니다. 사용자 최신 결정에 따라 프론트엔드 개편을 먼저 진행합니다.
+**1주 로컬 MVP 목표(2026-12-19):** 로그인/회원가입, 메인 화면, Chapter/Moment/Template CRUD, Calendar/DataBox CRUD 및 실제 DB 연동. [최신 7일 제작 순서](제작지시서.md#5-개발-로드맵--1주-로컬-mvp-목표)와 [1차 5개 Entity ERD 및 2차 확장 설계](제작지시서.md#3-erd--1차-구현-기준-5개-entity)을 참조합니다. 기존 V1~V4 SQL과 DB는 유지합니다. 사용자 최신 결정에 따라 프론트엔드 개편을 먼저 진행합니다.
 
 ## 3. 기술 및 현재 구현 상태
 
@@ -98,7 +96,6 @@ Tempo/
 ├── docs/              # 프론트엔드 제작지시서 및 학습·UI 시안
 ├── README.md
 ├── 제작지시서.md
-├── 제작과정.md
 └── LICENSE
 ```
 
@@ -113,11 +110,11 @@ npm run dev
 # npm run build
 ```
 
-Node.js 20 이상(기존 문서 기준). 백엔드는 backend의 Gradle Wrapper 및 Java 21을 사용합니다. Spring Boot 및 PostgreSQL 로컬 연결 설정은 제작과정 참고. 운영 목표는 Cloudflare 프론트엔드, Azure App Service 및 Azure PostgreSQL이며 실제 배포·비용·환경은 별도 확인합니다. 현재 배포 승인 또는 실행을 의미하지 않습니다.
+Node.js 20 이상(기존 문서 기준). 백엔드는 backend의 Gradle Wrapper 및 Java 21을 사용합니다. Spring Boot 및 PostgreSQL 로컬 연결 설정은 제작지시서의 기술 학습 및 제작 과정 참고. 운영 목표는 Cloudflare 프론트엔드, Azure App Service 및 Azure PostgreSQL이며 실제 배포·비용·환경은 별도 확인합니다. 현재 배포 승인 또는 실행을 의미하지 않습니다.
 
 ## 5. AI 협업 및 코드 변경 관리
 
-- 작업 전 README와 제작지시서, 제작과정 및 실제 소스 확인. 사용자 최종 결정권 존중.
+- 작업 전 README와 제작지시서 및 실제 소스 확인. 사용자 최종 결정권 존중.
 - 프론트엔드는 GPT 중심, Java/Spring Boot/PostgreSQL은 사용자가 직접 개발·이해하는 기존 원칙 유지. Work에 전체 구현을 명시적으로 위임하는 경우에만 범위를 조정.
 - 기존 문서에는 별도 브랜치/PR 우선과 채팅 내 PR 형식/직접 커밋 허용 조항이 혼재했다. 이번 통합 작업은 사용자 협업 원칙에 따라 별도 브랜치/실제 PR을 사용한다. 일반 작업의 직접 커밋 허용 여부는 명시적 사용자 지시를 확인하며, 승인 전 main 병합/배포하지 않는다.
 - PR에는 변경 파일, 변경 전후, 이유, 영향, 테스트 결과/미검증, 한글 제목 및 커밋 메시지를 기록한다.
