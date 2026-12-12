@@ -58,7 +58,7 @@ GitHub Header/계정 팝업/My Chapters, Claude Sidebar/검색, Anytype Chapter 
 | My Chapters | GitHub My repositories 참고; 이름/설명/소유자/Private/마지막 수정 시각, New Chapter, 검색/깔때기 Filter, Relevance/Last updated/Name, Likes 비활성. 가짜 공유/좋아요 수 금지. |
 | Chapter 상세 | 리스트형/창형/요약형 보기 전환, Moment 추가 독립 버튼 및 톱니바퀴 메뉴(수정/Home 지정/공유 비활성/하단 삭제). Moment 컨테이너 배치. |
 | Moment/Template | Android 홈 그리드 기반 정수 x/y/width/height, 드래그·리사이즈, 공통 경계/충돌 조건, 추가·삭제·복원. 칸 수·충돌·모바일 배치 정책은 미확정. |
-| 설정 UI | Template 연필 인접 팝업: 기본/디자인/연결 탭, 하단 빨간 삭제. Chapter/Moment 상세 설정은 기존 우측 Drawer. |
+| 설정 UI | Chapter/Moment/Template/Grid/Markdown 등 수정은 중앙 모달. Template 기본/디자인/연결 및 하단 빨간 삭제 유지. |
 | Calendar | 월 이동/오늘/날짜 선택/간단 메모/상세 편집 및 삭제. 기존 달력 및 양력/음력 보존 검토. |
 | DataBox | 빈 카드 + 버튼 → 이미지 또는 테이블 양식 선택. 테이블: 기본 Column1/Column2, 행·열 CRUD, 빈 행 제한, 셀 편집. 이미지: 파일 선택/표시/교체/삭제. 조건/수식 비활성. |
 | Data Connection | Input/Output 관계, Source Binding, 전체/오늘/예정/기한 초과 고정 필터. Calendar/Today/Upcoming 원본 복제 없음. OneWay/TwoWay 및 원본 삭제/연결 해제는 ERD/API 단계. |
@@ -103,7 +103,7 @@ AppHeader, Sidebar, ProfileMenu, ChapterList, ChapterView, MomentContainer, Temp
 |---|---|
 | workspaceModel.ts | 5개 Entity 기반 타입, 로컬 미리보기 모델, 기본 Home 생성, 배치 검증, 손상된 저장 데이터 보호 |
 | AuthScreen.tsx | 좌우 분할 로그인/가입, 비밀번호 확인/보기, 인증 미연동 표시, 외부 로그인 비활성 |
-| ChapterWorkspace.tsx | Chapter 목록 검색/정렬/CRUD, Home 지정, Moment/Template CRUD, 우측 Drawer, 그리드 이동·크기 조절 |
+| ChapterWorkspace.tsx | Chapter 목록 검색/정렬/CRUD, Home 지정, Moment/Template CRUD, 중앙 모달, 그리드 이동·크기 조절 |
 | PreviewTemplates.tsx | Calendar 월 이동/날짜 선택/일정 CRUD, DataBox 열/행/셀 CRUD 및 정렬·검색 |
 | App.tsx / Workspace.tsx | 화면 연결 및 기존 기록 메뉴 보존 |
 | platform.css | Signature + Focus 및 반응형 스타일 |
@@ -117,7 +117,7 @@ AppHeader, Sidebar, ProfileMenu, ChapterList, ChapterView, MomentContainer, Temp
 
 ## 9. Workspace 사용성 보완
 
-Chapter 톱니바퀴 메뉴, Moment 우상단 연필·− 버튼, Template 연필 인접 팝업 및 하단 빨간 삭제, X/Y 칸 수 및 배율(기본 10×12, 100%; X 4~24, Y 3~1020, 배율 50~150%), 접이식 Sidebar, 새로 만들기 우측 Chapter 팝업, 검색 비활성, 바로가기 하단 추가/제거, DataBox 빈 행 추가 제한.
+Chapter 톱니바퀴 메뉴, Moment 우상단 연필·− 버튼, Template 중앙 팝업 및 하단 빨간 삭제, X/Y 칸 수 및 배율(기본 10×12, 100%; X 4~24, Y 3~1020, 배율 50~150%), 접이식 Sidebar, 새로 만들기 우측 Chapter 팝업, 검색 비활성, 바로가기 하단 추가/제거, DataBox 빈 행 추가 제한.
 
 - 새로 만들기 버튼 오른쪽 팝업에는 Chapter만 표시한다. 바로가기 목록 아래 추가 버튼은 저장된 Chapter 및 기존 기록 화면을 등록하고, −는 링크만 제거한다. 목록은 tempo:workspace:shortcuts:v1에 저장한다. 기존 기록 데이터는 제거하지 않는다.
 - Chapter/Moment 공통 편집 창에서 이름과 그리드 설정을 변경한다. Chapter 그리드 변경은 하위 Moment에 적용하며, 이름만 변경하는 경우 개별 설정을 유지한다. 기본값 10×12, 100%, 종류별 고정 min/max는 최신 정책에서 폐지. 범위를 줄일 때 기존 배치 충돌/범위 검증, 기존 저장 시 Y 칸 수 자동 확장으로 호환성을 유지한다.
@@ -252,3 +252,10 @@ TextBox는 Calendar/DataBox와 동등한 독립 Template 유형(TEXTBOX)으로 �
 - Issue #50에 결정·검증을 누적한다. 전체 설계 Issue는 아직 종료하지 않는다. STEP 01 세부 화면과 STEP 02~05의 기능 우선순위/ERD/API/개발 순서가 남아 있다.
 - 사용자 승인 전 main 병합·배포 금지. 백엔드/DB/기존 데이터 변경은 별도 승인. PR은 한글로 변경 파일, 이유, 전후 차이, 영향 범위, 테스트 및 미검증 사항을 명시한다.
 - 프론트엔드 전용 새 채팅/Work는 이 문서와 [제작지시서](../제작지시서.md)를 기준으로 시작한다. 기존 IdeaNote 및 Issue의 모든 제안을 확정된 기능으로 해석하지 않는다.
+
+
+## 24. 문서 흐름 및 중앙 팝업 — 최신 후속 수정
+
+**최신 사용자 확정 — 문서 흐름과 중앙 편집 팝업:** 혼합형은 일반 Markdown 문서와 템플릿을 같은 흐름에 둔다. 글쓰기는 문서 경계마다 제공하며 본문에는 테두리 있는 Markdown 카드/입력창을 기본 노출하지 않는다. 연필 또는 본문 더블클릭으로 중앙 팝업에서 작성·수정 후 적용한다. 문서 이동 핸들(↕)로 문단 좌우(텍스트 자동 줄바꿈), 문단 사이/블록 경계(독립 Grid), 다른 Grid(기존 충돌 검사)로 드롭한다. 기존 내부 그리드 이동·리사이즈는 유지하고, 좌우 float의 바깥 너비 핸들로 25~75% 폭을 조절한다. 텍스트/문서 높이 자동 확장, 좁은 화면은 세로 배치. 전체 Markdown은 기존 Grid 문법 및 단일 float용 `{template:ID align:right width:45% height:6 grid:GRID_ID}`를 지원한다. height는 그리드 행 단위이며 grid는 기존 블록 식별자(생략 가능)다. 일반 Markdown 본문은 그대로 유지하고 기존 템플릿 ID·데이터·좌표·충돌 검증·저장 키를 보존한다. Chapter/Moment/Template/Grid/Markdown/일정/DataBox 열 편집 버튼은 화면 중앙 모달(배경 비활성, Esc/닫기, 기존 폼 검증 유지)로 통일한다. Chapter 톱니바퀴 메뉴 등 단순 탐색 메뉴는 기존 팝오버를 유지한다. DataBox 셀 직접 입력과 TextBox 직접 입력도 유지한다. 데스크톱 문서 간 이동은 기존 HTML Drag 핸들, Grid 내부 이동은 기존 Pointer 핸들로 분리되며 터치 문서 이동과 임의 문자 위치 삽입은 미지원. 전체 Markdown 편집은 모드 전환형이며 별도 수정 버튼이 아니다. 전체 React 빌드/브라우저 검증 미수행.
+
+이 절은 23절과 이전 편집창/고정 그리드 설명의 충돌 부분에 우선한다. 이전 검증 기록은 당시 버전에 한한다.
