@@ -1,0 +1,94 @@
+# Tempo v0.1 프론트엔드 제작지시서 — 새 채팅 / Work 인수인계
+
+> 이 문서부터 읽고 [README](../README.md), [제작지시서](../제작지시서.md), [제작과정](../제작과정.md), [Issue #50](https://github.com/KLJ-Dev/Tempo/issues/50) 본문과 모든 댓글, 실제 소스를 확인한다. 이 문서는 지금까지의 프론트엔드 토론 결과와 다음 작업 지시를 통합한다. 최신 사용자 결정이 과거 제안보다 우선한다. 실제 구현 완료를 의미하지 않는다.
+
+## 1. 목적 및 작업 경계
+
+기존 React 18 + TypeScript + Vite 프론트엔드를 개인 인생 기록 플랫폼으로 점진 개편한다. 사용자 요청에 따라 프론트엔드 전용 채팅에서 우선 진행한다. Java/Spring Boot/PostgreSQL, Entity/ERD/API, 실제 인증·권한은 별도 설계 및 승인 대상이다. 실제 서버가 없어도 공통 UI와 명시적인 로컬 프로토타입은 제작할 수 있으나 가짜 인증이나 서버 저장을 실제 동작으로 표현하지 않는다.
+
+인생은 시작과 끝보다 그 사이의 여정이 중요하다. Tempo는 가슴 뛰는 설렘, 몽글몽글한 감성, 멋지고 재미있는 역동적인 인생의 순간을 기록하는 공간을 지향한다. 감성은 장식적인 색상이 아니라 서체, 곡선, 테두리, 여백과 인터랙션에서 표현한다.
+
+## 2. 확정 시안과 결정 출처
+
+| 자료 | 적용 |
+|---|---|
+| [공식 로고](images/tempo-v01/final-tempo-logo.webp) | 사용자 선택 원본. 기존 approved-tempo-logo.svg나 라틴 시안으로 대체 금지. |
+| [5안 작업형](images/tempo-v01/approved-main-workspace.svg) | 메인 구조 확정; 시각 토큰은 미확정 |
+| [3안 좌우 분할 로그인](images/tempo-v01/approved-login-split.svg) | 확정 구조의 정적 재구성 예시. 문구·비율·세부 입력은 검토 |
+| [전체 UI 모음](images/tempo-v01/mvp-ui-overview.svg) | My Chapters, 계정 팝업, Moment 및 Template |
+| [iOS풍 방향](images/tempo-v01/ios-ui-direction.svg) | 기존 참고, 최신 색상 원칙 우선 |
+| [Data Connection](images/tempo-v01/data-connection.svg) | 공통 데이터 원본, Input/Output, 고정 필터 |
+| [조건부 디자인](images/tempo-v01/condition-style-editor.svg) | 후속 기능 참고, 초기 비활성 |
+
+![공식 로고](images/tempo-v01/final-tempo-logo.webp)
+
+![작업형 레이아웃](images/tempo-v01/approved-main-workspace.svg)
+
+![로그인/회원가입 구조](images/tempo-v01/approved-login-split.svg)
+
+결정 기록: [메인 5안](https://github.com/KLJ-Dev/Tempo/issues/50#issuecomment-7647828797), [로그인 3안](https://github.com/KLJ-Dev/Tempo/issues/50#issuecomment-7647961479), [디자인 감성](https://github.com/KLJ-Dev/Tempo/issues/50#issuecomment-7648249538), [최종 로고](https://github.com/KLJ-Dev/Tempo/issues/50#issuecomment-7648381194). 기존 시안 및 토론 원문은 삭제하지 않는다.
+
+## 3. 디자인 시스템
+
+| 참고 | 적용 |
+|---|---|
+| 일기장 | 개인적 기록과 따뜻한 감성 |
+| Football Manager | 몰입감, 역동적인 경험, 충분한 정보 밀도 |
+| iOS | 편의성, 직관적인 조작, 부드러운 형태 |
+| Android | 자유로운 정수 그리드 배치 및 크기 조절 |
+| Instagram | 단순하고 절제된 색상, 콘텐츠 중심 |
+
+GitHub Header/계정 팝업/My Chapters, Claude Sidebar/검색, Anytype Chapter 구성도 유지한다.
+
+- 화려한 배경·카드별 다색·네온·과한 그림자 및 글래스 효과를 지양한다. 감성은 조형에 담는다. 정보는 충분히 배치하되 업무용 ERP처럼 차갑지 않도록 한다.
+- AI 제안: 화이트/그레이/차콜 중심, 단일 강조색(바이올렛 후보), 라이트/다크 대응, 얇은 구분선, 부드러운 모서리, 둥근 선형 아이콘, 자연스러운 미세 전환. 정확한 디자인 토큰과 화면 밀도는 미확정.
+- UI 서체 후보: Pretendard, SUIT, Nunito, Plus Jakarta Sans, Outfit, Space Grotesk, 고운돋움, 고운바탕, 마루부리. 본문 및 DataBox 가독성과 제목 감성을 구분하고, 실제 웹폰트 사용 전 한글 지원과 라이선스를 검토한다. 로고 글자는 일반 폰트로 다시 쓰지 않는다.
+- 로고 원본은 488×107 WebP. 고해상도/투명/벡터 제작 시 형태를 유지하고 품질·소형 아이콘·상표 검증을 별도로 보고한다.
+
+## 4. 화면 및 초기 기능
+
+서비스 계층: Account → Chapter → Moment → Template(Calendar/DataBox). Home은 기본 Chapter를 표시하는 방향이며 Recent Chapters는 제거한다. Today/Upcoming은 별도 최상위 메뉴나 템플릿 종류가 아닌 공통 일정 원본의 DataBox 표시 형태이다.
+
+| 화면 | 구현 방향 및 완료 기준 후보 |
+|---|---|
+| 로그인/회원가입 | 좌우 분할: 좌측 로고/철학, 우측 이메일·비밀번호/가입 폼 전환, 하단 네이버·카카오·Google. 외부 인증은 비활성/후속, 백엔드 미연결 명시. 비밀번호 저장 금지. |
+| Header | GitHub 참고, 좌측 로고, 우측 알림·username·프로필 팝업. 실제 알림 후속. |
+| Sidebar | Claude 참고, 새로 만들기(Chapter/Moment), Home, 검색, 플러그인 비활성, Chapter. Recent Chapters 없음. |
+| 계정/설정 | 프로필, 계정 설정, 테마, 로그아웃. 언어·시간대·기본 Chapter·날짜 형식·주 시작 요일은 세부 설계 후 확정. |
+| My Chapters | GitHub My repositories 참고; 이름/설명/소유자/Private/마지막 수정 시각, New Chapter, 검색/깔때기 Filter, Relevance/Last updated/Name, Likes 비활성. 가짜 공유/좋아요 수 금지. |
+| Chapter 상세 | Anytype 참고, 보기 모드 기본, 연필로 선택적 편집. Moment 컨테이너 배치. |
+| Moment/Template | Android 홈 그리드 기반 정수 x/y/width/height, 드래그·리사이즈, 템플릿별 min/max, 추가·삭제·복원. 칸 수·충돌·모바일 배치 정책은 미확정. |
+| 공통 Drawer | 기본/디자인/연결 탭, 이름·배경·폰트·글자색·테두리·모서리·미리보기 후보. 데스크톱 열림 시 본문 폭 조정. 초기 열림·폭·모바일 동작 미확정. |
+| Calendar | 월 이동/오늘/날짜 선택/간단 메모/상세 편집 및 삭제. 기존 달력 및 양력/음력 보존 검토. |
+| DataBox | 기본 Column1/Column2, 행·열 추가/삭제, 직접 셀 편집, 열 이름·타입·스타일, 헤더 정렬/기본 필터 후보. 열 연필로 상세 Drawer. 조건/수식 비활성. |
+| Data Connection | Input/Output 관계, Source Binding, 전체/오늘/예정/기한 초과 고정 필터. Calendar/Today/Upcoming 원본 복제 없음. OneWay/TwoWay 및 원본 삭제/연결 해제는 ERD/API 단계. |
+| 통합 검색 | 접근 가능한 Chapter/Moment/Template 이름·일정·메모·DataBox 내용, 결과 유형/위치 및 이동 후보. 서버 미구현 시 로컬 범위 표시. |
+
+표는 기존 통합 명세와 최신 선택을 반영한 화면별 작업 방향이며, 모든 세부 UI와 기능 우선순위가 최종 확정된 것은 아니다. 공유·공동 편집·소셜·AI·조건식·고급 수식·Transform·플러그인·노드 파이프라인·외부 인증·추가 템플릿은 초기 범위에서 제외 또는 비활성.
+
+## 5. 구조 및 기존 데이터 보존
+
+AppHeader, Sidebar, ProfileMenu, ChapterList, ChapterView, MomentContainer, TemplateHost/Grid, Calendar, DataBox, SettingsDrawer, StyleEditor, DataConnectionEditor, SearchDialog 등 책임별 컴포넌트를 검토한다. components/common, layout, account, chapter, moment, templates/calendar, templates/databox, pages/hooks/models/services/styles 등의 분리는 제안이다. 기존 코드 분석 후 필요한 수준만 도입한다.
+
+기존 App.tsx/styles.css/package.json 및 실제 저장 구조를 확인한다. Task 계층, Today/Upcoming, Calendar/메모, 중요도, 완료, 기한, Excel, 양력/음력, 진행률, localStorage, 프로필/설정을 재사용·이전·후속·보존으로 분류한다. 기존 저장 키를 임의 초기화하지 않는다. 데이터 이전은 백업/검증/중복 방지/원본 보존을 먼저 설계한다. 일정 공통 원본을 위한 로컬 모델은 서버 스키마 확정으로 간주하지 않는다.
+
+## 6. 제작 순서와 검증
+
+| 단계 | 작업 | 확인 |
+|---|---|---|
+| FE-01 | 문서/Issue/브랜치/소스 분석 | 현행 기능, 기존 저장 키, PR #49 의존성 확인 |
+| FE-02 | 공통 디자인 시안 약 5개 | 동일 확정 로고 및 작업형 구조에서 폰트/테두리/밀도/여백 비교, 사용자 선택 |
+| FE-03 | 공통 Header/Sidebar/Drawer 및 계정 UI | 화면 전환, 모바일 접근, 열림/닫힘 및 본문 조정 |
+| FE-04 | Chapter/Moment/Template | 배치 편집/복원 및 기존 데이터 보존 |
+| FE-05 | Calendar/DataBox/Today/Upcoming | 기존 기능 재사용, CRUD 및 공통 원본 일관성(로컬) |
+| FE-06 | 공통 설정/연결/검색 | 미지원 기능 비활성, 로컬과 실제 서버 분리 |
+| FE-07 | 검증 및 PR | npm install, TypeScript, npm run build, 브라우저/모바일/테마, 기존 데이터 보존 및 오류 보고 |
+
+첫 응답에서 현행 분석, 공통 디자인 시안, 구현 범위/순서를 제공한다. 확정된 로고와 레이아웃을 다시 선택하라고 하지 않는다. 미확정 디자인을 검토 후 프론트엔드 기능 코드 수정에 들어간다. 실제 테스트를 못 했으면 미검증으로 보고한다.
+
+## 7. GitHub 협업 및 다음 작업
+
+- [PR #49](https://github.com/KLJ-Dev/Tempo/pull/49)의 병합 상태 및 최신 디자인 문서 브랜치를 작업 시작 시 다시 확인한다. 현재 문서 작업은 PR #49 head를 기반으로 한다. 중복 PR/충돌을 방지하고 실제 개발은 별도 브랜치에서 진행한다.
+- Issue #50에 결정·검증을 누적한다. 전체 설계 Issue는 아직 종료하지 않는다. STEP 01 세부 화면과 STEP 02~05의 기능 우선순위/ERD/API/개발 순서가 남아 있다.
+- 사용자 승인 전 main 병합·배포 금지. 백엔드/DB/기존 데이터 변경은 별도 승인. PR은 한글로 변경 파일, 이유, 전후 차이, 영향 범위, 테스트 및 미검증 사항을 명시한다.
+- 프론트엔드 전용 새 채팅/Work는 이 문서와 [제작지시서](../제작지시서.md)를 기준으로 시작한다. 기존 IdeaNote 및 Issue의 모든 제안을 확정된 기능으로 해석하지 않는다.
