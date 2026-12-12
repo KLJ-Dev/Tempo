@@ -4,7 +4,7 @@ import { documentBlocks, validDocument, momentGrid, id, type Moment, type Docume
 // Grid directives are recognized only on complete lines, outside fenced code.
 export function documentSource(moment:Moment,templates:TemplateInstance[]):string {
  return documentBlocks(moment).map(b=>b.kind==='MARKDOWN'?b.text:
-  ['{grid id:'+b.id+' align:'+b.align+' width:'+b.width+'%}',...templates.filter(t=>t.momentId===moment.momentId&&(t.gridBlockId??'main')===b.id).map(t=>'{template:'+t.templateId+' x:'+t.x+' y:'+t.y+' width:'+t.width+' height:'+t.height+'}'),'{/grid}'].join('\n')).join('\n\n');
+  ['{grid id:'+b.id+' align:'+b.align+' width:'+b.width+'%}',...templates.filter(t=>t.momentId===moment.momentId&&(t.gridBlockId??'main')===b.id).map(t=>'{template:'+t.templateId+' type:'+t.templateType+' x:'+t.x+' y:'+t.y+' width:'+t.width+' height:'+t.height+'}'),'{/grid}'].join('\n')).join('\n\n');
 }
 export function parseDocument(source:string,moment:Moment,templates:TemplateInstance[]):{blocks:DocumentBlock[];templates:TemplateInstance[]} {
  if(source.length>2000000)throw Error('문서가 너무 깁니다.');
@@ -17,10 +17,10 @@ export function parseDocument(source:string,moment:Moment,templates:TemplateInst
   if(grid){
    if(line==='{\/grid}') {blocks.push(grid);grid=null;continue}
    if(!line.trim())continue;
-   const match=/^\{template:([A-Za-z0-9_-]+) x:(\d+) y:(\d+) width:(\d+) height:(\d+)\}$/.exec(line.trim());
+   const match=/^\{template:([A-Za-z0-9_-]+)(?: type:(CALENDAR|DATABOX|TEXTBOX))? x:(\d+) y:(\d+) width:(\d+) height:(\d+)\}$/.exec(line.trim());
    if(!match)throw Error('Grid 내부 Template 문법을 확인하세요.');
-   const [,key,x,y,w,h]=match,t=own.find(v=>v.templateId===key);
-   if(!t||found.has(key))throw Error('존재하지 않거나 중복된 Template ID: '+key);
+   const [,key,kind,x,y,w,h]=match,t=own.find(v=>v.templateId===key);
+   if(!t||found.has(key)||(kind&&kind!==t.templateType))throw Error('존재하지 않거나 중복된 Template ID: '+key);
    found.add(key);next.push({...t,gridBlockId:grid.id,x:Number(x),y:Number(y),width:Number(w),height:Number(h)});continue;
   }
   const marker=/^\s{0,3}(\x60{3,}|~{3,})/.exec(line);
@@ -38,17 +38,24 @@ export function parseDocument(source:string,moment:Moment,templates:TemplateInst
  return {blocks,templates:next};
 }
 
-export function moveToText(moment:Moment,templates:TemplateInstance[],templateId:string,textId:string,align:'full'|'left'|'right',after=false){
+export function moveToText(moment:Moment,templates:TemplateInstance[],templateId:string,textId:string,align:'full'|'left'|'right',after=false,line?:number){
  const t=templates.find(v=>v.templateId===templateId&&v.momentId===moment.momentId);
  const blocks=documentBlocks(moment),anchor=blocks.find(b=>b.id===textId&&b.kind==='MARKDOWN');
- if(!t||!anchor)return null;
+ if(!t||!anchor||anchor.kind!=='MARKDOWN')return null;
  const gridId=id(),cols=momentGrid(moment).columns,old=t.gridBlockId??'main';
  const width=align==='full'?100:Math.max(25,Math.min(75,Math.round(t.width/cols*100)));
  const moved={...t,gridBlockId:gridId,x:0,y:0,width:align==='full'?t.width:cols};
  const next=templates.map(v=>v.templateId===templateId?moved:v);
  const kept=blocks.filter(b=>b.id!==old||next.some(v=>v.momentId===moment.momentId&&(v.gridBlockId??'main')===old));
- const index=kept.findIndex(b=>b.id===textId)+(align==='full'&&after?1:0);
+ const index=kept.findIndex(b=>b.id===textId);
  const grid:DocumentBlock={id:gridId,kind:'GRID',align,width};
- const result=[...kept.slice(0,index),grid,...kept.slice(index)];
+ let result:DocumentBlock[];
+ if(line!==undefined&&Number.isInteger(line)){
+  const lines=anchor.text.split('\n'),cut=Math.max(0,Math.min(lines.length,line));
+  const before=lines.slice(0,cut).join('\n'),rest=lines.slice(cut).join('\n');
+  const middle:DocumentBlock[]=[...(cut>0?[{...anchor,text:before}]:[]),grid,...(cut<lines.length?[{...anchor,id:cut>0?id():anchor.id,text:rest}]:[])];
+  result=[...kept.slice(0,index),...middle,...kept.slice(index+1)];
+ }else{const at=index+(align==='full'&&after?1:0);result=[...kept.slice(0,at),grid,...kept.slice(at)];}
+
  return validDocument({...moment,blocks:result},next.filter(v=>v.momentId===moment.momentId))?{blocks:result,templates:next}:null;
 }
