@@ -107,3 +107,14 @@
 .tw-shortcut-row:hover .tw-shortcut-remove,.tw-shortcut-row:focus-within .tw-shortcut-remove{opacity:1}
 .tw-shortcut-add{border:1px dashed var(--tw-line);color:var(--tw-muted);margin-top:8px;margin-bottom:22px}
 @media(max-width:760px){.tw-layout.tw-side-hidden.tw-open{grid-template-columns:minmax(0,1fr)}.tw-side-popup{left:min(145px,35vw);top:100%}.tw-shortcut-remove{opacity:1}}
+
+/* Photo album metaphor: open while the sidebar is visible, closed when collapsed. */
+.tw-album-symbol{position:relative;display:block;width:22px;height:22px}
+.tw-album-symbol>span{position:absolute;inset:0;display:grid;place-items:center;transition:opacity 160ms ease,transform 180ms cubic-bezier(.2,.75,.25,1);transform-origin:45% 50%}
+.tw-album-symbol .tw-icon{width:21px;height:21px}
+.tw-album-closed{opacity:1;transform:scale(1) rotate(0)}
+.tw-album-open{opacity:0;transform:scaleX(.65) rotate(-7deg)}
+.tw-album-symbol.is-open .tw-album-closed{opacity:0;transform:scaleX(.65) rotate(7deg)}
+.tw-album-symbol.is-open .tw-album-open{opacity:1;transform:scale(1) rotate(0)}
+.tw-sidebar-toggle:focus-visible{outline:2px solid var(--tw-accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.tw-album-symbol>span{transition:none}}

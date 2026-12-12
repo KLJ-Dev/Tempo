@@ -53,7 +53,7 @@ GitHub Header/계정 팝업/My Chapters, Claude Sidebar/검색, Anytype Chapter 
 |---|---|
 | 로그인/회원가입 | 좌우 분할: 좌측 로고/철학, 우측 이메일·비밀번호/가입 폼 전환, 하단 네이버·카카오·Google. 외부 인증은 비활성/후속, 백엔드 미연결 명시. 비밀번호 저장 금지. |
 | Header | GitHub 참고, 좌측 로고, 우측 알림·username·프로필 팝업. 실제 알림 후속. |
-| Sidebar | Claude 참고, 새로 만들기(Chapter/Moment), Home, 검색, 플러그인 비활성, Chapter. Recent Chapters 없음. |
+| Sidebar | 사진첩 열림/닫힘 토글, 새로 만들기(Chapter), Home, 검색·플러그인 비활성, Chapter, 바로가기. 환경설정은 계정 팝업에 통합. |
 | 계정/설정 | 프로필, 계정 설정, 테마, 로그아웃. 언어·시간대·기본 Chapter·날짜 형식·주 시작 요일은 세부 설계 후 확정. |
 | My Chapters | GitHub My repositories 참고; 이름/설명/소유자/Private/마지막 수정 시각, New Chapter, 검색/깔때기 Filter, Relevance/Last updated/Name, Likes 비활성. 가짜 공유/좋아요 수 금지. |
 | Chapter 상세 | 보기 모드 기본, 톱니바퀴 메뉴(수정/Moment 추가/Home 지정/공유 비활성/하단 삭제). Moment 컨테이너 배치. |
@@ -164,7 +164,15 @@ Template 설정 팝업은 기본·디자인·연결을 한 화면에 연속 배�
 - `platform.css`: 크기 후보 애니메이션, 섹션 제목과 구분선, 메뉴 고정, 독립 스크롤, reduced-motion 지원.
 - 검증: 실제 Git blob 0638531e7f1211f1e7a5baf10f90727a2c41e418 및 c9c150768825ad2de45394814bd2683c69f230eb와 일치하는 훅/모델 파일의 최소 React 타입 스텁 기반 strict TypeScript 검사 및 Node 10개 assertion(크기 유지/확장/최소 크기/오른쪽·아래 경계/겹침/인접/이동/반올림 등) 통과. 전체 React 빌드 및 브라우저 리사이즈/ScrollSpy 체감은 미검증. 기존 데이터 모델 및 Java/SQL 변경 없음.
 
-## 14. GitHub 협업 및 다음 작업
+## 14. 사진첩형 Sidebar 토글 및 계정 환경설정 통합
+
+Sidebar 접기/펼치기 버튼은 햄버거 대신 사진첩 심볼을 사용한다. Sidebar가 열리면 펼쳐진 사진첩, 접히면 닫힌 사진첩을 표시하고 상태 전환에 짧은 애니메이션을 적용한다. 공식 Tempo 로고는 그대로 유지한다. 전역 환경설정 진입은 우측 상단 계정 팝업으로 일원화하며 Sidebar 고정 설정 및 설정 바로가기 추가를 제거한다. 기존 설정 바로가기도 목록에서 제외하되 실제 설정값 및 다른 바로가기는 보존한다.
+
+- `Workspace.tsx`: 상태별 선형 사진첩 아이콘, 기존 menu 상태 및 aria-expanded/aria-controls 유지, Sidebar 환경설정 메뉴 제거, 환경설정 바로가기 필터링 및 추가 목록 제외. 우측 계정 팝업의 환경설정 이동 로직은 변경하지 않는다.
+- `workspace.css`: 짧은 교차 페이드/책 펼침 느낌의 전환, 키보드 포커스 및 reduced-motion 대응.
+- 검증: 소스 정적 대조 및 변경 범위 확인. 전체 React 빌드 및 실제 브라우저 애니메이션은 미검증.
+
+## 15. GitHub 협업 및 다음 작업
 
 - [PR #49](https://github.com/KLJ-Dev/Tempo/pull/49)의 병합 상태 및 최신 디자인 문서 브랜치를 작업 시작 시 다시 확인한다. PR #49와 메인 UI PR #52는 main 병합 완료. 후속 작업은 최신 main을 기준으로 한다. 중복 PR/충돌을 방지하고 실제 개발은 별도 브랜치에서 진행한다.
 - Issue #50에 결정·검증을 누적한다. 전체 설계 Issue는 아직 종료하지 않는다. STEP 01 세부 화면과 STEP 02~05의 기능 우선순위/ERD/API/개발 순서가 남아 있다.
