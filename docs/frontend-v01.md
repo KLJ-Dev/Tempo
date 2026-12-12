@@ -239,7 +239,14 @@ TextBox는 Calendar/DataBox와 동등한 독립 Template 유형(TEXTBOX)으로 �
 - `workspaceModel.ts`: `clampResize` 추가. `useTemplateDrag.ts`: 크기 조절 후보를 먼저 보정하고 포인터의 캔버스 내부 여부 검사를 제거한다. 실제 후보의 크기/색/저장 판정 일치. 미리보기의 최소 크기는 정사각형 셀 한 칸으로 조정한다.
 - 검증: 변경된 좌표 계산 함수 및 기존 충돌 검사 함수 발췌본의 strict TypeScript 컴파일, Node 9개 테스트 통과(25×6→24×6, 우측/하단 경계, 원점 유지, 최소 1칸, 충돌 거부, 정상 크기 유지, 이동 회귀, 포인터 좌표 변환). 전체 React 빌드 및 실제 브라우저 포인터 통합 테스트 미수행.
 
-## 23. GitHub 협업 및 다음 작업
+## 23. 혼합 문서와 전체 Markdown 편집
+
+최신 확정: Moment는 순서 있는 MARKDOWN/GRID 블록 문서로 구성한다. 기본 혼합 편집은 일반 Markdown을 테두리 없이 렌더링하고 직접 수정하며, 기존 Calendar/DataBox/TextBox 그리드·설정·이동·크기 조절을 재사용한다. 별도 열람 모드는 두지 않는다. Grid의 실제 표시 높이는 내부 템플릿 마지막 행으로 계산하고 설정한 최대 행 범위 내에서 드래그 중 높이를 변경해 뒤 문서를 재배치한다. 각 Grid의 정수 좌표 및 충돌 검사는 해당 Grid 안에서만 적용한다. 기존 Moment는 main Grid로 호환하고 ID, 데이터, 좌표는 보존한다. 문서 이동 핸들(↕)로 같은 Moment의 다른 Grid 또는 Markdown 문단에 드롭한다. 문단 중앙은 위/아래 삽입, 좌우는 독립 Grid의 float로 문단과 실제 줄바꿈; 문단 단위로 분리하며 임의 문자 위치 삽입은 지원하지 않는다. Grid 너비 25~75% 및 좌우/전체 배치 설정, 좁은 화면 세로 배치. 기존 그리드 이동 핸들은 내부 이동 전용. 전체 Markdown 모드는 단일 소스 문서에 {grid id:... align:full width:100%}, {template:ID type:CALENDAR x:0 y:0 width:6 height:4}, {/grid} 확장 문법으로 배치를 표현한다. 동일 구조를 검증 후 적용하며 기존 템플릿의 참조 누락·중복·잘못된 유형·충돌을 거부한다. 템플릿 생성/삭제 및 상세 내용 편집은 혼합 모드에서 한다. 기본 Markdown 렌더링은 제목, 문단, 강조, 목록, 인용, 코드, HTTP(S) 링크, 구분선의 제한된 문법이며 HTML/JS 실행 금지. Backend/DB 변경 없음; 향후 블록 및 유형별 엔티티 설계 검토.
+
+- 변경: `workspaceModel.ts`, `documentModel.ts`, `MomentDocument.tsx`, `ChapterWorkspace.tsx`, `useTemplateDrag.ts`, `platform.css`. 이전 단일 고정 높이 정책을 문서 흐름으로 전환한다.
+- 검증: 실제 Git blob d0951069889c01a8b4fb65f480164159b53fca76와 일치하는 documentModel.ts 및 workspaceModel의 관련 발췌 코드 strict TS 컴파일 및 Node 12개 테스트 통과. 기존 main Grid 호환, 독립 Grid 충돌 범위, Markdown 왕복, 코드 펜스, 중복/누락/범위/충돌 거부, 문단 분할과 템플릿 데이터 유지, 빈 Grid 제거, 자동 행 계산. 전체 React 빌드 및 브라우저 포인터/HTML Drag 통합 테스트는 미수행(로컬 환경에서 GitHub 접근 불가).
+
+## 24. GitHub 협업 및 다음 작업
 
 - [PR #49](https://github.com/KLJ-Dev/Tempo/pull/49)의 병합 상태 및 최신 디자인 문서 브랜치를 작업 시작 시 다시 확인한다. PR #49와 메인 UI PR #52는 main 병합 완료. 후속 작업은 최신 main을 기준으로 한다. 중복 PR/충돌을 방지하고 실제 개발은 별도 브랜치에서 진행한다.
 - Issue #50에 결정·검증을 누적한다. 전체 설계 Issue는 아직 종료하지 않는다. STEP 01 세부 화면과 STEP 02~05의 기능 우선순위/ERD/API/개발 순서가 남아 있다.
