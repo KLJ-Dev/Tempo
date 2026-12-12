@@ -56,7 +56,7 @@ GitHub Header/계정 팝업/My Chapters, Claude Sidebar/검색, Anytype Chapter 
 | Sidebar | 사진첩 열림/닫힘 토글, 새로 만들기(Chapter), Home, 검색·플러그인 비활성, Chapter, 바로가기. 환경설정은 계정 팝업에 통합. |
 | 계정/설정 | 프로필, 계정 설정, 테마, 로그아웃. 언어·시간대·기본 Chapter·날짜 형식·주 시작 요일은 세부 설계 후 확정. |
 | My Chapters | GitHub My repositories 참고; 이름/설명/소유자/Private/마지막 수정 시각, New Chapter, 검색/깔때기 Filter, Relevance/Last updated/Name, Likes 비활성. 가짜 공유/좋아요 수 금지. |
-| Chapter 상세 | 보기 모드 기본, 톱니바퀴 메뉴(수정/Moment 추가/Home 지정/공유 비활성/하단 삭제). Moment 컨테이너 배치. |
+| Chapter 상세 | 창형/리스트형/요약형 보기 전환, 톱니바퀴 메뉴(수정/Moment 추가/Home 지정/공유 비활성/하단 삭제). Moment 컨테이너 배치. |
 | Moment/Template | Android 홈 그리드 기반 정수 x/y/width/height, 드래그·리사이즈, 템플릿별 min/max, 추가·삭제·복원. 칸 수·충돌·모바일 배치 정책은 미확정. |
 | 설정 UI | Template 연필 인접 팝업: 기본/디자인/연결 탭, 하단 빨간 삭제. Chapter/Moment 상세 설정은 기존 우측 Drawer. |
 | Calendar | 월 이동/오늘/날짜 선택/간단 메모/상세 편집 및 삭제. 기존 달력 및 양력/음력 보존 검토. |
@@ -172,7 +172,16 @@ Sidebar 접기/펼치기 버튼은 햄버거 대신 사진첩 심볼을 사용�
 - `workspace.css`: 짧은 교차 페이드/책 펼침 느낌의 전환, 키보드 포커스 및 reduced-motion 대응.
 - 검증: 소스 정적 대조 및 변경 범위 확인. 전체 React 빌드 및 실제 브라우저 애니메이션은 미검증.
 
-## 15. GitHub 협업 및 다음 작업
+## 15. Chapter Moment 보기 전환
+
+Chapter 상세 우측 상단의 톱니바퀴 왼쪽에 GitHub식 보기 전환 아이콘 3개를 그룹으로 배치한다. 창형(WINDOW)은 기존 전체 Moment 작업 공간, 리스트형(LIST)은 제목·템플릿 수·유형의 한 줄 목록, 요약형(SUMMARY)은 실제 템플릿 배치 축소 도식과 개수의 카드 모음이다. 리스트형/요약형은 선택한 Moment 하나를 펼쳐 기존 전체 편집 화면에서 Calendar/DataBox, 배치 이동·리사이즈·설정을 사용한다. Chapter별 보기 방식(momentView)은 선택적 프론트엔드 저장 필드로 보존하고 이전 데이터는 WINDOW가 기본이다. 보기 변경은 기록 내용, 정수 좌표, 수정 시각을 바꾸지 않는다. 탭형(집중 작업)과 타임라인형(시간순 기록)은 후속 후보이며 현재 구현하지 않는다.
+
+- `workspaceModel.ts`: 선택적 Chapter.momentView와 안전한 기본값 조회. 기존 스토리지 키와 버전 유지.
+- `ChapterWorkspace.tsx`: 3개 아이콘의 접근 가능한 선택 그룹, 실제 템플릿 개수 및 유형 표시, 요약 카드의 좌표 기반 축소 도식, 펼침 상태 및 기존 편집 UI 재사용. 보기 변경 중 진행 중인 드래그 및 팝업을 종료한다.
+- `platform.css`: GitHub형 아이콘 그룹, 리스트 밀도 및 반응형 요약 카드. 펼친 요약 카드는 전체 폭을 사용한다.
+- 검증: 코드와 변경 범위 정적 대조. 실제 React 전체 빌드와 브라우저 테스트 미검증. Java/SQL/DB 변경 및 운영 배포 없음.
+
+## 16. GitHub 협업 및 다음 작업
 
 - [PR #49](https://github.com/KLJ-Dev/Tempo/pull/49)의 병합 상태 및 최신 디자인 문서 브랜치를 작업 시작 시 다시 확인한다. PR #49와 메인 UI PR #52는 main 병합 완료. 후속 작업은 최신 main을 기준으로 한다. 중복 PR/충돌을 방지하고 실제 개발은 별도 브랜치에서 진행한다.
 - Issue #50에 결정·검증을 누적한다. 전체 설계 Issue는 아직 종료하지 않는다. STEP 01 세부 화면과 STEP 02~05의 기능 우선순위/ERD/API/개발 순서가 남아 있다.
