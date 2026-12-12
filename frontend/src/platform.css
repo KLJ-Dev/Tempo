@@ -149,3 +149,23 @@
 .tp-moment-head .tp-moment-title{display:flex;align-items:center;gap:9px}
 .tp-template-head .tp-template-title{display:flex;align-items:center;gap:7px}
 .tp-template-title svg{align-self:center}
+
+/* Shared drag/resize feedback; resize keeps the original top-left anchor. */
+.tp-template.tp-resize-ghost{will-change:transform,width,height;overflow:hidden}
+.tp-drop-target{transition:transform 110ms ease-out,width 110ms ease-out,height 110ms ease-out,background-color 100ms,border-color 100ms}
+.tp-resize{touch-action:none;user-select:none;-webkit-user-select:none}
+@media(prefers-reduced-motion:reduce){.tp-drop-target{transition:none}}
+
+/* Settings navigation stays above a single independently scrollable document. */
+.tp-anchored-popover .tp-editor:has(.tp-settings-scroll){display:flex;flex-direction:column;gap:10px;min-height:0}
+.tp-settings-nav{flex-shrink:0;margin:0}
+.tp-settings-scroll{display:flex;flex-direction:column;gap:22px;min-height:0;max-height:min(48vh,390px);overflow-y:auto;overscroll-behavior:contain;padding:0 5px 5px 0;scrollbar-width:thin}
+.tp-settings-section{display:grid;gap:10px;flex-shrink:0;min-width:0;scroll-margin-top:0}
+.tp-settings-section h2{margin:0 0 3px;padding:4px 0 10px;border-bottom:1px solid var(--tw-line);font-size:18px;font-weight:650;letter-spacing:-.35px;color:var(--tw-ink)}
+.tp-settings-section:last-child{min-height:min(48vh,390px);align-content:start}
+.tp-settings-section .tp-layout-fields{min-width:0}
+.tp-settings-section .tp-layout-fields label{min-width:0}
+.tp-settings-section input,.tp-settings-section select{box-sizing:border-box;min-width:0;width:100%}
+.tp-settings-section .tp-check input{width:auto}
+.tp-anchored-popover .tp-editor:has(.tp-settings-scroll)>.tp-primary,.tp-anchored-popover .tp-editor:has(.tp-settings-scroll)>.tp-popover-danger-section{flex-shrink:0}
+@media(max-height:500px){.tp-settings-scroll{max-height:170px}.tp-settings-section:last-child{min-height:170px}}

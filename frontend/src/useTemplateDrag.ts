@@ -6,7 +6,11 @@ export function candidateAt(template:TemplateInstance,geometry:DragGeometry,clie
  return {...template,x:Math.round((clientX-grabX-geometry.left)/geometry.stepX),y:Math.round((clientY-grabY-geometry.top)/geometry.stepY)};
 }
 
-type Options = {template:TemplateInstance;grid:GridSettings;siblings:TemplateInstance[];onCommit:(next:TemplateInstance)=>void;onStart:()=>void;onInvalid:()=>void};
+export function resizeCandidateAt(template:TemplateInstance,geometry:DragGeometry,clientX:number,clientY:number,edgeOffsetX:number,edgeOffsetY:number,gapX:number,gapY:number):TemplateInstance {
+ return {...template,width:Math.round((clientX+edgeOffsetX-geometry.left-template.x*geometry.stepX+gapX)/geometry.stepX),height:Math.round((clientY+edgeOffsetY-geometry.top-template.y*geometry.stepY+gapY)/geometry.stepY)};
+}
+
+type Options = {mode?:'move'|'resize';template:TemplateInstance;grid:GridSettings;siblings:TemplateInstance[];onCommit:(next:TemplateInstance)=>void;onStart:()=>void;onInvalid:()=>void};
 export function useTemplateDrag() {
  const stopRef=useRef<(()=>void)|null>(null);
  useEffect(()=>()=>stopRef.current?.(),[]);
@@ -21,10 +25,12 @@ export function useTemplateDrag() {
   const card:HTMLElement=cardElement,grid:HTMLElement=gridElement,root:HTMLElement=rootElement,scroller:HTMLElement=scrollElement;
   event.preventDefault();
   stopRef.current?.();
-  const {template,grid:settings,siblings,onCommit,onStart,onInvalid}=options;
+  const {template,grid:settings,siblings,onCommit,onStart,onInvalid,mode='move'}=options;
+  const resizing=mode==='resize';
   const pointerId=event.pointerId,source=card.getBoundingClientRect();
   const grabX=event.clientX-source.left,grabY=event.clientY-source.top;
   const startX=event.clientX,startY=event.clientY;
+  const edgeOffsetX=source.right-startX,edgeOffsetY=source.bottom-startY;
   let x=startX,y=startY,started=false,ended=false,raf=0;
   let ghost:HTMLElement|null=null,target:HTMLElement|null=null,status:HTMLElement|null=null;
   const originalRows=grid.style.getPropertyValue('--tp-rows');
@@ -35,7 +41,8 @@ export function useTemplateDrag() {
   };
   const current=()=>{
    const g=geometry(),clip=scroller.getBoundingClientRect();
-   const next=candidateAt(template,{left:g.rect.left,top:g.rect.top,stepX:g.stepX,stepY:g.stepY},x,y,grabX,grabY);
+   const geo={left:g.rect.left,top:g.rect.top,stepX:g.stepX,stepY:g.stepY};
+   const next=resizing?resizeCandidateAt(template,geo,x,y,edgeOffsetX,edgeOffsetY,g.gapX,g.gapY):candidateAt(template,geo,x,y,grabX,grabY);
    const inside=x>=Math.max(g.rect.left,clip.left,0)&&x<=Math.min(g.rect.right,clip.right,window.innerWidth)&&y>=Math.max(g.rect.top,0)&&y<=Math.min(g.rect.bottom,window.innerHeight);
    return {...g,next,valid:inside&&validLayout(next,siblings,settings)};
   };
@@ -48,7 +55,7 @@ export function useTemplateDrag() {
    ghost=card.cloneNode(true) as HTMLElement;
    ghost.removeAttribute('id');ghost.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
    ghost.setAttribute('aria-hidden','true');ghost.setAttribute('inert','');
-   ghost.classList.remove('selected');ghost.classList.add('tp-drag-ghost');
+   ghost.classList.remove('selected');ghost.classList.add('tp-drag-ghost');if(resizing)ghost.classList.add('tp-resize-ghost');
    Object.assign(ghost.style,{position:'fixed',left:'0px',top:'0px',width:source.width+'px',height:source.height+'px',maxHeight:'none',minHeight:'0px',margin:'0',gridColumn:'auto',gridRow:'auto'});
    target=document.createElement('div');target.className='tp-drop-target';target.setAttribute('aria-hidden','true');
    status=document.createElement('div');status.className='tp-drop-status';ghost.appendChild(status);
@@ -57,13 +64,20 @@ export function useTemplateDrag() {
   function paint(){
    if(!ghost||!target||!status)return;
    const {rect,stepX,stepY,gapX,gapY,next,valid}=current();
-   const cx=Math.max(0,Math.min(settings.columns-template.width,next.x));
-   const cy=Math.max(0,Math.min(settings.rows-template.height,next.y));
-   ghost.style.transform='translate3d('+(x-grabX)+'px,'+(y-grabY)+'px,0)';
-   target.style.transform='translate3d('+(rect.left+cx*stepX)+'px,'+(rect.top+cy*stepY)+'px,0)';
-   target.style.width=(template.width*stepX-gapX)+'px';target.style.height=(template.height*stepY-gapY)+'px';
+   const cx=resizing?template.x:Math.max(0,Math.min(settings.columns-template.width,next.x));
+   const cy=resizing?template.y:Math.max(0,Math.min(settings.rows-template.height,next.y));
+   const left=rect.left+cx*stepX,top=rect.top+cy*stepY;
+   const previewW=resizing?Math.max(1,Math.min(settings.columns-cx,next.width)):template.width;
+   const previewH=resizing?Math.max(1,Math.min(settings.rows-cy,next.height)):template.height;
+   ghost.style.transform='translate3d('+(resizing?left:x-grabX)+'px,'+(resizing?top:y-grabY)+'px,0)';
+   if(resizing){
+    ghost.style.width=Math.max(32,x+edgeOffsetX-left)+'px';
+    ghost.style.height=Math.max(32,y+edgeOffsetY-top)+'px';
+   }
+   target.style.transform='translate3d('+left+'px,'+top+'px,0)';
+   target.style.width=Math.max(1,previewW*stepX-gapX)+'px';target.style.height=Math.max(1,previewH*stepY-gapY)+'px';
    target.dataset.valid=String(valid);ghost.dataset.valid=String(valid);
-   const label=valid?'✓ 배치 가능':'× 배치 불가';if(status.textContent!==label)status.textContent=label;
+   const label=resizing?(valid?'✓ ':'× ')+next.width+' × '+next.height+(valid?' · 변경 가능':' · 변경 불가'):(valid?'✓ 배치 가능':'× 배치 불가');if(status.textContent!==label)status.textContent=label;
   }
   function frame(){
    raf=0;if(ended||!started)return;
@@ -89,19 +103,20 @@ export function useTemplateDrag() {
    ended=true;cancelAnimationFrame(raf);
    const result=started?current():null;
    const valid=!!(commit&&result?.valid);
-   const destination=valid&&result?{left:result.rect.left+result.next.x*result.stepX,top:result.rect.top+result.next.y*result.stepY}:card.getBoundingClientRect();
+   const destination=valid&&result?{left:result.rect.left+result.next.x*result.stepX,top:result.rect.top+result.next.y*result.stepY,width:result.next.width*result.stepX-result.gapX,height:result.next.height*result.stepY-result.gapY}:card.getBoundingClientRect();
    window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',cancel);window.removeEventListener('keydown',key,true);window.removeEventListener('blur',abort);handle.removeEventListener('lostpointercapture',lost);
    if(handle.hasPointerCapture(pointerId))handle.releasePointerCapture(pointerId);
    grid.classList.remove('tp-grid-dragging');grid.style.removeProperty('--tp-drag-step-x');grid.style.removeProperty('--tp-drag-step-y');grid.style.setProperty('--tp-rows',originalRows);
    target?.remove();status?.remove();card.classList.remove('tp-drag-source');stopRef.current=null;
    if(ghost){
     const node=ghost;ghost=null;
+    const from=node.getBoundingClientRect();
     if(typeof node.animate==='function'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&commit){
-     const animation=node.animate([{transform:'translate3d('+(x-grabX)+'px,'+(y-grabY)+'px,0)',opacity:.94},{transform:'translate3d('+destination.left+'px,'+destination.top+'px,0)',opacity:.15}],{duration:170,easing:'cubic-bezier(.2,.75,.25,1)'});
+     const animation=node.animate([{transform:'translate3d('+from.left+'px,'+from.top+'px,0)',width:from.width+'px',height:from.height+'px',opacity:.94},{transform:'translate3d('+destination.left+'px,'+destination.top+'px,0)',width:destination.width+'px',height:destination.height+'px',opacity:.15}],{duration:170,easing:'cubic-bezier(.2,.75,.25,1)'});
      animation.onfinish=animation.oncancel=()=>node.remove();
     }else node.remove();
    }
-   if(valid&&result){if(result.next.x!==template.x||result.next.y!==template.y)onCommit(result.next)}
+   if(valid&&result){if(result.next.x!==template.x||result.next.y!==template.y||result.next.width!==template.width||result.next.height!==template.height)onCommit(result.next)}
    else if(commit&&started)onInvalid();
   }
   const up=(e:PointerEvent)=>finish(true,e);
