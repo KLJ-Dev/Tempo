@@ -1,5 +1,5 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
-import { validLayout, type GridSettings, type TemplateInstance } from './workspaceModel';
+import { limits, validLayout, type GridSettings, type TemplateInstance } from './workspaceModel';
 
 export type DragGeometry = {left:number;top:number;stepX:number;stepY:number};
 export function candidateAt(template:TemplateInstance,geometry:DragGeometry,clientX:number,clientY:number,grabX:number,grabY:number):TemplateInstance {
@@ -33,24 +33,23 @@ export function useTemplateDrag() {
   const edgeOffsetX=source.right-startX,edgeOffsetY=source.bottom-startY;
   let x=startX,y=startY,started=false,ended=false,raf=0;
   let ghost:HTMLElement|null=null,target:HTMLElement|null=null,status:HTMLElement|null=null;
-  const originalRows=grid.style.getPropertyValue('--tp-rows');
   const geometry=()=>{
    const rect=grid.getBoundingClientRect(),css=getComputedStyle(grid);
-   const gapX=parseFloat(css.columnGap)||8,gapY=parseFloat(css.rowGap)||8;
-   return {rect,stepX:(rect.width+gapX)/settings.columns,stepY:(parseFloat(css.gridAutoRows)||90*settings.scale/100)+gapY,gapX,gapY};
+   const gapX=parseFloat(css.columnGap)||0,gapY=parseFloat(css.rowGap)||0;
+   const step=(rect.width+gapX)/settings.columns;
+   return {rect,stepX:step,stepY:step,gapX,gapY};
   };
   const current=()=>{
    const g=geometry(),clip=scroller.getBoundingClientRect();
    const geo={left:g.rect.left,top:g.rect.top,stepX:g.stepX,stepY:g.stepY};
    const next=resizing?resizeCandidateAt(template,geo,x,y,edgeOffsetX,edgeOffsetY,g.gapX,g.gapY):candidateAt(template,geo,x,y,grabX,grabY);
-   const inside=x>=Math.max(g.rect.left,clip.left,0)&&x<=Math.min(g.rect.right,clip.right,window.innerWidth)&&y>=Math.max(g.rect.top,0)&&y<=Math.min(g.rect.bottom,window.innerHeight);
+   const inside=x>=Math.max(g.rect.left,clip.left,0)&&x<=Math.min(g.rect.right,clip.right,window.innerWidth)&&y>=Math.max(g.rect.top,clip.top,0)&&y<=Math.min(g.rect.bottom,clip.bottom,window.innerHeight);
    return {...g,next,valid:inside&&validLayout(next,siblings,settings)};
   };
   function activate(){
    started=true;onStart();
-   grid.style.setProperty('--tp-rows',String(settings.rows));
    const g=geometry();
-   grid.style.setProperty('--tp-drag-step-x',g.stepX+'px');grid.style.setProperty('--tp-drag-step-y',g.stepY+'px');
+   grid.style.setProperty('--tp-drag-step',g.stepX+'px');
    grid.classList.add('tp-grid-dragging');
    ghost=card.cloneNode(true) as HTMLElement;
    ghost.removeAttribute('id');ghost.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
@@ -59,7 +58,7 @@ export function useTemplateDrag() {
    Object.assign(ghost.style,{position:'fixed',left:'0px',top:'0px',width:source.width+'px',height:source.height+'px',maxHeight:'none',minHeight:'0px',margin:'0',gridColumn:'auto',gridRow:'auto'});
    target=document.createElement('div');target.className='tp-drop-target';target.setAttribute('aria-hidden','true');
    status=document.createElement('div');status.className='tp-drop-status';ghost.appendChild(status);
-   root.append(target,ghost);card.classList.add('tp-drag-source');
+   grid.append(target);root.append(ghost);card.classList.add('tp-drag-source');
   }
   function paint(){
    if(!ghost||!target||!status)return;
@@ -69,25 +68,35 @@ export function useTemplateDrag() {
    const left=rect.left+cx*stepX,top=rect.top+cy*stepY;
    const previewW=resizing?Math.max(1,Math.min(settings.columns-cx,next.width)):template.width;
    const previewH=resizing?Math.max(1,Math.min(settings.rows-cy,next.height)):template.height;
-   ghost.style.transform='translate3d('+(resizing?left:x-grabX)+'px,'+(resizing?top:y-grabY)+'px,0)';
+   const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value));
+   const ghostLeft=resizing?left:clamp(x-grabX,rect.left,rect.right-source.width);
+   const ghostTop=resizing?top:clamp(y-grabY,rect.top,rect.bottom-source.height);
+   ghost.style.transform='translate3d('+ghostLeft+'px,'+ghostTop+'px,0)';
    if(resizing){
-    ghost.style.width=Math.max(32,x+edgeOffsetX-left)+'px';
-    ghost.style.height=Math.max(32,y+edgeOffsetY-top)+'px';
+    const limit=limits[template.templateType];
+    const maxW=Math.min(rect.right-left,limit.maxW*stepX-gapX);
+    const maxH=Math.min(rect.bottom-top,limit.maxH*stepY-gapY);
+    ghost.style.width=clamp(x+edgeOffsetX-left,Math.min(32,maxW),maxW)+'px';
+    ghost.style.height=clamp(y+edgeOffsetY-top,Math.min(32,maxH),maxH)+'px';
    }
-   target.style.transform='translate3d('+left+'px,'+top+'px,0)';
+   target.style.transform='translate3d('+(cx*stepX)+'px,'+(cy*stepY)+'px,0)';
    target.style.width=Math.max(1,previewW*stepX-gapX)+'px';target.style.height=Math.max(1,previewH*stepY-gapY)+'px';
    target.dataset.valid=String(valid);ghost.dataset.valid=String(valid);
    const label=resizing?(valid?'✓ ':'× ')+next.width+' × '+next.height+(valid?' · 변경 가능':' · 변경 불가'):(valid?'✓ 배치 가능':'× 배치 불가');if(status.textContent!==label)status.textContent=label;
   }
   function frame(){
    raf=0;if(ended||!started)return;
-   const clip=scroller.getBoundingClientRect(),rect=grid.getBoundingClientRect(),edge=44;
+   const clip=scroller.getBoundingClientRect(),edge=44;
+   const left=Math.max(0,clip.left),right=Math.min(window.innerWidth,clip.left+scroller.clientWidth);
+   const top=Math.max(0,clip.top),bottom=Math.min(window.innerHeight,clip.top+scroller.clientHeight);
    const speed=(distance:number)=>Math.min(18,Math.max(0,(edge-distance)/2.4));
-   if(y>=0&&y<=window.innerHeight&&x>=clip.left&&x<=clip.right){
-    if(y<edge&&rect.top<0)window.scrollBy(0,-speed(y));
-    else if(window.innerHeight-y<edge&&rect.bottom>window.innerHeight)window.scrollBy(0,speed(window.innerHeight-y));
-    if(x-clip.left<edge)scroller.scrollLeft-=speed(x-clip.left);
-    else if(clip.right-x<edge)scroller.scrollLeft+=speed(clip.right-x);
+   if(x>=left&&x<=right&&y>=top&&y<=bottom){
+    const next=current().next,limit=limits[template.templateType];
+    const maxW=Math.min(limit.maxW,settings.columns-template.x),maxH=Math.min(limit.maxH,settings.rows-template.y);
+    if(y-top<edge)scroller.scrollTop=Math.max(0,scroller.scrollTop-speed(y-top));
+    else if(bottom-y<edge&&(!resizing||next.height<maxH))scroller.scrollTop=Math.min(scroller.scrollHeight-scroller.clientHeight,scroller.scrollTop+speed(bottom-y));
+    if(x-left<edge)scroller.scrollLeft=Math.max(0,scroller.scrollLeft-speed(x-left));
+    else if(right-x<edge&&(!resizing||next.width<maxW))scroller.scrollLeft=Math.min(scroller.scrollWidth-scroller.clientWidth,scroller.scrollLeft+speed(right-x));
    }
    paint();raf=requestAnimationFrame(frame);
   }
@@ -104,9 +113,9 @@ export function useTemplateDrag() {
    const result=started?current():null;
    const valid=!!(commit&&result?.valid);
    const destination=valid&&result?{left:result.rect.left+result.next.x*result.stepX,top:result.rect.top+result.next.y*result.stepY,width:result.next.width*result.stepX-result.gapX,height:result.next.height*result.stepY-result.gapY}:card.getBoundingClientRect();
-   window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',cancel);window.removeEventListener('keydown',key,true);window.removeEventListener('blur',abort);handle.removeEventListener('lostpointercapture',lost);
+   window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',cancel);window.removeEventListener('keydown',key,true);window.removeEventListener('blur',abort);window.removeEventListener('resize',abort);handle.removeEventListener('lostpointercapture',lost);
    if(handle.hasPointerCapture(pointerId))handle.releasePointerCapture(pointerId);
-   grid.classList.remove('tp-grid-dragging');grid.style.removeProperty('--tp-drag-step-x');grid.style.removeProperty('--tp-drag-step-y');grid.style.setProperty('--tp-rows',originalRows);
+   grid.classList.remove('tp-grid-dragging');grid.style.removeProperty('--tp-drag-step');
    target?.remove();status?.remove();card.classList.remove('tp-drag-source');stopRef.current=null;
    if(ghost){
     const node=ghost;ghost=null;
@@ -126,7 +135,7 @@ export function useTemplateDrag() {
   const key=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(false)}};
   stopRef.current=abort;
   handle.setPointerCapture(pointerId);
-  window.addEventListener('pointermove',move);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',cancel);window.addEventListener('keydown',key,true);window.addEventListener('blur',abort);handle.addEventListener('lostpointercapture',lost);
+  window.addEventListener('pointermove',move);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',cancel);window.addEventListener('keydown',key,true);window.addEventListener('blur',abort);window.addEventListener('resize',abort);handle.addEventListener('lostpointercapture',lost);
  }
  return {start,cancel:()=>stopRef.current?.()};
 }
