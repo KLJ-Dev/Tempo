@@ -14,12 +14,23 @@ export type TemplateInstance = { templateId: string; momentId: string; templateT
 export type CalendarItem = { id: string; date: string; text: string };
 export type DataColumn = { id: string; name: string; type: 'TEXT' | 'NUMBER' | 'DATE' | 'BOOLEAN' };
 export type DataRow = { id: string; values: Record<string, string | number | boolean> };
-export type PreviewContent = { events: CalendarItem[]; columns: DataColumn[]; rows: DataRow[] };
+export type DataBoxFormat = 'EMPTY' | 'TABLE' | 'IMAGE';
+export type DataBoxImage = { name: string; src: string };
+export type PreviewContent = { events: CalendarItem[]; columns: DataColumn[]; rows: DataRow[]; format?: DataBoxFormat; image?: DataBoxImage };
+// Legacy DataBoxes without format were tables, even if all their columns were removed.
+export const dataBoxFormat = (data: PreviewContent): DataBoxFormat => data.format??'TABLE';
+export const MAX_IMAGE_BYTES = 1024*1024;
+export const IMAGE_MIME = ['image/png','image/jpeg','image/webp','image/gif'] as const;
+export const validImage = (v: unknown): v is DataBoxImage => {if(!v||typeof v!=='object')return false;const image=v as DataBoxImage;return typeof image.name==='string'&&image.name.length<=255&&typeof image.src==='string'&&image.src.length<=Math.ceil(MAX_IMAGE_BYTES/3)*4+64&&/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(image.src)};
 export type PreviewStore = { version: 1; chapters: Chapter[]; moments: Moment[]; templates: TemplateInstance[]; content: Record<string, PreviewContent>; homeId: string | null };
 export const PREVIEW_KEY = 'tempo:workspace:preview:v1';
 export const id = () => crypto.randomUUID(); // localhost or HTTPS
 export const limits = { CALENDAR: { minW: 4, minH: 3, maxW: 10, maxH: 8, w: 6, h: 4 }, DATABOX: { minW: 2, minH: 2, maxW: 10, maxH: 12, w: 4, h: 4 } } as const;
-export const freshContent = (kind: TemplateType): PreviewContent => ({events: [],columns: kind==='DATABOX'?[{id:id(),name:'Column 1',type:'TEXT'},{id:id(),name:'Column 2',type:'TEXT'}]:[],rows:[]});
+export const freshContent = (kind: TemplateType): PreviewContent => ({events:[],columns:[],rows:[],...(kind==='DATABOX'?{format:'EMPTY' as const}:{})});
+export function selectDataBoxFormat(data:PreviewContent,format:'TABLE'|'IMAGE'):PreviewContent {
+ if(dataBoxFormat(data)!=='EMPTY')return data;
+ return {...data,format,columns:format==='TABLE'?[{id:id(),name:'Column 1',type:'TEXT'},{id:id(),name:'Column 2',type:'TEXT'}]:[],rows:[]};
+}
 export const newChapter = (name: string, sortOrder: number): Chapter => ({chapterId:id(),userId:null,name,description:'',sortOrder,updatedAt:new Date().toISOString(),grid:{...DEFAULT_GRID}});
 export const newMoment = (chapterId: string, sortOrder: number, grid: GridSettings=DEFAULT_GRID): Moment => ({momentId:id(),chapterId,name:'새 Moment',sortOrder,gridColumns:grid.columns,gridRows:grid.rows,gridScale:grid.scale,style:{}});
 export function newTemplate(moment: Moment, kind: TemplateType, siblings: TemplateInstance[]): TemplateInstance {
@@ -47,7 +58,7 @@ export function loadPreview(): {store: PreviewStore; blocked: boolean} {
   const unique=(ids:string[])=>new Set(ids).size===ids.length;
   const chapterIds=s.chapters.map(c=>c.chapterId),momentIds=s.moments.map(m=>m.momentId),templateIds=s.templates.map(t=>t.templateId);
   if(!unique(chapterIds)||!unique(momentIds)||!unique(templateIds)||!s.chapters.every(c=>typeof c.description==='string'&&typeof c.updatedAt==='string'&&Number.isFinite(Date.parse(c.updatedAt))&&Number.isInteger(c.sortOrder)&&validGrid(chapterGrid(c)))||!s.moments.every(m=>chapterIds.includes(m.chapterId)&&typeof m.name==='string'&&Number.isInteger(m.sortOrder)&&validGrid(momentGrid(m)))||!s.templates.every(t=>momentIds.includes(t.momentId)&&validLayout(t,s.templates,momentGrid(s.moments.find(m=>m.momentId===t.momentId)!)))||(s.homeId!==null&&!chapterIds.includes(s.homeId)))throw Error('invalid references');
-  if(!s.templates.every(t=>{const p=s.content[t.templateId];return p.events.every(e=>typeof e.id==='string'&&typeof e.date==='string'&&typeof e.text==='string')&&p.columns.every(c=>typeof c.id==='string'&&typeof c.name==='string'&&['TEXT','NUMBER','DATE','BOOLEAN'].includes(c.type))&&unique(p.columns.map(c=>c.id))&&p.rows.every(r=>typeof r.id==='string'&&r.values!==null&&typeof r.values==='object'&&Object.values(r.values).every(v=>typeof v==='string'||typeof v==='boolean'||(typeof v==='number'&&Number.isFinite(v))))}))throw Error('invalid preview content');
+  if(!s.templates.every(t=>{const p=s.content[t.templateId];if(t.templateType==='DATABOX'&&((p.format!==undefined&&!['EMPTY','TABLE','IMAGE'].includes(p.format))||(p.image!==undefined&&!validImage(p.image))||(p.format==='EMPTY'&&(p.columns.length||p.rows.length||p.image))||(p.format==='IMAGE'&&(p.columns.length||p.rows.length))||(dataBoxFormat(p)==='TABLE'&&p.image)))return false;return p.events.every(e=>typeof e.id==='string'&&typeof e.date==='string'&&typeof e.text==='string')&&p.columns.every(c=>typeof c.id==='string'&&typeof c.name==='string'&&['TEXT','NUMBER','DATE','BOOLEAN'].includes(c.type))&&unique(p.columns.map(c=>c.id))&&p.rows.every(r=>typeof r.id==='string'&&r.values!==null&&typeof r.values==='object'&&Object.values(r.values).every(v=>typeof v==='string'||typeof v==='boolean'||(typeof v==='number'&&Number.isFinite(v))))}))throw Error('invalid preview content');
   return {store:s,blocked:false};
  }catch{return {store:initialStore(),blocked:true};}
 }
