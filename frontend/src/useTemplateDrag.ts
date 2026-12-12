@@ -1,0 +1,116 @@
+import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { validLayout, type GridSettings, type TemplateInstance } from './workspaceModel';
+
+export type DragGeometry = {left:number;top:number;stepX:number;stepY:number};
+export function candidateAt(template:TemplateInstance,geometry:DragGeometry,clientX:number,clientY:number,grabX:number,grabY:number):TemplateInstance {
+ return {...template,x:Math.round((clientX-grabX-geometry.left)/geometry.stepX),y:Math.round((clientY-grabY-geometry.top)/geometry.stepY)};
+}
+
+type Options = {template:TemplateInstance;grid:GridSettings;siblings:TemplateInstance[];onCommit:(next:TemplateInstance)=>void;onStart:()=>void;onInvalid:()=>void};
+export function useTemplateDrag() {
+ const stopRef=useRef<(()=>void)|null>(null);
+ useEffect(()=>()=>stopRef.current?.(),[]);
+ function start(event:ReactPointerEvent<HTMLButtonElement>,options:Options) {
+  if(event.button!==0||!event.isPrimary)return;
+  const handle=event.currentTarget;
+  const card=handle.closest<HTMLElement>('.tp-template');
+  const grid=handle.closest<HTMLElement>('.tp-grid');
+  const root=handle.closest<HTMLElement>('.tempo-workspace');
+  const scroller=grid?.closest<HTMLElement>('.tp-grid-scroll');
+  if(!card||!grid||!root||!scroller||getComputedStyle(grid).display!=='grid')return;
+  event.preventDefault();
+  stopRef.current?.();
+  const {template,grid:settings,siblings,onCommit,onStart,onInvalid}=options;
+  const pointerId=event.pointerId,source=card.getBoundingClientRect();
+  const grabX=event.clientX-source.left,grabY=event.clientY-source.top;
+  const startX=event.clientX,startY=event.clientY;
+  let x=startX,y=startY,started=false,ended=false,raf=0;
+  let ghost:HTMLElement|null=null,target:HTMLElement|null=null,status:HTMLElement|null=null;
+  const originalRows=grid.style.getPropertyValue('--tp-rows');
+  const geometry=()=>{
+   const rect=grid.getBoundingClientRect(),css=getComputedStyle(grid);
+   const gapX=parseFloat(css.columnGap)||8,gapY=parseFloat(css.rowGap)||8;
+   return {rect,stepX:(rect.width+gapX)/settings.columns,stepY:(parseFloat(css.gridAutoRows)||90*settings.scale/100)+gapY,gapX,gapY};
+  };
+  const current=()=>{
+   const g=geometry(),clip=scroller.getBoundingClientRect();
+   const next=candidateAt(template,{left:g.rect.left,top:g.rect.top,stepX:g.stepX,stepY:g.stepY},x,y,grabX,grabY);
+   const inside=x>=Math.max(g.rect.left,clip.left,0)&&x<=Math.min(g.rect.right,clip.right,window.innerWidth)&&y>=Math.max(g.rect.top,0)&&y<=Math.min(g.rect.bottom,window.innerHeight);
+   return {...g,next,valid:inside&&validLayout(next,siblings,settings)};
+  };
+  function activate(){
+   started=true;onStart();
+   grid.style.setProperty('--tp-rows',String(settings.rows));
+   const g=geometry();
+   grid.style.setProperty('--tp-drag-step-x',g.stepX+'px');grid.style.setProperty('--tp-drag-step-y',g.stepY+'px');
+   grid.classList.add('tp-grid-dragging');
+   ghost=card.cloneNode(true) as HTMLElement;
+   ghost.removeAttribute('id');ghost.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
+   ghost.setAttribute('aria-hidden','true');ghost.setAttribute('inert','');
+   ghost.classList.remove('selected');ghost.classList.add('tp-drag-ghost');
+   Object.assign(ghost.style,{position:'fixed',left:'0px',top:'0px',width:source.width+'px',height:source.height+'px',maxHeight:'none',minHeight:'0px',margin:'0',gridColumn:'auto',gridRow:'auto'});
+   target=document.createElement('div');target.className='tp-drop-target';target.setAttribute('aria-hidden','true');
+   status=document.createElement('div');status.className='tp-drop-status';ghost.appendChild(status);
+   root.append(target,ghost);card.classList.add('tp-drag-source');
+  }
+  function paint(){
+   if(!ghost||!target||!status)return;
+   const {rect,stepX,stepY,gapX,gapY,next,valid}=current();
+   const cx=Math.max(0,Math.min(settings.columns-template.width,next.x));
+   const cy=Math.max(0,Math.min(settings.rows-template.height,next.y));
+   ghost.style.transform='translate3d('+(x-grabX)+'px,'+(y-grabY)+'px,0)';
+   target.style.transform='translate3d('+(rect.left+cx*stepX)+'px,'+(rect.top+cy*stepY)+'px,0)';
+   target.style.width=(template.width*stepX-gapX)+'px';target.style.height=(template.height*stepY-gapY)+'px';
+   target.dataset.valid=String(valid);ghost.dataset.valid=String(valid);
+   status.textContent=valid?'✓ 배치 가능':'× 배치 불가';
+  }
+  function frame(){
+   raf=0;if(ended||!started)return;
+   const clip=scroller.getBoundingClientRect(),rect=grid.getBoundingClientRect(),edge=44;
+   const speed=(distance:number)=>Math.min(18,Math.max(0,(edge-distance)/2.4));
+   if(y>=0&&y<=window.innerHeight&&x>=clip.left&&x<=clip.right){
+    if(y<edge&&rect.top<0)window.scrollBy(0,-speed(y));
+    else if(window.innerHeight-y<edge&&rect.bottom>window.innerHeight)window.scrollBy(0,speed(window.innerHeight-y));
+    if(x-clip.left<edge)scroller.scrollLeft-=speed(x-clip.left);
+    else if(clip.right-x<edge)scroller.scrollLeft+=speed(clip.right-x);
+   }
+   paint();raf=requestAnimationFrame(frame);
+  }
+  function move(e:PointerEvent){
+   if(e.pointerId!==pointerId||ended)return;
+   x=e.clientX;y=e.clientY;
+   if(!started&&Math.hypot(x-startX,y-startY)>=4){activate();frame()}
+  }
+  function finish(commit:boolean,e?:PointerEvent){
+   if(ended)return;
+   if(e&&e.pointerId!==pointerId)return;
+   if(e){x=e.clientX;y=e.clientY}
+   ended=true;cancelAnimationFrame(raf);
+   const result=started?current():null;
+   const valid=!!(commit&&result?.valid);
+   const destination=valid&&result?{left:result.rect.left+result.next.x*result.stepX,top:result.rect.top+result.next.y*result.stepY}:card.getBoundingClientRect();
+   window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',cancel);window.removeEventListener('keydown',key,true);window.removeEventListener('blur',abort);handle.removeEventListener('lostpointercapture',lost);
+   if(handle.hasPointerCapture(pointerId))handle.releasePointerCapture(pointerId);
+   grid.classList.remove('tp-grid-dragging');grid.style.removeProperty('--tp-drag-step-x');grid.style.removeProperty('--tp-drag-step-y');grid.style.setProperty('--tp-rows',originalRows);
+   target?.remove();status?.remove();card.classList.remove('tp-drag-source');stopRef.current=null;
+   if(ghost){
+    const node=ghost;ghost=null;
+    if(typeof node.animate==='function'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&commit){
+     const animation=node.animate([{transform:'translate3d('+(x-grabX)+'px,'+(y-grabY)+'px,0)',opacity:.94},{transform:'translate3d('+destination.left+'px,'+destination.top+'px,0)',opacity:.15}],{duration:170,easing:'cubic-bezier(.2,.75,.25,1)'});
+     animation.onfinish=animation.oncancel=()=>node.remove();
+    }else node.remove();
+   }
+   if(valid&&result){if(result.next.x!==template.x||result.next.y!==template.y)onCommit(result.next)}
+   else if(commit&&started)onInvalid();
+  }
+  const up=(e:PointerEvent)=>finish(true,e);
+  const cancel=(e:PointerEvent)=>finish(false,e);
+  const lost=(e:PointerEvent)=>finish(false,e);
+  const abort=()=>finish(false);
+  const key=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(false)}};
+  stopRef.current=abort;
+  handle.setPointerCapture(pointerId);
+  window.addEventListener('pointermove',move);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',cancel);window.addEventListener('keydown',key,true);window.addEventListener('blur',abort);handle.addEventListener('lostpointercapture',lost);
+ }
+ return {start,cancel:()=>stopRef.current?.()};
+}
