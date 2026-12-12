@@ -8,7 +8,7 @@ type Props={page:WorkspacePage;onPage:(p:WorkspacePage)=>void;profileName?:strin
 const stamp=()=>new Date().toISOString();
 function touch(s:PreviewStore,chapterId:string):PreviewStore{return {...s,chapters:s.chapters.map(c=>c.chapterId===chapterId?{...c,updatedAt:stamp()}:c)}}
 function omitContent(s:PreviewStore,ids:string[]){const content={...s.content};ids.forEach(id=>delete content[id]);return content}
-const MOMENT_VIEWS: {mode:MomentViewMode;label:string}[]=[{mode:'WINDOW',label:'창형'},{mode:'LIST',label:'리스트형'},{mode:'SUMMARY',label:'요약형'}];
+const MOMENT_VIEWS: {mode:MomentViewMode;label:string}[]=[{mode:'LIST',label:'리스트형'},{mode:'WINDOW',label:'창형'},{mode:'SUMMARY',label:'요약형'}];
 function MomentViewSwitcher({mode,onChange,label='Moment 표시 방식'}:{mode:MomentViewMode;onChange:(mode:MomentViewMode)=>void;label?:string}){
  return <div className="tp-moment-views" role="group" aria-label={label}>{MOMENT_VIEWS.map(v=><button key={v.mode} type="button" className={v.mode===mode?'active':''} aria-pressed={v.mode===mode} aria-label={v.label} title={v.label} onClick={()=>onChange(v.mode)}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{v.mode==='WINDOW'?<><rect x="3" y="3" width="18" height="8" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/><path d="M3 6h18M3 17h18"/></>:v.mode==='LIST'?<><path d="M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1"/></>:<><rect x="3" y="3" width="7.5" height="7.5" rx="1.3"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.3"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.3"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.3"/></>}</svg></button>)}</div>
 }
