@@ -1,5 +1,8 @@
 import KoreanLunarCalendar from 'korean-lunar-calendar';
-import { WorkspaceShell, TemplatePanel, ChapterPreview, type WorkspacePage } from './Workspace';
+import { WorkspaceShell, TemplatePanel, type WorkspacePage } from './Workspace';
+import { ChapterWorkspace } from './ChapterWorkspace';
+import { AuthScreen } from './AuthScreen';
+import './platform.css';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
 type Priority = '상' | '중' | '하';
@@ -555,12 +558,14 @@ export default function App() {
   const todayLabel = `${currentDate.getFullYear()}년 ${currentDate.getMonth() + 1}월 ${currentDate.getDate()}일`;
   const weekdayLabel = new Intl.DateTimeFormat('ko-KR', { weekday: 'long' }).format(currentDate);
   const panel = (title: string, children: ReactNode, wide = false) => <TemplatePanel title={title} wide={wide} selected={drawer===title} onEdit={()=>setDrawer(current=>current===title?null:title)}>{children}</TemplatePanel>;
-  return <WorkspaceShell page={page} onPage={setPage} profileName={data.profile?.name} drawer={drawer} onDrawer={setDrawer}>
-      <div className="tw-breadcrumb">MY LIFE / {page === '전체보기' ? 'HOME' : page === '챕터' ? 'CHAPTERS' : 'RECORDS'}</div>
-      <div className="tw-hero"><div><h1>{page === '전체보기' ? 'Home' : page === '챕터' ? 'Chapter' : page}</h1><p>{page === '전체보기' ? '나만의 속도로, 하루를 기록합니다.' : '나의 기록 공간'}</p></div><time className="tw-date" dateTime={dateKey(currentDate)}>{todayLabel} · {weekdayLabel}</time></div>
+  const navigate = (next: Page) => { setDrawer(null); setTaskModal(null); setPage(next); };
+  if(page==='로그인') return <AuthScreen onBack={()=>navigate('전체보기')}/>;
+  if(page==='전체보기'||page==='챕터') return <ChapterWorkspace page={page} onPage={navigate} profileName={data.profile?.name}/>;
+  return <WorkspaceShell page={page} onPage={navigate} profileName={data.profile?.name} drawer={drawer} onDrawer={setDrawer}>
+      <div className="tw-breadcrumb">MY LIFE / {'RECORDS'}</div>
+      <div className="tw-hero"><div><h1>{page}</h1><p>{'나의 기록 공간'}</p></div><time className="tw-date" dateTime={dateKey(currentDate)}>{todayLabel} · {weekdayLabel}</time></div>
       {storageError && <p className="storage-warning" role="status">브라우저 저장 실패 · 현재 화면에만 유지됩니다.</p>}
-      {page === '전체보기' && <><div className="tw-moment"><div><h2>일상 관리</h2><small>Moment · 기존 기록</small></div></div><div className="tw-grid">{panel('Calendar',calendar())}{panel('Today',grid('today',true))}{panel('Upcoming',grid('upcoming',true),true)}{panel("Today's Progress",<Progress rows={data.today.filter(row => !row.date || row.date === dateKey(currentDate))}/>)}{panel('Task',grid('task',true))}</div></>}
-      {page === '챕터' && <ChapterPreview onHome={()=>setPage('전체보기')}/>}
+      {page === '기존 기록' && <><div className="tw-moment"><div><h2>일상 관리</h2><small>Moment · 기존 기록</small></div></div><div className="tw-grid">{panel('Calendar',calendar())}{panel('Today',grid('today',true))}{panel('Upcoming',grid('upcoming',true),true)}{panel("Today's Progress",<Progress rows={data.today.filter(row => !row.date || row.date === dateKey(currentDate))}/>)}{panel('Task',grid('task',true))}</div></>}
       {page === '업무관리' && <>
         <div className="work-view-toolbar"><svg className="work-view-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{tab === '전체' ? <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></> : tab === 'Today' ? <><path d="m3 6 2 2 4-4M3 14l2 2 4-4M12 6h9M12 14h9M12 20h9"/></> : tab === 'Task' ? <><path d="M5 4v12h5M5 9h5"/><rect x="11" y="6" width="10" height="5" rx="1"/><rect x="11" y="14" width="10" height="5" rx="1"/></> : <><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/></>}</svg><label htmlFor="work-view">업무 구분</label><select id="work-view" value={tab} onChange={e => setTab(e.target.value as Tab)}>{TABS.map(item => <option key={item} value={item}>{item}</option>)}</select></div>
         <div className={'record-layout ' + (tab === '전체' ? 'overview' : 'single')}>
@@ -571,7 +576,6 @@ export default function App() {
       </>}
       {page === '캘린더' && <div className="calendar-page">{calendar()}{grid('upcoming',true)}</div>}
       {page === '개인정보' && <section className="record-panel settings-panel"><header className="panel-heading"><h2>개인정보</h2></header><div className="settings-body"><p>현재 브라우저에만 저장되는 프로필입니다. 인증된 계정이 아닙니다.</p><label htmlFor="profile-name">이름</label><input id="profile-name" value={data.profile?.name || ''} onChange={e => setData(current => ({ ...current, profile: { name: e.target.value, email: current.profile?.email || '' } }))}/><label htmlFor="profile-email">이메일</label><input id="profile-email" type="email" value={data.profile?.email || ''} onChange={e => setData(current => ({ ...current, profile: { name: current.profile?.name || '', email: e.target.value } }))}/></div></section>}
-      {page === '로그인' && <section className="record-panel settings-panel"><header className="panel-heading"><h2>로그인</h2></header><div className="settings-body"><p>서버 인증 연동 전 화면입니다. 실제 로그인은 Spring Boot 인증 API 구현 후 활성화됩니다.</p><label htmlFor="login-email">이메일</label><input id="login-email" type="email" disabled placeholder="이메일"/><label htmlFor="login-password">비밀번호</label><input id="login-password" type="password" disabled placeholder="비밀번호"/><button className="button primary" disabled>로그인</button></div></section>}
       {page === '설정' && <><section className="record-panel settings-panel"><header className="panel-heading"><h2>화면 설정</h2></header><div className="settings-body"><label htmlFor="default-page">시작 화면</label><select id="default-page" value={data.defaultPage || '전체보기'} onChange={e => { const value = e.target.value === '업무관리' ? '업무관리' : '전체보기'; setData(current => ({ ...current, defaultPage: value })); }}><option>전체보기</option><option>업무관리</option></select><label htmlFor="default-tab">업무관리 시작 화면</label><select id="default-tab" value={data.defaultTab} onChange={e => { const next = e.target.value as Tab; setData(current => ({ ...current, defaultTab: next })); setTab(next); }}>{TABS.map(item => <option key={item}>{item}</option>)}</select><p>업무관리의 기본 화면을 변경합니다. 모든 기록은 현재 브라우저에 저장되며 아직 다른 기기와 동기화되지 않습니다.</p></div></section><ExcelImport data={data} onImport={batch=>setData(current=>({...current,task:[...current.task,...batch.task],today:[...current.today,...batch.today],upcoming:[...current.upcoming,...batch.upcoming]}))}/></>}
     {taskModal && <TaskDialog key={taskModal} id={taskModal} data={data} onClose={()=>setTaskModal(null)} onOpen={setTaskModal} onAdd={draft=>add('task',draft)} onPatch={(id,change)=>patch('task',id,change)} onDelete={id=>remove('task',id)}/>}
   </WorkspaceShell>;
