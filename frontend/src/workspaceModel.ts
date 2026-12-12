@@ -1,5 +1,5 @@
 // Phase 1 UI contract: layout entities, not authenticated server records.
-export type TemplateType = 'CALENDAR' | 'DATABOX';
+export type TemplateType = 'CALENDAR' | 'DATABOX' | 'TEXTBOX';
 export type User = { userId: string; email: string; name: string; role: string; enabled: boolean; lastLoginAt: string | null };
 export type UserSetting = { userId: string; language: string; timezone: string; theme: 'L' | 'D'; defaultChapterId: string | null; dateFormat: string };
 export type GridSettings = { columns: number; rows: number; scale: number };
@@ -19,7 +19,7 @@ export type DataColumn = { id: string; name: string; type: 'TEXT' | 'NUMBER' | '
 export type DataRow = { id: string; values: Record<string, string | number | boolean> };
 export type DataBoxFormat = 'EMPTY' | 'TABLE' | 'IMAGE';
 export type DataBoxImage = { name: string; src: string };
-export type PreviewContent = { events: CalendarItem[]; columns: DataColumn[]; rows: DataRow[]; format?: DataBoxFormat; image?: DataBoxImage };
+export type PreviewContent = { events: CalendarItem[]; columns: DataColumn[]; rows: DataRow[]; format?: DataBoxFormat; image?: DataBoxImage; text?: string };
 // Legacy DataBoxes without format were tables, even if all their columns were removed.
 export const dataBoxFormat = (data: PreviewContent): DataBoxFormat => data.format??'TABLE';
 export const MAX_IMAGE_BYTES = 1024*1024;
@@ -29,14 +29,14 @@ export type PreviewStore = { version: 1; chapters: Chapter[]; moments: Moment[];
 export const PREVIEW_KEY = 'tempo:workspace:preview:v1';
 export const id = () => crypto.randomUUID(); // localhost or HTTPS
 // These are initial sizes, never template-specific resize constraints.
-export const initialTemplateSizes = { CALENDAR: { w:6,h:4 }, DATABOX: { w:4,h:4 } } as const;
+export const initialTemplateSizes = { CALENDAR: { w:6,h:4 }, DATABOX: { w:4,h:4 }, TEXTBOX: { w:6,h:2 } } as const;
 // Uniform scaling of content, not a lock on the template's outer aspect ratio.
 // Keep text usable on small cards and prevent excessive enlargement on sparse cards.
 export function contentScale(width:number,height:number):number {
  if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)return 1;
  return Math.max(.85,Math.min(1.4,width/360,height/260));
 }
-export const freshContent = (kind: TemplateType): PreviewContent => ({events:[],columns:[],rows:[],...(kind==='DATABOX'?{format:'EMPTY' as const}:{})});
+export const freshContent = (kind: TemplateType): PreviewContent => ({events:[],columns:[],rows:[],...(kind==='DATABOX'?{format:'EMPTY' as const}:kind==='TEXTBOX'?{text:''}:{})});
 export function selectDataBoxFormat(data:PreviewContent,format:'TABLE'|'IMAGE'):PreviewContent {
  if(dataBoxFormat(data)!=='EMPTY')return data;
  return {...data,format,columns:format==='TABLE'?[{id:id(),name:'Column 1',type:'TEXT'},{id:id(),name:'Column 2',type:'TEXT'}]:[],rows:[]};
@@ -45,7 +45,7 @@ export const newChapter = (name: string, sortOrder: number): Chapter => ({chapte
 export const newMoment = (chapterId: string, sortOrder: number, grid: GridSettings=DEFAULT_GRID): Moment => ({momentId:id(),chapterId,name:'새 Moment',sortOrder,gridColumns:grid.columns,gridRows:grid.rows,gridScale:grid.scale,style:{}});
 export function newTemplate(moment: Moment, kind: TemplateType, siblings: TemplateInstance[]): TemplateInstance {
  const d=initialTemplateSizes[kind],grid=momentGrid(moment);
- const template:TemplateInstance={templateId:id(),momentId:moment.momentId,templateType:kind,name:kind==='CALENDAR'?'Calendar':'DataBox',x:0,y:0,width:Math.min(d.w,grid.columns),height:Math.min(d.h,grid.rows),style:{},settings:kind==='CALENDAR'?{weekStart:'MONDAY'}:{showHeader:true}};
+ const template:TemplateInstance={templateId:id(),momentId:moment.momentId,templateType:kind,name:kind==='CALENDAR'?'Calendar':kind==='TEXTBOX'?'TextBox':'DataBox',x:0,y:0,width:Math.min(d.w,grid.columns),height:Math.min(d.h,grid.rows),style:{},settings:kind==='CALENDAR'?{weekStart:'MONDAY'}:kind==='DATABOX'?{showHeader:true}:{}};
  for(let y=0;y<=grid.rows-template.height;y++)for(let x=0;x<=grid.columns-template.width;x++){const next={...template,x,y};if(validLayout(next,siblings,grid))return next}
  return {...template,y:grid.rows}; // rejected by caller: no free rectangle
 }
@@ -61,14 +61,14 @@ export function loadPreview(): {store: PreviewStore; blocked: boolean} {
   const raw=localStorage.getItem(PREVIEW_KEY);
   if(!raw)return {store:initialStore(),blocked:false};
   const s=JSON.parse(raw) as PreviewStore;
-  if(s.version!==1||!Array.isArray(s.chapters)||!Array.isArray(s.moments)||!Array.isArray(s.templates)||!s.content||typeof s.content!=='object'||!s.chapters.every(c=>typeof c.chapterId==='string'&&typeof c.name==='string')||!s.moments.every(m=>typeof m.momentId==='string'&&typeof m.chapterId==='string'&&Number.isInteger(m.gridColumns))||!s.templates.every(t=>typeof t.templateId==='string'&&typeof t.momentId==='string'&& (t.templateType==='CALENDAR'||t.templateType==='DATABOX')&&typeof t.name==='string'&&[t.x,t.y,t.width,t.height].every(Number.isInteger)&&t.x>=0&&t.y>=0&&t.x+t.width<=24&&t.width>=1&&t.height>=1&&t.style&&t.settings&&Array.isArray(s.content[t.templateId]?.events)&&Array.isArray(s.content[t.templateId]?.columns)&&Array.isArray(s.content[t.templateId]?.rows)))throw Error('invalid preview');
+  if(s.version!==1||!Array.isArray(s.chapters)||!Array.isArray(s.moments)||!Array.isArray(s.templates)||!s.content||typeof s.content!=='object'||!s.chapters.every(c=>typeof c.chapterId==='string'&&typeof c.name==='string')||!s.moments.every(m=>typeof m.momentId==='string'&&typeof m.chapterId==='string'&&Number.isInteger(m.gridColumns))||!s.templates.every(t=>typeof t.templateId==='string'&&typeof t.momentId==='string'&& (t.templateType==='CALENDAR'||t.templateType==='DATABOX'||t.templateType==='TEXTBOX')&&typeof t.name==='string'&&[t.x,t.y,t.width,t.height].every(Number.isInteger)&&t.x>=0&&t.y>=0&&t.x+t.width<=24&&t.width>=1&&t.height>=1&&t.style&&t.settings&&Array.isArray(s.content[t.templateId]?.events)&&Array.isArray(s.content[t.templateId]?.columns)&&Array.isArray(s.content[t.templateId]?.rows)))throw Error('invalid preview');
   // Preserve old preview layouts without resetting or deleting existing content.
   s.moments=s.moments.map(m=>({...m,gridRows:m.gridRows??Math.max(DEFAULT_GRID.rows,...s.templates.filter(t=>t.momentId===m.momentId).map(t=>t.y+t.height)),gridScale:m.gridScale??100}));
   s.chapters=s.chapters.map(c=>({...c,grid:c.grid??{...DEFAULT_GRID,rows:Math.max(DEFAULT_GRID.rows,...s.moments.filter(m=>m.chapterId===c.chapterId).map(m=>m.gridRows??12))}}));
   const unique=(ids:string[])=>new Set(ids).size===ids.length;
   const chapterIds=s.chapters.map(c=>c.chapterId),momentIds=s.moments.map(m=>m.momentId),templateIds=s.templates.map(t=>t.templateId);
   if(!unique(chapterIds)||!unique(momentIds)||!unique(templateIds)||!s.chapters.every(c=>typeof c.description==='string'&&typeof c.updatedAt==='string'&&Number.isFinite(Date.parse(c.updatedAt))&&Number.isInteger(c.sortOrder)&&validGrid(chapterGrid(c)))||!s.moments.every(m=>chapterIds.includes(m.chapterId)&&typeof m.name==='string'&&Number.isInteger(m.sortOrder)&&validGrid(momentGrid(m)))||!s.templates.every(t=>momentIds.includes(t.momentId)&&validLayout(t,s.templates,momentGrid(s.moments.find(m=>m.momentId===t.momentId)!)))||(s.homeId!==null&&!chapterIds.includes(s.homeId)))throw Error('invalid references');
-  if(!s.templates.every(t=>{const p=s.content[t.templateId];if(t.templateType==='DATABOX'&&((p.format!==undefined&&!['EMPTY','TABLE','IMAGE'].includes(p.format))||(p.image!==undefined&&!validImage(p.image))||(p.format==='EMPTY'&&(p.columns.length||p.rows.length||p.image))||(p.format==='IMAGE'&&(p.columns.length||p.rows.length))||(dataBoxFormat(p)==='TABLE'&&p.image)))return false;return p.events.every(e=>typeof e.id==='string'&&typeof e.date==='string'&&typeof e.text==='string')&&p.columns.every(c=>typeof c.id==='string'&&typeof c.name==='string'&&['TEXT','NUMBER','DATE','BOOLEAN'].includes(c.type))&&unique(p.columns.map(c=>c.id))&&p.rows.every(r=>typeof r.id==='string'&&r.values!==null&&typeof r.values==='object'&&Object.values(r.values).every(v=>typeof v==='string'||typeof v==='boolean'||(typeof v==='number'&&Number.isFinite(v))))}))throw Error('invalid preview content');
+  if(!s.templates.every(t=>{const p=s.content[t.templateId];if(t.templateType==='TEXTBOX'&&(typeof p.text!=='string'||p.text.length>20000))return false;if(t.templateType==='DATABOX'&&((p.format!==undefined&&!['EMPTY','TABLE','IMAGE'].includes(p.format))||(p.image!==undefined&&!validImage(p.image))||(p.format==='EMPTY'&&(p.columns.length||p.rows.length||p.image))||(p.format==='IMAGE'&&(p.columns.length||p.rows.length))||(dataBoxFormat(p)==='TABLE'&&p.image)))return false;return p.events.every(e=>typeof e.id==='string'&&typeof e.date==='string'&&typeof e.text==='string')&&p.columns.every(c=>typeof c.id==='string'&&typeof c.name==='string'&&['TEXT','NUMBER','DATE','BOOLEAN'].includes(c.type))&&unique(p.columns.map(c=>c.id))&&p.rows.every(r=>typeof r.id==='string'&&r.values!==null&&typeof r.values==='object'&&Object.values(r.values).every(v=>typeof v==='string'||typeof v==='boolean'||(typeof v==='number'&&Number.isFinite(v))))}))throw Error('invalid preview content');
   return {store:s,blocked:false};
  }catch{return {store:initialStore(),blocked:true};}
 }
@@ -81,3 +81,8 @@ export function validLayout(t: TemplateInstance, siblings: TemplateInstance[], g
 
 // False and zero are meaningful values; only unset/whitespace cells are blank.
 export const isBlankRow = (row:DataRow, columns:DataColumn[]) => columns.every(c=>{const v=row.values[c.id];return v===undefined||v===null||(typeof v==='string'&&v.trim()==='')});
+
+// Clamp a move to the closest in-bounds grid coordinate. Collision checks stay separate.
+export function clampMove(t:TemplateInstance,grid:GridSettings):TemplateInstance {
+ return {...t,x:Math.max(0,Math.min(grid.columns-t.width,t.x)),y:Math.max(0,Math.min(grid.rows-t.height,t.y))};
+}
