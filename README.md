@@ -17,6 +17,7 @@ Tempo는 일정 관리에서 출발하여 자신의 삶을 기록하고 관리�
 | **[제작지시서.md](제작지시서.md)** | 최신 통합 결론, 기능/UI 명세, ERD 후보, 코드 대조 및 Work 실행 기준 |
 | **[프론트엔드 제작지시서](docs/frontend-v01.md)** | 새 채팅/Work 인수인계, 화면별 구현 범위와 테스트 |
 | [Issue #50](https://github.com/KLJ-Dev/Tempo/issues/50) | 실제 설계 결정 및 후속 토론 |
+| [제작.md](제작.md) | 사용자 설계 아이디어: Markdown과 드래그 앤 드롭 혼합 편집 |
 | [제작과정.md](제작과정.md) | 기존 Java/Spring Boot/PostgreSQL 학습 내용 및 최신 개발 순서 |
 | [과거 README 원문](https://github.com/KLJ-Dev/Tempo/blob/b19d7076976178a29eaae165ae20550ce149c875/README.md) | 기존 일정 관리 프로토타입, 화면/데이터 규칙, Excel, 배포 설정 및 개발 이력 |
 
