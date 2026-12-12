@@ -36,7 +36,7 @@ Tempo
 ```
 
 - Chapter: 웹페이지처럼 구성하는 독립 화면. Moment: 내부 템플릿을 묶는 컨테이너. Template: 배치되는 실제 기능.
-- 초기 템플릿은 Calendar와 DataBox 두 종류. 데이터 원본과 화면 인스턴스를 분리하고 일정 데이터를 복제하지 않습니다.
+- 초기 템플릿은 Calendar와 DataBox 두 종류. 신규 DataBox는 빈 카드의 + 버튼에서 이미지 또는 테이블 양식을 선택합니다. 데이터 원본과 화면 인스턴스를 분리하고 일정 데이터를 복제하지 않습니다.
 - 메인 UI의 시각 스타일은 Signature(1안)+Focus(3안) 결합형으로 사용자 선택 확정. 메인 UI는 5안 작업형(우측 Drawer가 열리면 본문 가용 너비를 조정), 로그인/가입은 3안 좌우 분할형. 네이버·카카오·Google 계정 인증은 후속 기능입니다.
 - Instagram 수준의 절제된 색상과 부드러운 조형을 적용합니다. 감성은 일기장, 몰입감은 Football Manager, 편의성은 iOS, 자유도는 Android를 참고합니다. 구체적인 UI 서체·디자인 토큰은 미확정입니다.
 - 초기 범위: 계정·인증·설정, Header/Sidebar, Chapter/Moment 관리, 템플릿 자유 배치·설정, Calendar, DataBox, 공통 원본 참조/기본 필터, 통합 검색.

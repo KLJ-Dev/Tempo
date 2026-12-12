@@ -60,7 +60,7 @@ GitHub Header/계정 팝업/My Chapters, Claude Sidebar/검색, Anytype Chapter 
 | Moment/Template | Android 홈 그리드 기반 정수 x/y/width/height, 드래그·리사이즈, 템플릿별 min/max, 추가·삭제·복원. 칸 수·충돌·모바일 배치 정책은 미확정. |
 | 공통 Drawer | 기본/디자인/연결 탭, 이름·배경·폰트·글자색·테두리·모서리·미리보기 후보. 데스크톱 열림 시 본문 폭 조정. 초기 열림·폭·모바일 동작 미확정. |
 | Calendar | 월 이동/오늘/날짜 선택/간단 메모/상세 편집 및 삭제. 기존 달력 및 양력/음력 보존 검토. |
-| DataBox | 기본 Column1/Column2, 행·열 추가/삭제, 직접 셀 편집, 열 이름·타입·스타일, 헤더 정렬/기본 필터 후보. 열 연필로 상세 Drawer. 조건/수식 비활성. |
+| DataBox | 빈 카드 + 버튼 → 이미지 또는 테이블 양식 선택. 테이블: 기본 Column1/Column2, 행·열 CRUD, 빈 행 제한, 셀 편집. 이미지: 파일 선택/표시/교체/삭제. 조건/수식 비활성. |
 | Data Connection | Input/Output 관계, Source Binding, 전체/오늘/예정/기한 초과 고정 필터. Calendar/Today/Upcoming 원본 복제 없음. OneWay/TwoWay 및 원본 삭제/연결 해제는 ERD/API 단계. |
 | 통합 검색 | 접근 가능한 Chapter/Moment/Template 이름·일정·메모·DataBox 내용, 결과 유형/위치 및 이동 후보. 서버 미구현 시 로컬 범위 표시. |
 
@@ -125,7 +125,14 @@ Chapter/Moment 우상단 연필·− 버튼, 공통 우측 편집 Drawer, X/Y �
 - DataBox는 빈 행이 있으면 추가를 제한하고 Boolean 미입력/false, 숫자 0을 구분한다. 기존 여러 빈 행은 자동 삭제하지 않는다.
 - 검증: 원본 Git blob d048c1a93d440b4c2a622d4927c6308e9f8e2dd2와 동일한 모델의 strict TypeScript 컴파일, 기본 배치/범위·겹침/구버전 복원/빈 배치 탐색/빈 행·false·0 테스트 통과. 전체 React 빌드 및 브라우저 검증 미수행(GitHub/npm DNS 및 의존성 제한).
 
-## 10. GitHub 협업 및 다음 작업
+## 10. DataBox 콘텐츠 양식
+
+- `PreviewTemplates.tsx`: 신규 DataBox 중앙 + 버튼과 이미지/테이블 선택 팝업, TableDataBox의 기존 편집 기능 유지, ImageDataBox의 파일 선택·교체·삭제 및 이미지 표시 검증. 이미지가 없으면 양식 다시 선택 가능.
+- `workspaceModel.ts`: PreviewContent의 선택적 format(EMPTY/TABLE/IMAGE)과 image(name/src). 구버전 format 미지정은 TABLE로 해석하며 데이터 유지. 신규 DataBox만 EMPTY. TemplateInstance 유형/공통 저장 키/Java·SQL은 변경하지 않는다.
+- `platform.css`: 기존 중립색 스타일의 빈 카드 및 양식 팝업. 한 카드에 양식 하나, 이미지 PNG/JPEG/WebP/GIF 파일당 1MB 이하로 제한. 전체 브라우저 저장 한도 및 저장 실패 안내는 기존 정책을 따른다. 서버 업로드와 영구 파일 저장은 후속.
+- 검증: Git blob c9c150768825ad2de45394814bd2683c69f230eb와 동일한 모델의 strict TypeScript 컴파일 및 신규 빈 상태/양식 선택/구버전 테이블 보존/이미지 형식·크기/저장 복원 테스트 통과. 전체 React 빌드 및 브라우저 파일 선택/팝업 동작은 미검증.
+
+## 11. GitHub 협업 및 다음 작업
 
 - [PR #49](https://github.com/KLJ-Dev/Tempo/pull/49)의 병합 상태 및 최신 디자인 문서 브랜치를 작업 시작 시 다시 확인한다. PR #49와 메인 UI PR #52는 main 병합 완료. 후속 작업은 최신 main을 기준으로 한다. 중복 PR/충돌을 방지하고 실제 개발은 별도 브랜치에서 진행한다.
 - Issue #50에 결정·검증을 누적한다. 전체 설계 Issue는 아직 종료하지 않는다. STEP 01 세부 화면과 STEP 02~05의 기능 우선순위/ERD/API/개발 순서가 남아 있다.
