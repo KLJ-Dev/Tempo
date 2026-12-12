@@ -1,4 +1,4 @@
-import { Fragment, useState, type DragEvent, type ReactNode } from 'react';
+import { Fragment, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { EditDialog } from './AnchoredPopover';
 import { documentBlocks, type DocumentBlock, type Moment, type TemplateInstance } from './workspaceModel';
 import { documentSource, parseDocument } from './documentModel';
@@ -55,6 +55,15 @@ function DocumentGap({beforeId,onWrite,onGrid,onDrop}:{beforeId?:string;onWrite:
  return <div className={'tp-document-gap'+(hover?' tp-gap-active':'')} onDragOver={e=>{if(acceptsTemplate(e)){e.preventDefault();e.dataTransfer.dropEffect='move';setHover(true)}}} onDragLeave={e=>{if(!(e.relatedTarget instanceof Node)||!e.currentTarget.contains(e.relatedTarget))setHover(false)}} onDrop={e=>{if(!acceptsTemplate(e))return;e.preventDefault();e.stopPropagation();setHover(false);onDrop(e,beforeId)}}>
  <button type="button" onClick={onWrite} aria-label="이 위치에 글 작성" title="이 위치에 글 작성">＋ 글쓰기</button><button type="button" onClick={onGrid} title="이 위치에 독립 그리드 삽입">＋ Grid</button></div>;
 }
+function FloatingWidthHandle({block,onWidth}:{block:Extract<DocumentBlock,{kind:'GRID'}>;onWidth:(width:number)=>void}){
+ const drag=useRef<{x:number;width:number;parent:number}|null>(null);
+ const clamp=(value:number)=>Math.max(25,Math.min(75,Math.round(value)));
+ return <button type="button" className="tp-float-width" aria-label="텍스트 옆 템플릿 너비 조절" title="드래그 또는 좌우 방향키로 너비 조절" onPointerDown={e=>{
+  const parent=e.currentTarget.parentElement?.parentElement;if(e.button!==0||!parent)return;
+  e.preventDefault();e.currentTarget.focus();e.currentTarget.setPointerCapture(e.pointerId);
+  drag.current={x:e.clientX,width:block.width,parent:parent.getBoundingClientRect().width};
+ }} onPointerMove={e=>{const d=drag.current;if(!d||!d.parent)return;onWidth(clamp(d.width+(e.clientX-d.x)/d.parent*100*(block.align==='left'?1:-1)))}} onPointerUp={()=>{drag.current=null}} onLostPointerCapture={()=>{drag.current=null}} onPointerCancel={()=>{drag.current=null}} onKeyDown={e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();onWidth(clamp(block.width+(e.key==='ArrowRight'?5:-5)*(block.align==='left'?1:-1)))}}}>⋮</button>;
+}
 type Props={moment:Moment;templates:TemplateInstance[];renderGrid:(b:Extract<DocumentBlock,{kind:'GRID'}>)=>ReactNode;onBlocks:(blocks:DocumentBlock[])=>void;onApply:(blocks:DocumentBlock[],templates:TemplateInstance[])=>void;onAddMarkdown:(text:string,beforeId?:string)=>void;onAddGrid:(beforeId?:string)=>void;onDropGap:(e:DragEvent<HTMLDivElement>,beforeId?:string)=>void;onDropText:(e:DragEvent<HTMLDivElement>,id:string,align:'full'|'left'|'right',after:boolean,line?:number)=>void};
 export function MomentDocument({moment,templates,renderGrid,onBlocks,onApply,onAddMarkdown,onAddGrid,onDropGap,onDropText}:Props){
  const [mode,setMode]=useState<'hybrid'|'markdown'>('hybrid'),[draft,setDraft]=useState(''),[error,setError]=useState('');
@@ -66,7 +75,7 @@ export function MomentDocument({moment,templates,renderGrid,onBlocks,onApply,onA
  return <div className="tp-moment-document">
   <div className="tp-document-toolbar"><div className="tp-moment-views" role="group" aria-label="Moment 편집 방식"><button type="button" className={mode==='hybrid'?'active':''} aria-pressed={mode==='hybrid'} title="혼합 편집" onClick={()=>{if(mode==='markdown'&&draft!==documentSource(moment,templates)&&!window.confirm('적용하지 않은 Markdown 변경을 취소할까요?'))return;setMode('hybrid');setError('')}}>혼합형</button><button type="button" className={mode==='markdown'?'active':''} aria-pressed={mode==='markdown'} title="전체 Markdown" onClick={()=>{if(mode!=='markdown')switchSource()}}>Markdown</button></div></div>
   {mode==='markdown'?<div className="tp-document-source"><textarea aria-label="전체 Markdown 원문" spellCheck={false} value={draft} onChange={e=>setDraft(e.target.value)}/><p className="tp-muted">Template ID는 기존 템플릿을 참조합니다. 템플릿 생성·삭제 및 데이터 편집은 혼합 모드에서 진행합니다.</p>{error&&<p role="alert">{error}</p>}<button className="tp-primary" type="button" onClick={apply}>변경 적용</button></div>:<>
-   <div className="tp-document-flow">{blocks.map(b=><Fragment key={b.id}>{gap(b.id)}{b.kind==='GRID'?<div className={'tp-doc-grid tp-doc-grid-'+b.align} style={{width:b.width+'%'}}>{renderGrid(b)}</div>:<MarkdownBlock block={b} onChange={text=>onBlocks(blocks.map(v=>v.id===b.id?{...b,text}:v))} onDelete={()=>{if(!b.text||window.confirm('Markdown 문단을 삭제할까요?'))onBlocks(blocks.filter(v=>v.id!==b.id))}} onDropTemplate={(e,align,after,line)=>onDropText(e,b.id,align,after,line)}/>}</Fragment>)}{gap()}</div>
+   <div className="tp-document-flow">{blocks.map(b=><Fragment key={b.id}>{gap(b.id)}{b.kind==='GRID'?<div className={'tp-doc-grid tp-doc-grid-'+b.align} style={{width:b.width+'%'}}>{renderGrid(b)}{b.align!=='full'&&<FloatingWidthHandle block={b} onWidth={width=>onBlocks(blocks.map(v=>v.id===b.id?{...b,width}:v))}/>}</div>:<MarkdownBlock block={b} onChange={text=>onBlocks(blocks.map(v=>v.id===b.id?{...b,text}:v))} onDelete={()=>{if(!b.text||window.confirm('Markdown 문단을 삭제할까요?'))onBlocks(blocks.filter(v=>v.id!==b.id))}} onDropTemplate={(e,align,after,line)=>onDropText(e,b.id,align,after,line)}/>}</Fragment>)}{gap()}</div>
    {inserting&&<MarkdownDialog title="글쓰기" text={newText} onChange={setNewText} onClose={()=>setInserting(null)} onSave={()=>{if(!newText.trim())return;onAddMarkdown(newText,inserting.beforeId);setInserting(null)}}/>}
   </>}
  </div>;
