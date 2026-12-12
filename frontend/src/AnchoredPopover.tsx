@@ -3,11 +3,11 @@ import { createPortal } from 'react-dom';
 
 type Props = {
  label: string; icon: ReactNode; open: boolean; onToggle: () => void; onClose: () => void;
- title: string; width?: number; children: ReactNode;
+ title: string; width?: number; triggerClassName?: string; children: ReactNode;
 };
 
 // Portal to the workspace root so template overflow and grid scrolling cannot clip the editor.
-export function AnchoredPopover({label,icon,open,onToggle,onClose,title,width=320,children}:Props) {
+export function AnchoredPopover({label,icon,open,onToggle,onClose,title,width=320,triggerClassName='',children}:Props) {
  const anchor=useRef<HTMLButtonElement>(null);
  const panel=useRef<HTMLDivElement>(null);
  const panelId=useId();
@@ -46,5 +46,5 @@ export function AnchoredPopover({label,icon,open,onToggle,onClose,title,width=32
  },[open,onClose]);
  useLayoutEffect(()=>{if(open)panel.current?.focus()},[open]);
  const root=open?anchor.current?.closest('.tempo-workspace'):null;
- return <><button ref={anchor} type="button" className="tp-popover-trigger" aria-label={label} title={label} aria-haspopup="dialog" aria-expanded={open} aria-controls={open?panelId:undefined} onClick={onToggle}>{icon}</button>{open&&root&&createPortal(<div ref={panel} id={panelId} className="tp-anchored-popover" role="dialog" aria-label={title} tabIndex={-1} style={{position:'fixed',visibility:'hidden'}}><div className="tp-popover-heading"><strong>{title}</strong><button type="button" aria-label="닫기" onClick={()=>{onClose();anchor.current?.focus()}}>×</button></div>{children}</div>,root)}</>;
+ return <><button ref={anchor} type="button" className={'tp-popover-trigger '+triggerClassName} aria-label={label} title={label} aria-haspopup="dialog" aria-expanded={open} aria-controls={open?panelId:undefined} onClick={onToggle}>{icon}</button>{open&&root&&createPortal(<div ref={panel} id={panelId} className="tp-anchored-popover" role="dialog" aria-label={title} tabIndex={-1} style={{position:'fixed',visibility:'hidden'}}><div className="tp-popover-heading"><strong>{title}</strong><button type="button" aria-label="닫기" onClick={()=>{onClose();anchor.current?.focus()}}>×</button></div>{children}</div>,root)}</>;
 }
