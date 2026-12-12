@@ -48,6 +48,8 @@ Tempo
 
 정적 재구성 시안입니다. 실제 구현 화면이 아닙니다. [전체 UI 시안](docs/images/tempo-v01/mvp-ui-overview.svg) · [데이터 연결 설정](docs/images/tempo-v01/data-connection.svg) · [조건부 디자인(후속)](docs/images/tempo-v01/condition-style-editor.svg).
 
+**1주 로컬 MVP 목표(2026-12-19):** 로그인/회원가입, 메인 화면, Chapter/Moment/Template CRUD, Calendar/DataBox CRUD 및 실제 DB 연동. [최신 7일 제작 순서](제작과정.md)와 [10개 Entity/ERD 설계 초안](제작지시서.md#3-erd--10개-entity-설계-초안-검토-대상-확정-ddl-아님)을 참조합니다. 기존 V1~V4 SQL과 DB는 유지합니다.
+
 ## 3. 기술 및 현재 구현 상태
 
 | 영역 | 상태(문서 변경 전 main 기준) |
@@ -55,7 +57,7 @@ Tempo
 | Frontend | React 18 + TypeScript + Vite. 1·3안 결합형 공통 Workspace, Header/Sidebar/설정 Drawer 및 기존 기록 뷰의 재배치 소스 구현. 기존 localStorage 및 기능 유지. Chapter 목록은 기존 Home 진입만 지원하며 실제 Chapter/Moment/Template/DataBox CRUD, 인증 및 DB 연결은 후속. 실제 빌드 및 브라우저 검증 필요. |
 | Backend | Java 21, Gradle, Spring Boot 4.2.0(선언 기준), Web MVC/JDBC/PostgreSQL 드라이버. 일반 Java Entity 4개 존재. 현재 Repository/REST API/인증 구현 필요. |
 | DB | users, user_settings, tasks, schedules V1~V4 SQL 존재. 로컬 DB 연결 성공은 사용자 보고이며 현행 실제 DB 및 스키마 검증 필요. |
-| 설계 | 새 Chapter/Moment/TemplateInstance/DataBox/연결 모델은 ERD 후보. 구체적인 타입·FK·API는 구현 전 확정. |
+| 설계 | 기존 Entity 4개 보존 + 신규 6개(DataSource 포함) 설계 초안. JSONB 셀 저장, FK·삭제·API 정책은 구현 전 확정. |
 | 검증 | 이번 작업에서 빌드, 브라우저, DB 연결 및 배포를 실행하지 않음. |
 
 기존 기능(계층형 Task, 일정 메모, Excel 가져오기, 양력/음력, 기존 localStorage 데이터 등)은 과거 원문과 소스에 보존합니다. 최신 화면에 모두 즉시 추가하라는 의미는 아니며 전환 계획 없이 삭제하거나 데이터를 손실시키지 않습니다.
