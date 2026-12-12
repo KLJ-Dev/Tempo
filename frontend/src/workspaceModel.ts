@@ -12,7 +12,7 @@ export type DataRow = { id: string; values: Record<string, string | number | boo
 export type PreviewContent = { events: CalendarItem[]; columns: DataColumn[]; rows: DataRow[] };
 export type PreviewStore = { version: 1; chapters: Chapter[]; moments: Moment[]; templates: TemplateInstance[]; content: Record<string, PreviewContent>; homeId: string | null };
 export const PREVIEW_KEY = 'tempo:workspace:preview:v1';
-export const id = () => crypto.randomUUID();
+export const id = () => crypto.randomUUID(); // localhost or HTTPS
 export const limits = { CALENDAR: { minW: 4, minH: 3, maxW: 10, maxH: 8, w: 6, h: 4 }, DATABOX: { minW: 2, minH: 2, maxW: 10, maxH: 12, w: 4, h: 4 } } as const;
 export const freshContent = (kind: TemplateType): PreviewContent => ({events: [],columns: kind==='DATABOX'?[{id:id(),name:'Column 1',type:'TEXT'},{id:id(),name:'Column 2',type:'TEXT'}]:[],rows:[]});
 export const newChapter = (name: string, sortOrder: number): Chapter => ({chapterId:id(),userId:null,name,description:'',sortOrder,updatedAt:new Date().toISOString()});
@@ -34,6 +34,10 @@ export function loadPreview(): {store: PreviewStore; blocked: boolean} {
   if(!raw)return {store:initialStore(),blocked:false};
   const s=JSON.parse(raw) as PreviewStore;
   if(s.version!==1||!Array.isArray(s.chapters)||!Array.isArray(s.moments)||!Array.isArray(s.templates)||!s.content||typeof s.content!=='object'||!s.chapters.every(c=>typeof c.chapterId==='string'&&typeof c.name==='string')||!s.moments.every(m=>typeof m.momentId==='string'&&typeof m.chapterId==='string'&&m.gridColumns===10)||!s.templates.every(t=>typeof t.templateId==='string'&&typeof t.momentId==='string'&& (t.templateType==='CALENDAR'||t.templateType==='DATABOX')&&typeof t.name==='string'&&[t.x,t.y,t.width,t.height].every(Number.isInteger)&&t.x>=0&&t.y>=0&&t.x+t.width<=10&&t.width>=limits[t.templateType].minW&&t.width<=limits[t.templateType].maxW&&t.height>=limits[t.templateType].minH&&t.height<=limits[t.templateType].maxH&&t.style&&t.settings&&Array.isArray(s.content[t.templateId]?.events)&&Array.isArray(s.content[t.templateId]?.columns)&&Array.isArray(s.content[t.templateId]?.rows)))throw Error('invalid preview');
+  const unique=(ids:string[])=>new Set(ids).size===ids.length;
+  const chapterIds=s.chapters.map(c=>c.chapterId),momentIds=s.moments.map(m=>m.momentId),templateIds=s.templates.map(t=>t.templateId);
+  if(!unique(chapterIds)||!unique(momentIds)||!unique(templateIds)||!s.chapters.every(c=>typeof c.description==='string'&&typeof c.updatedAt==='string'&&Number.isFinite(Date.parse(c.updatedAt))&&Number.isInteger(c.sortOrder))||!s.moments.every(m=>chapterIds.includes(m.chapterId)&&typeof m.name==='string'&&Number.isInteger(m.sortOrder))||!s.templates.every(t=>momentIds.includes(t.momentId)&&validLayout(t,s.templates))||(s.homeId!==null&&!chapterIds.includes(s.homeId)))throw Error('invalid references');
+  if(!s.templates.every(t=>{const p=s.content[t.templateId];return p.events.every(e=>typeof e.id==='string'&&typeof e.date==='string'&&typeof e.text==='string')&&p.columns.every(c=>typeof c.id==='string'&&typeof c.name==='string'&&['TEXT','NUMBER','DATE','BOOLEAN'].includes(c.type))&&unique(p.columns.map(c=>c.id))&&p.rows.every(r=>typeof r.id==='string'&&r.values!==null&&typeof r.values==='object'&&Object.values(r.values).every(v=>typeof v==='string'||typeof v==='boolean'||(typeof v==='number'&&Number.isFinite(v))))}))throw Error('invalid preview content');
   return {store:s,blocked:false};
  }catch{return {store:initialStore(),blocked:true};}
 }
