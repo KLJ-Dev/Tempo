@@ -13,11 +13,12 @@ export function useTemplateDrag() {
  function start(event:ReactPointerEvent<HTMLButtonElement>,options:Options) {
   if(event.button!==0||!event.isPrimary)return;
   const handle=event.currentTarget;
-  const card=handle.closest<HTMLElement>('.tp-template');
-  const grid=handle.closest<HTMLElement>('.tp-grid');
-  const root=handle.closest<HTMLElement>('.tempo-workspace');
-  const scroller=grid?.closest<HTMLElement>('.tp-grid-scroll');
-  if(!card||!grid||!root||!scroller||getComputedStyle(grid).display!=='grid')return;
+  const cardElement=handle.closest<HTMLElement>('.tp-template');
+  const gridElement=handle.closest<HTMLElement>('.tp-grid');
+  const rootElement=handle.closest<HTMLElement>('.tempo-workspace');
+  const scrollElement=gridElement?.closest<HTMLElement>('.tp-grid-scroll');
+  if(!cardElement||!gridElement||!rootElement||!scrollElement||getComputedStyle(gridElement).display!=='grid')return;
+  const card:HTMLElement=cardElement,grid:HTMLElement=gridElement,root:HTMLElement=rootElement,scroller:HTMLElement=scrollElement;
   event.preventDefault();
   stopRef.current?.();
   const {template,grid:settings,siblings,onCommit,onStart,onInvalid}=options;
@@ -62,7 +63,7 @@ export function useTemplateDrag() {
    target.style.transform='translate3d('+(rect.left+cx*stepX)+'px,'+(rect.top+cy*stepY)+'px,0)';
    target.style.width=(template.width*stepX-gapX)+'px';target.style.height=(template.height*stepY-gapY)+'px';
    target.dataset.valid=String(valid);ghost.dataset.valid=String(valid);
-   status.textContent=valid?'✓ 배치 가능':'× 배치 불가';
+   const label=valid?'✓ 배치 가능':'× 배치 불가';if(status.textContent!==label)status.textContent=label;
   }
   function frame(){
    raf=0;if(ended||!started)return;
