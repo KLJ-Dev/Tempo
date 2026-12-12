@@ -95,7 +95,27 @@ AppHeader, Sidebar, ProfileMenu, ChapterList, ChapterView, MomentContainer, Temp
 - Chapter 목록은 기존 Home 진입만 지원. 새로 만들기·통합 검색·플러그인·알림은 비활성, 실제 인증·사용자 정의 DataBox·그리드 이동·개별 스타일 저장·공통 Source Binding은 미구현.
 - 변경 전후 소스 정적 대조 완료. 실제 npm build/브라우저 테스트는 미검증. 백엔드·DB·배포 변경 없음.
 
-## 8. GitHub 협업 및 다음 작업
+## 8. 1차 프론트엔드 개편 결과
+
+프론트엔드 1차 개편: 로그인/회원가입 분할 폼(입력 검증 및 미연동 안내), My Chapters 및 기본 Home 선택, Chapter/Moment/Template CRUD, Calendar 일정 및 DataBox 열·행·셀 로컬 CRUD, 10열 배치/크기 조절과 개별 Drawer 구현. 새 저장 키 `tempo:workspace:preview:v1` 사용, 기존 기록은 별도 메뉴와 기존 저장 키로 보존. 실제 인증/API/DB 및 공통 DataSource 연동은 미구현. 전체 React 빌드/브라우저는 미검증.
+
+| 파일 | 책임 |
+|---|---|
+| workspaceModel.ts | 5개 Entity 기반 타입, 로컬 미리보기 모델, 기본 Home 생성, 배치 검증, 손상된 저장 데이터 보호 |
+| AuthScreen.tsx | 좌우 분할 로그인/가입, 비밀번호 확인/보기, 인증 미연동 표시, 외부 로그인 비활성 |
+| ChapterWorkspace.tsx | Chapter 목록 검색/정렬/CRUD, Home 지정, Moment/Template CRUD, 우측 Drawer, 그리드 이동·크기 조절 |
+| PreviewTemplates.tsx | Calendar 월 이동/날짜 선택/일정 CRUD, DataBox 열/행/셀 CRUD 및 정렬·검색 |
+| App.tsx / Workspace.tsx | 화면 연결 및 기존 기록 메뉴 보존 |
+| platform.css | Signature + Focus 및 반응형 스타일 |
+
+- 새 Home은 빈 Calendar/DataBox로 시작하며 실제 사용자 계정이 아니다. 기존 업무·일정 기록은 '기존 기록' 메뉴에서 동일 데이터로 사용한다. 자동 데이터 이전이나 삭제 없음.
+- Calendar/DataBox 미리보기 내용은 Template.settings와 분리해 별도 content 맵에 저장한다. 공유 원본/서버 스키마가 아니며 템플릿 삭제 시 로컬 미리보기 내용도 확인 후 삭제된다. 추후 DataSource 연결 전 이전/삭제 정책을 별도 설계한다.
+- 10열 그리드의 좌표/크기 설정, 데스크톱 이동·리사이즈 핸들, 겹침 금지 및 종류별 min/max를 구현했다. 좁은 화면에서는 세로 배치로 전환하고 숫자 설정을 사용한다. 실제 포인터/모바일 동작은 미검증.
+- 로컬 검색은 Chapter 이름/설명 및 DataBox 행 검색에 한정. 통합 검색, 외부 로그인, 서버 인증/권한, 공유 연결, 신규 Calendar 음력 및 기존 기능 자동 이전은 후속. 기존 Calendar의 양력/음력은 기존 기록에서 보존.
+- 비밀번호는 UI 상태에만 존재하며 제출 시 인증 미연동 안내 후 지운다. 실제 계정 생성/로그인은 없다. 인증 세션 및 UserSetting 서버 연동은 후속.
+- 검증: GitHub blob SHA와 일치하는 workspaceModel.ts의 strict TypeScript 컴파일 및 Node 모델 테스트(초기 상태, 충돌/범위/정수, 신규 배치, 저장 복원 및 손상/참조 오류) 성공. 전체 React 타입 검사, npm build, 브라우저 및 모바일 테스트는 GitHub/npm DNS 제한과 의존성 미설치로 미수행.
+
+## 9. GitHub 협업 및 다음 작업
 
 - [PR #49](https://github.com/KLJ-Dev/Tempo/pull/49)의 병합 상태 및 최신 디자인 문서 브랜치를 작업 시작 시 다시 확인한다. PR #49와 메인 UI PR #52는 main 병합 완료. 후속 작업은 최신 main을 기준으로 한다. 중복 PR/충돌을 방지하고 실제 개발은 별도 브랜치에서 진행한다.
 - Issue #50에 결정·검증을 누적한다. 전체 설계 Issue는 아직 종료하지 않는다. STEP 01 세부 화면과 STEP 02~05의 기능 우선순위/ERD/API/개발 순서가 남아 있다.
