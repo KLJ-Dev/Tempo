@@ -37,7 +37,7 @@ Tempo
 
 - Chapter: 웹페이지처럼 구성하는 독립 화면. Moment: 내부 템플릿을 묶는 컨테이너. Template: 배치되는 실제 기능.
 - 초기 템플릿은 Calendar와 DataBox 두 종류. 신규 DataBox는 빈 카드의 + 버튼에서 이미지 또는 테이블 양식을 선택합니다. 데이터 원본과 화면 인스턴스를 분리하고 일정 데이터를 복제하지 않습니다.
-- 메인 UI의 시각 스타일은 Signature(1안)+Focus(3안) 결합형으로 사용자 선택 확정. 메인 UI는 5안 작업형(Chapter/Moment/Template 상세 수정은 중앙 모달), 로그인/가입은 3안 좌우 분할형. 네이버·카카오·Google 계정 인증은 후속 기능입니다.
+- 메인 UI의 시각 스타일은 Signature(1안)+Focus(3안) 결합형으로 사용자 선택 확정. 메인 UI는 5안 작업형(Chapter/Moment/Template 상세 수정은 버튼 인접 팝오버), 로그인/가입은 3안 좌우 분할형. 네이버·카카오·Google 계정 인증은 후속 기능입니다.
 - Instagram 수준의 절제된 색상과 부드러운 조형을 적용합니다. 감성은 일기장, 몰입감은 Football Manager, 편의성은 iOS, 자유도는 Android를 참고합니다. 구체적인 UI 서체·디자인 토큰은 미확정입니다.
 - 초기 범위: 계정·인증·설정, Header/Sidebar, Chapter/Moment 관리, 템플릿 자유 배치·설정, Calendar, DataBox, 공통 원본 참조/기본 필터, 통합 검색.
 - 초기 제외/비활성: Recent Chapters(제거), 플러그인·사용자 조건식/수식/Transform·Likes(비활성), 공유·공동 편집·AI·소셜·고급 연결 기능(후속). 세부 범위는 제작지시서를 따릅니다.
@@ -54,7 +54,7 @@ Tempo
 
 | 영역 | 상태(문서 변경 전 main 기준) |
 |---|---|
-| Frontend | React 18 + TypeScript + Vite. 프론트엔드 1차 개편: 로그인/회원가입 분할 폼(입력 검증 및 미연동 안내), My Chapters 및 기본 Home 선택, Chapter/Moment/Template CRUD, Calendar 일정 및 DataBox 열·행·셀 로컬 CRUD, 가변 그리드 배치/크기 조절과 개별 Drawer 구현. Chapter 톱니바퀴 메뉴, Moment 우상단 연필·− 버튼, Template 중앙 팝업 및 하단 빨간 삭제, X/Y 칸 수 및 배율(기본 10×12, 100%; X 4~24, Y 3~1020, 배율 50~150%), 접이식 Sidebar, 새로 만들기 우측 Chapter 팝업, 검색 비활성, 바로가기 하단 추가/제거, DataBox 빈 행 추가 제한. 새 저장 키 `tempo:workspace:preview:v1` 사용, 기존 기록은 별도 메뉴와 기존 저장 키로 보존. 실제 인증/API/DB 및 공통 DataSource 연동은 미구현. 전체 React 빌드/브라우저는 미검증. |
+| Frontend | React 18 + TypeScript + Vite. 프론트엔드 1차 개편: 로그인/회원가입 분할 폼(입력 검증 및 미연동 안내), My Chapters 및 기본 Home 선택, Chapter/Moment/Template CRUD, Calendar 일정 및 DataBox 열·행·셀 로컬 CRUD, 가변 그리드 배치/크기 조절과 개별 Drawer 구현. Chapter 톱니바퀴 메뉴, Moment 우상단 연필·− 버튼, Template 버튼 인접 팝업 및 하단 빨간 삭제, X/Y 칸 수 및 배율(기본 10×12, 100%; X 4~24, Y 3~1020, 배율 50~150%), 접이식 Sidebar, 새로 만들기 우측 Chapter 팝업, 검색 비활성, 바로가기 하단 추가/제거, DataBox 빈 행 추가 제한. 새 저장 키 `tempo:workspace:preview:v1` 사용, 기존 기록은 별도 메뉴와 기존 저장 키로 보존. 실제 인증/API/DB 및 공통 DataSource 연동은 미구현. 전체 React 빌드/브라우저는 미검증. |
 | Backend | Java 21, Gradle, Spring Boot 4.2.0(선언 기준), Web MVC/JDBC/PostgreSQL 드라이버. 일반 Java Entity 4개 존재. 현재 Repository/REST API/인증 구현 필요. |
 | DB | users, user_settings, tasks, schedules V1~V4 SQL 존재. 로컬 DB 연결 성공은 사용자 보고이며 현행 실제 DB 및 스키마 검증 필요. |
 | 설계 | 1차 User/UserSetting/Chapter/Moment/TemplateInstance. Calendar/DataBox는 공통 템플릿 유형. 2차 DataSource·일정·행/열 확장 설계 보존. 프론트엔드 개편 우선. |
@@ -62,7 +62,7 @@ Tempo
 
 기존 기능(계층형 Task, 일정 메모, Excel 가져오기, 양력/음력, 기존 localStorage 데이터 등)은 과거 원문과 소스에 보존합니다. 최신 화면에 모두 즉시 추가하라는 의미는 아니며 전환 계획 없이 삭제하거나 데이터를 손실시키지 않습니다.
 
-최신 편집 정책: Chapter 우상단은 보기 전환, Moment 추가, 톱니바퀴를 표시(수정·공유 아이콘, 필요한 경우 기본 Home 지정, 공유 비활성, 하단 빨간 삭제). Template 헤더는 연필만 편집 버튼으로 표시하고 삭제는 중앙 설정 팝업 최하단 빨간 버튼으로 분리. 삭제 확인 유지. Chapter/Moment 수정은 중앙 모달로 표시합니다.
+최신 편집 정책: Chapter 우상단은 보기 전환, Moment 추가, 톱니바퀴를 표시(수정·공유 아이콘, 필요한 경우 기본 Home 지정, 공유 비활성, 하단 빨간 삭제). Template 헤더는 연필만 편집 버튼으로 표시하고 삭제는 버튼 인접 설정 팝업 최하단 빨간 버튼으로 분리. 삭제 확인 유지. Chapter/Moment 수정은 버튼 인접 팝오버로 표시합니다.
 
 템플릿 이동 UI: 포인터를 따라가는 카드, 격자 스냅 및 초록/빨강 배치 가능 표시, 불가 위치 복귀. Chapter 제목 아이콘 및 여백 적용, 설명 문구는 화면에서 숨기고 기존 값은 보존.
 
@@ -86,7 +86,7 @@ TextBox 일반 텍스트 템플릿 추가, 드래그 시 유효한 Moment 경계
 
 템플릿 이동·크기 조절은 Moment 내부의 실제 보정된 후보를 기준으로 배치 가능 여부를 표시합니다.
 
-**최신 사용자 확정 — 문서 흐름과 중앙 편집 팝업:** 혼합형은 일반 Markdown 문서와 템플릿을 같은 흐름에 둔다. 글쓰기는 문서 경계마다 제공하며 본문에는 테두리 있는 Markdown 카드/입력창을 기본 노출하지 않는다. 연필 또는 본문 더블클릭으로 중앙 팝업에서 작성·수정 후 적용한다. 문서 이동 핸들(↕)로 문단 좌우(텍스트 자동 줄바꿈), 문단 사이/블록 경계(독립 Grid), 다른 Grid(기존 충돌 검사)로 드롭한다. 기존 내부 그리드 이동·리사이즈는 유지하고, 좌우 float의 바깥 너비 핸들로 25~75% 폭을 조절한다. 텍스트/문서 높이 자동 확장, 좁은 화면은 세로 배치. 전체 Markdown은 기존 Grid 문법 및 단일 float용 `{template:ID align:right width:45% height:6 grid:GRID_ID}`를 지원한다. height는 그리드 행 단위이며 grid는 기존 블록 식별자(생략 가능)다. 일반 Markdown 본문은 그대로 유지하고 기존 템플릿 ID·데이터·좌표·충돌 검증·저장 키를 보존한다. Chapter/Moment/Template/Grid/Markdown/일정/DataBox 열 편집 버튼은 화면 중앙 모달(배경 비활성, Esc/닫기, 기존 폼 검증 유지)로 통일한다. Chapter 톱니바퀴 메뉴 등 단순 탐색 메뉴는 기존 팝오버를 유지한다. DataBox 셀 직접 입력과 TextBox 직접 입력도 유지한다. 데스크톱 문서 간 이동은 기존 HTML Drag 핸들, Grid 내부 이동은 기존 Pointer 핸들로 분리되며 터치 문서 이동과 임의 문자 위치 삽입은 미지원. 전체 Markdown 편집은 모드 전환형이며 별도 수정 버튼이 아니다. 전체 React 빌드/브라우저 검증 미수행.
+**최신 사용자 확정 — 문서 흐름과 버튼 인접 편집 팝업:** 혼합형은 일반 Markdown 문서와 템플릿을 같은 흐름에 둔다. 글쓰기는 문서 경계마다 제공하며 본문에는 테두리 있는 Markdown 카드/입력창을 기본 노출하지 않는다. 연필 또는 본문 더블클릭으로 버튼 인접 팝업에서 작성·수정 후 적용한다. 문서 이동 핸들(↕)로 문단 좌우(텍스트 자동 줄바꿈), 문단 사이/블록 경계(독립 Grid), 다른 Grid(기존 충돌 검사)로 드롭한다. 기존 내부 그리드 이동·리사이즈는 유지하고, 좌우 float의 바깥 너비 핸들로 25~75% 폭을 조절한다. 혼합형에서 왼쪽/오른쪽/독립 배치 선택 버튼·드롭다운 및 너비 슬라이더는 제공하지 않는다. 배치는 드롭 위치만으로 결정한다(전체 Markdown 직접 편집은 유지). 팝오버는 버튼 우측 우선, 공간 부족 시 좌측 또는 위/아래로 보정하며 배경 오버레이를 사용하지 않는다. Chapter 수정 메뉴는 닫힌 뒤에도 유지되는 톱니바퀴 버튼에 연결한다. 텍스트/문서 높이 자동 확장, 좁은 화면은 세로 배치. 전체 Markdown은 기존 Grid 문법 및 단일 float용 `{template:ID align:right width:45% height:6 grid:GRID_ID}`를 지원한다. height는 그리드 행 단위이며 grid는 기존 블록 식별자(생략 가능)다. 일반 Markdown 본문은 그대로 유지하고 기존 템플릿 ID·데이터·좌표·충돌 검증·저장 키를 보존한다. Chapter/Moment/Template/Grid/Markdown/일정/DataBox 열 편집 버튼은 클릭한 버튼 인접 비모달 팝오버(배경색/본문 폭 유지, 외부 클릭/Esc/닫기, 기존 폼 검증 유지)로 통일한다. Chapter 톱니바퀴 메뉴 등 단순 탐색 메뉴는 기존 팝오버를 유지한다. DataBox 셀 직접 입력과 TextBox 직접 입력도 유지한다. 데스크톱 문서 간 이동은 기존 HTML Drag 핸들, Grid 내부 이동은 기존 Pointer 핸들로 분리되며 터치 문서 이동과 임의 문자 위치 삽입은 미지원. 전체 Markdown 편집은 모드 전환형이며 별도 수정 버튼이 아니다. 전체 React 빌드/브라우저 검증 미수행.
 
 ## 4. 프로젝트 및 개발 환경
 
