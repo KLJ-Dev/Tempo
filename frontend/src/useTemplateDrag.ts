@@ -94,16 +94,6 @@ export function useTemplateDrag() {
   }
   function frame(){
    raf=0;if(ended||!started)return;
-   const clip=scroller.getBoundingClientRect(),edge=44;
-   const left=Math.max(0,clip.left),right=Math.min(window.innerWidth,clip.left+scroller.clientWidth);
-   const top=Math.max(0,clip.top),bottom=Math.min(window.innerHeight,clip.top+scroller.clientHeight);
-   const speed=(distance:number)=>Math.min(18,Math.max(0,(edge-distance)/2.4));
-   if(x>=left&&x<=right&&y>=top&&y<=bottom){
-    const next=current().next;
-    const maxH=settings.rows-template.y;
-    if(y-top<edge)scroller.scrollTop=Math.max(0,scroller.scrollTop-speed(y-top));
-    else if(bottom-y<edge&&(!resizing||next.height<maxH))scroller.scrollTop=Math.min(scroller.scrollHeight-scroller.clientHeight,scroller.scrollTop+speed(bottom-y));
-   }
    paint();raf=requestAnimationFrame(frame);
   }
   function move(e:PointerEvent){
