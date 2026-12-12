@@ -79,3 +79,13 @@
 .tempo-workspace.tw-dark button.tp-primary{color:#191a1e}
 @media(max-width:1200px){.tw-open .tp-drag,.tw-open .tp-resize{display:none}}
 @media(max-width:950px){.tp-drag,.tp-resize{display:none}}
+
+/* Configurable integer grid; scale changes physical grid width and row height. */
+.tp-grid-scroll{min-width:0;overflow-x:auto;padding:2px}
+.tp-grid{grid-template-columns:repeat(var(--tp-cols,10),minmax(0,1fr));grid-auto-rows:var(--tp-row-height,90px);grid-template-rows:repeat(var(--tp-rows,1),var(--tp-row-height,90px));width:var(--tp-grid-width,100%)}
+.tp-editor textarea{min-height:72px;resize:vertical}
+.tp-editor h3{margin:8px 0 0;font-size:12px}
+.tp-actions button[aria-label$="수정"],.tp-actions button[aria-label$="삭제"],.tp-template-controls button[title="삭제"]{min-width:30px;font-size:15px;padding:5px 8px}
+.tw-hero .tp-actions{align-self:flex-start}
+@media(max-width:1200px){.tw-open .tp-grid{width:100%}}
+@media(max-width:950px){.tp-grid{width:100%}}
