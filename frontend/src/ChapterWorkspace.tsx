@@ -2,7 +2,7 @@ import { useEffect, useState, useRef, type FormEvent, type CSSProperties, type D
 import { WorkspaceShell, type WorkspacePage } from './Workspace';
 import { PreviewCalendar, PreviewDataBox } from './PreviewTemplates';
 import { PREVIEW_KEY, loadPreview, newChapter, newMoment, newTemplate, freshContent, limits, validLayout, validGrid, chapterGrid, momentGrid, type GridSettings, type Chapter, type Moment, type TemplateInstance, type TemplateType, type PreviewContent, type PreviewStore } from './workspaceModel';
-type Props={page:WorkspacePage;onPage:(p:WorkspacePage)=>void;profileName?:string;requestedChapterId?:string|null};
+type Props={page:WorkspacePage;onPage:(p:WorkspacePage)=>void;profileName?:string;requestedChapterId?:string|null;requestedCreate?:boolean};
 const stamp=()=>new Date().toISOString();
 function touch(s:PreviewStore,chapterId:string):PreviewStore{return {...s,chapters:s.chapters.map(c=>c.chapterId===chapterId?{...c,updatedAt:stamp()}:c)}}
 function omitContent(s:PreviewStore,ids:string[]){const content={...s.content};ids.forEach(id=>delete content[id]);return content}
@@ -20,7 +20,7 @@ function GridEditor({name,description,grid,onSave}:{name:string;description?:str
  const save=(e:FormEvent)=>{e.preventDefault();if(!title.trim()||!validGrid(draft)){setMessage('이름과 칸 수·배율 범위를 확인하세요.');return}setMessage(onSave(title.trim(),desc.trim(),draft)??'변경사항을 적용했습니다.')};
  return <form className="tp-editor" onSubmit={save}><label>이름<input required value={title} maxLength={100} onChange={e=>setTitle(e.target.value)}/></label>{description!==undefined&&<label>설명<textarea value={desc} maxLength={1000} onChange={e=>setDesc(e.target.value)}/></label>}<h3>칸 배열</h3><div className="tp-layout-fields">{(['columns','rows'] as const).map(k=><label key={k}>{k==='columns'?'X (가로 칸)':'Y (세로 칸)'}<input type="number" required step={1} min={k==='columns'?4:3} max={k==='columns'?24:1020} value={Number.isFinite(draft[k])?draft[k]:''} onChange={e=>setDraft(v=>({...v,[k]:e.target.valueAsNumber}))}/></label>)}</div><label>배율 (%)<input type="number" min={50} max={150} step={1} required value={Number.isFinite(draft.scale)?draft.scale:''} onChange={e=>setDraft(v=>({...v,scale:e.target.valueAsNumber}))}/></label><small className="tp-muted">{description!==undefined?'Chapter 설정은 내부 Moment에도 적용됩니다.':'현재 Moment에만 적용됩니다.'} 기존 배치가 범위를 벗어나면 변경하지 않습니다.</small><button className="tp-primary" type="submit">변경 적용</button><p role="status" className="tp-muted">{message}</p></form>;
 }
-export function ChapterWorkspace({page,onPage,profileName,requestedChapterId}:Props) {
+export function ChapterWorkspace({page,onPage,profileName,requestedChapterId,requestedCreate}:Props) {
  const [initial]=useState(loadPreview);
  const [store,setStore]=useState(initial.store);
  const [storageError,setStorageError]=useState(initial.blocked);
@@ -28,7 +28,7 @@ export function ChapterWorkspace({page,onPage,profileName,requestedChapterId}:Pr
  const [drawer,setDrawer]=useState<string|null>(null);
  const [search,setSearch]=useState('');
  const [sort,setSort]=useState('updated');
- const [creating,setCreating]=useState(false);
+ const [creating,setCreating]=useState(requestedCreate??false);
  const [chapterName,setChapterName]=useState('');
  const [description,setDescription]=useState('');
  const [notice,setNotice]=useState('');
