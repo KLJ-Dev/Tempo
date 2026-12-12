@@ -2,8 +2,8 @@ import { useEffect, useState, useRef, type FormEvent, type CSSProperties, type R
 import { WorkspaceShell, type WorkspacePage } from './Workspace';
 import { PreviewCalendar, PreviewDataBox } from './PreviewTemplates';
 import { AnchoredPopover } from './AnchoredPopover';
-import { useTemplateDrag } from './useTemplateDrag';
-import { PREVIEW_KEY, loadPreview, newChapter, newMoment, newTemplate, freshContent, contentScale, validLayout, validGrid, chapterGrid, momentGrid, chapterMomentView, type MomentViewMode, type GridSettings, type Chapter, type Moment, type TemplateInstance, type TemplateType, type PreviewContent, type PreviewStore } from './workspaceModel';
+import { applyTemplateContentScale, useTemplateDrag } from './useTemplateDrag';
+import { PREVIEW_KEY, loadPreview, newChapter, newMoment, newTemplate, freshContent, validLayout, validGrid, chapterGrid, momentGrid, chapterMomentView, type MomentViewMode, type GridSettings, type Chapter, type Moment, type TemplateInstance, type TemplateType, type PreviewContent, type PreviewStore } from './workspaceModel';
 type Props={page:WorkspacePage;onPage:(p:WorkspacePage)=>void;profileName?:string;requestedChapterId?:string|null;requestedCreate?:boolean};
 const stamp=()=>new Date().toISOString();
 function touch(s:PreviewStore,chapterId:string):PreviewStore{return {...s,chapters:s.chapters.map(c=>c.chapterId===chapterId?{...c,updatedAt:stamp()}:c)}}
@@ -28,8 +28,8 @@ function TemplateContent({proportional,children}:{proportional:boolean;children:
  useEffect(()=>{
   const el=body.current;if(!el)return;
   if(!proportional){el.style.removeProperty('--tp-content-zoom');return}
-  const measure=()=>{const css=getComputedStyle(el);const width=el.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight),height=el.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom);el.style.setProperty('--tp-content-zoom',String(contentScale(width,height)))};
-  measure();const observer=new ResizeObserver(measure);observer.observe(el);
+  const measure=()=>applyTemplateContentScale(el);
+  measure();if(typeof ResizeObserver==='undefined')return;const observer=new ResizeObserver(measure);observer.observe(el);
   return()=>observer.disconnect();
  },[proportional]);
  return <div ref={body} className="tp-template-body"><div className={proportional?'tp-template-content tp-content-proportional':'tp-template-content'}>{children}</div></div>;
