@@ -5,7 +5,10 @@ export type UserSetting = { userId: string; language: string; timezone: string; 
 export type GridSettings = { columns: number; rows: number; scale: number };
 export const DEFAULT_GRID: GridSettings = {columns:10,rows:12,scale:100};
 export const validGrid = (g: GridSettings) => [g.columns,g.rows,g.scale].every(Number.isInteger)&&g.columns>=4&&g.columns<=24&&g.rows>=3&&g.rows<=1020&&g.scale>=50&&g.scale<=150;
-export type Chapter = { chapterId: string; userId: string | null; name: string; description: string; sortOrder: number; updatedAt: string; grid?: GridSettings };
+export type MomentViewMode = 'WINDOW' | 'LIST' | 'SUMMARY';
+export type Chapter = { chapterId: string; userId: string | null; name: string; description: string; sortOrder: number; updatedAt: string; grid?: GridSettings; momentView?: MomentViewMode };
+// Old saved chapters and unknown view values use the original full workspace.
+export const chapterMomentView = (chapter?:Chapter):MomentViewMode => chapter?.momentView==='LIST'||chapter?.momentView==='SUMMARY'?chapter.momentView:'WINDOW';
 export type Moment = { momentId: string; chapterId: string; name: string; sortOrder: number; gridColumns: number; gridRows?: number; gridScale?: number; style: Record<string, unknown> };
 export const chapterGrid = (c: Chapter): GridSettings => c.grid??DEFAULT_GRID;
 export const momentGrid = (m: Moment): GridSettings => ({columns:m.gridColumns,rows:m.gridRows??DEFAULT_GRID.rows,scale:m.gridScale??DEFAULT_GRID.scale});
