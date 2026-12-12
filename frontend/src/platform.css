@@ -286,12 +286,10 @@
 .tempo-workspace .tp-document-source textarea{box-sizing:border-box;width:100%;min-height:380px;resize:vertical;background:var(--tw-paper);color:var(--tw-ink);border:1px solid var(--tw-line);border-radius:6px;padding:14px;font:13px/1.65 ui-monospace,monospace;tab-size:2}
 @media(max-width:760px){.tp-doc-grid-left,.tp-doc-grid-right{float:none;width:100%!important;max-width:100%;margin:8px 0 14px}.tp-doc-move{display:none}}
 
-/* Centered editing: top-layer native dialog does not change document width. */
-.tempo-workspace .tp-edit-dialog{position:fixed;inset:0;margin:auto;box-sizing:border-box;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);padding:18px;border:1px solid var(--tw-line);border-radius:14px;background:var(--tw-paper);color:var(--tw-ink);box-shadow:0 16px 60px #0003;overflow:auto;overscroll-behavior:contain}
-.tp-edit-dialog::backdrop{background:rgba(23,23,34,.38)}
-.tp-edit-dialog-body{display:flex;flex-direction:column;gap:12px;padding-top:14px;min-width:0}
-.tp-edit-dialog .tp-editor{min-width:0}
-.tp-edit-dialog .tp-document-source textarea{min-height:min(42vh,380px)}
+/* Button-adjacent, non-modal editing; no backdrop or workspace resize. */
+.tp-edit-popover-body{display:flex;flex-direction:column;gap:12px;padding-top:14px;min-width:0}
+.tp-edit-popover-body .tp-editor{min-width:0}
+.tp-edit-popover-body .tp-document-source textarea{min-height:min(42vh,380px)}
 .tp-column-modal-list{display:grid;gap:10px}
 .tp-column-modal-list .tp-col-edit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:center;gap:8px}
 .tp-document-gap{min-height:23px;line-height:23px;position:relative;overflow-wrap:anywhere}
