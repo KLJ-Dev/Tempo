@@ -108,3 +108,20 @@
 .tp-image-frame img{display:block;width:100%;max-height:240px;object-fit:contain}
 .tp-imagebox .tp-box-toolbar small{max-width:100%;overflow-wrap:anywhere}
 .tp-image-back{border:0;background:transparent;color:var(--tw-muted);font-size:11px;text-decoration:underline}
+
+/* Safe anchored editing: destructive actions are separated from card headers. */
+.tp-anchored-popover{z-index:80;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:13px;padding:14px;background:var(--tw-paper);color:var(--tw-ink);border:1px solid var(--tw-line);border-radius:12px;box-shadow:0 10px 32px #00000024;outline:none}
+.tp-popover-trigger{display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;font-size:16px}
+.tp-popover-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--tw-line);padding-bottom:9px}
+.tp-popover-heading strong{font-size:14px;overflow-wrap:anywhere}
+.tp-popover-heading button{border:0;background:transparent;color:var(--tw-muted);font-size:20px;line-height:1;border-radius:6px;padding:3px 7px}
+.tp-popover-heading button:hover{background:var(--tw-soft)}
+.tp-chapter-menu{display:grid;gap:4px}
+.tp-chapter-menu>button{width:100%;border:0;border-radius:7px;background:transparent;color:var(--tw-ink);padding:10px 9px;text-align:left;font-size:13px}
+.tp-chapter-menu>button:hover:not(:disabled){background:var(--tw-soft)}
+.tp-chapter-menu>button:disabled{opacity:.45;cursor:not-allowed}
+.tp-popover-danger-section{border-top:1px solid var(--tw-line);padding-top:12px;margin-top:5px}
+.tempo-workspace .tp-delete-action,.tempo-workspace .tp-editor .tp-delete-action{display:block;width:100%;border:1px solid #c83d49;background:#c83d49;color:#fff;border-radius:7px;padding:10px 12px;font-size:12px;font-weight:650;text-align:center}
+.tempo-workspace .tp-delete-action:hover:not(:disabled),.tempo-workspace .tp-editor .tp-delete-action:hover:not(:disabled){background:#ae303d;color:#fff;border-color:#ae303d}
+.tp-anchored-popover .tp-editor{min-width:0}
+.tp-anchored-popover .tp-editor input,.tp-anchored-popover .tp-editor select{max-width:100%}
