@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { groups, updateStory } from '../src/hybrid/flow.js';
 import { forms, formDoc, defaultDoc, toFlow } from '../src/hybrid/documents.js';
-import { info, printChars } from '../src/hybrid/markdown.js';
+import { info, printChars, sourceHasFormat, sourceLine } from '../src/hybrid/markdown.js';
 
 test('다섯 양식의 블록 ID와 배치 기준이 유효하다', () => {
   assert.equal(forms.length, 5);
@@ -96,4 +96,31 @@ test('표와 코드, 목록, 인용문은 각각 하나의 보호 영역으로 �
     for (let i = 1; i <= lines.length; i++) assert.deepEqual(r[i], { t: name, a: 1, z: lines.length });
     assert.equal(r.at(-1).t, '');
   }
+});
+
+test('원문 모드에서 제목, 이모지, 마크다운 표와 인라인 서식을 문자 그대로 편집한다', () => {
+  for (const source of [
+    '## 제목',
+    '📅 **강조** 다음',
+    '| --- | --- |',
+    '- [ ] 항목',
+    '> 인용',
+    '<b>HTML</b>',
+    '',
+  ]) {
+    const { tokens, pre } = sourceLine(source);
+    assert.equal(pre, '');
+    assert.equal(tokens.length, source.length);
+    assert.equal(printChars(tokens), source);
+  }
+});
+test('Markdown 드롭 위치는 서식 기호까지 포함한 원문 오프셋으로 판정한다', () => {
+  const line = '📅 **강조** 이후 `코드`';
+  for (const part of ['**강조**', '`코드`']) {
+    const start = line.indexOf(part);
+    assert.equal(sourceHasFormat(line, start), true);
+    assert.equal(sourceHasFormat(line, start + part.length - 1), true);
+    assert.equal(sourceHasFormat(line, start + part.length), false);
+  }
+  assert.equal(sourceHasFormat(line, line.indexOf('이후')), false);
 });
