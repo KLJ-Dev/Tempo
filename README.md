@@ -47,7 +47,7 @@ Tempo
 
 정적 재구성 시안입니다. 실제 구현 화면이 아닙니다. [전체 UI 시안](docs/images/tempo-v01/mvp-ui-overview.svg) · [데이터 연결 설정](docs/images/tempo-v01/data-connection.svg) · [조건부 디자인(후속)](docs/images/tempo-v01/condition-style-editor.svg).
 
-**1주 로컬 MVP 목표(2026-12-19):** 로그인/회원가입, 메인 화면, Chapter/Moment/Template CRUD, Calendar/DataBox CRUD 및 실제 DB 연동. [최신 7일 제작 순서](제작지시서.md#5-개발-로드맵--1주-로컬-mvp-목표)와 [1차 5개 Entity ERD 및 2차 확장 설계](제작지시서.md#3-erd--1차-구현-기준-5개-entity)을 참조합니다. 기존 V1~V4 SQL과 DB는 유지합니다. 사용자 최신 결정에 따라 프론트엔드 개편을 먼저 진행합니다.
+**1주 로컬 MVP 목표(2026-12-19):** 로그인/회원가입, 메인 화면, Chapter/Moment/Template CRUD, Calendar/DataBox CRUD 및 실제 DB 연동. [최신 개발 순서](제작지시서.md#5-개발-로드맵--1주-로컬-mvp-목표)와 [1차 5개 Entity ERD 및 2차 확장 설계](제작지시서.md#3-erd--1차-구현-기준-5개-entity)을 참조합니다. 기존 V1~V4 SQL과 DB는 유지합니다. 최신 결정에 따라 DDD 원칙으로 회원가입·로그인 → 사용자 ID별 Chapter → 템플릿 및 텍스트 기본 기능 순서로 개발합니다. 기존 일정은 과거 목표로 보존하고 템플릿 상세 구현과 일정은 후속 검토합니다.
 
 ## 3. 기술 및 현재 구현 상태
 
@@ -101,7 +101,7 @@ Tempo/
 └── LICENSE
 ```
 
-Controller(HTTP) → Service(업무/권한) → Repository(DB 접근). DTO는 외부 통신 계약, Model은 내부 업무 데이터, Entity는 저장 데이터 표현입니다. **사용자 확정: Spring Data JPA/Hibernate로 바로 개발합니다.** JDBC 및 JdbcTemplate은 기반 원리와 비교 학습 자료로 보존하며, 직접 CRUD 구현을 선행 조건으로 삼지 않습니다. 현재 JPA 의존성 및 매핑 전환은 후속 작업입니다. Flyway는 별도 스키마 버전 관리 도구이며 도입 시 실제 DB 확인이 필요합니다.
+**DDD 원칙:** 업무 책임과 도메인 경계를 먼저 설계하고 기능별로 구현합니다. 기존 계층 구조는 유지하되 도메인별 패키지 구성을 검토하며, 자세한 규칙은 제작지시서 4.1절을 따릅니다. Controller(HTTP) → Service(업무/권한) → Repository(DB 접근). DTO는 외부 통신 계약, Model은 내부 업무 데이터, Entity는 저장 데이터 표현입니다. **사용자 확정: Spring Data JPA/Hibernate로 바로 개발합니다.** JDBC 및 JdbcTemplate은 기반 원리와 비교 학습 자료로 보존하며, 직접 CRUD 구현을 선행 조건으로 삼지 않습니다. 현재 JPA 의존성 및 매핑 전환은 후속 작업입니다. Flyway는 별도 스키마 버전 관리 도구이며 도입 시 실제 DB 확인이 필요합니다.
 
 ### 로컬 실행 및 배포 계획
 
