@@ -497,6 +497,7 @@ export function mountEditor() {
     true,
   );
   function render() {
+    if (anchor?.matches('[data-act=chapterMenu]')) closePop();
     $('#chapterHome').hidden = !atChapters;
     $('#workspace').hidden = atChapters;
     $('#actionbar').hidden = atChapters;
