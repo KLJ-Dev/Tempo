@@ -1,0 +1,487 @@
+#mainnav [aria-current='page'] {
+  background: var(--accent-surface);
+  font-weight: 650;
+}
+#chapterHome {
+  max-width: 1160px;
+  margin: auto;
+  padding: 32px clamp(20px, 4vw, 64px) 70px;
+}
+.homeTools,
+.homeTools div,
+.chapterInfo,
+.chapterFoot,
+.chapterFoot label,
+.chapterHeading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.homeTools {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.homeTools h1 {
+  font-size: 34px;
+  letter-spacing: -0.045em;
+}
+#chapterHome small {
+  display: block;
+  color: var(--grey);
+  font-size: 13px;
+  margin-top: 3px;
+}
+.homeTools div {
+  margin-left: auto;
+  padding: 3px;
+  border-radius: 11px;
+  gap: 0;
+  background: #eef1f4;
+}
+.homeTools button,
+.homePin {
+  width: 42px;
+  height: 38px;
+  color: #737e8b;
+  border-radius: 9px;
+}
+.homeTools [aria-pressed='true'] {
+  background: white;
+  box-shadow: 0 1px 4px #00153420;
+  color: var(--ink);
+}
+.mobileCreate {
+  display: none;
+  border: 1px solid var(--line);
+}
+.chapterCards {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.chapterCards.grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.chapterCard {
+  border-radius: 14px;
+  border: 1px solid #dfe4ea;
+  position: relative;
+  min-width: 0;
+  background: white;
+  overflow: hidden;
+}
+.chapterCard:hover {
+  border-color: #afc1d0;
+}
+.chapterOpen {
+  display: block;
+  width: 100%;
+  white-space: normal;
+  text-align: left;
+  padding: 18px 20px;
+  overflow-wrap: anywhere;
+}
+.chapterOpen:focus-visible {
+  outline-offset: -3px;
+  border-radius: inherit;
+}
+.chapterInfo {
+  padding-right: 48px;
+  gap: 15px;
+  min-height: 46px;
+}
+.chapterInfo strong {
+  font-size: 17px;
+}
+.chapterIcon {
+  display: grid;
+  place-items: center;
+  background: #edf0f3;
+  color: #607183;
+  border-radius: 11px;
+  width: 46px;
+  height: 46px;
+  flex: none;
+}
+.chapterIcon.tone1 {
+  background: #e2eefb;
+  color: #346990;
+}
+.chapterIcon.tone2 {
+  background: #e2f3ef;
+  color: #237b72;
+}
+.chapterIcon.tone3 {
+  background: #fff1d9;
+  color: #926025;
+}
+.chapterIcon.tone4 {
+  background: #fce7e4;
+  color: #a05950;
+}
+.homePin {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  height: 42px;
+  color: #8392a2;
+}
+.homePin:hover,
+.homeTools button:hover {
+  background: var(--pale);
+  color: var(--accent);
+}
+.homePin[aria-pressed='true'] {
+  background: #e7f1fa;
+  color: #32648b;
+}
+.homePin[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+.snapshot {
+  display: flow-root;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: left;
+  background: #fff;
+  color: #647181;
+  padding: 1em;
+  overflow-wrap: anywhere;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+}
+.chapterOpen .snapshot {
+  margin-top: 15px;
+  height: 17em;
+  background: #fafbfd;
+}
+.grid .chapterOpen .snapshot {
+  height: 14em;
+  font-size: 12px;
+}
+.snapshot > span,
+.snapshot strong {
+  display: block;
+  margin-bottom: 0.45em;
+}
+.snapshot strong,
+.snapshot b {
+  font-size: 1.18em;
+  color: var(--ink);
+}
+.snapshotBlock {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 0.7em;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 0.6em;
+}
+.snapshotBlock.left {
+  float: left;
+  width: 46%;
+  margin-right: 4%;
+}
+.snapshotBlock.right {
+  float: right;
+  width: 48%;
+  margin-left: 2%;
+}
+.snapshotBlock.center {
+  clear: both;
+}
+.snapshotBlock.seoul,
+.snapshotBlock:has(img),
+.snapshotBlock.picture {
+  display: grid;
+  align-items: center;
+  min-height: 6em;
+  background: #edf2f7;
+}
+.snapshotBlock.seoul {
+  background: url('./cover.svg') center / cover;
+}
+.snapshotBlock.picture {
+  height: 9em;
+  justify-items: center;
+}
+.snapshotBlock img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+}
+.snapshotBlock.seoul strong,
+.snapshotBlock:has(img) strong {
+  width: 70%;
+  text-shadow: 0 0 5px white;
+}
+.snapshotBlock > span {
+  display: block;
+  font-size: 0.9em;
+}
+.snapshotBlock > i {
+  display: block;
+  height: 0.6em;
+  margin: 0.6em 0;
+  background: #e5ebf1;
+}
+.snapshotBlock .monthDots {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.55em;
+  margin-top: 0.6em;
+}
+.monthDots i {
+  background: #c9d6e2;
+  border-radius: 2px;
+  height: 0.58em;
+}
+body:has(#chapterDialog[open]) {
+  overflow: hidden;
+}
+#chapterDialog {
+  padding: 0;
+  width: min(940px, 95vw);
+  max-width: none;
+  max-height: 94dvh;
+  border: none;
+  border-radius: 18px;
+  color: var(--ink);
+  box-shadow: 0 20px 70px #0c213840;
+}
+#chapterDialog::backdrop {
+  background: #17233866;
+}
+#chapterDialog form {
+  display: flex;
+  flex-direction: column;
+  max-height: 94dvh;
+}
+.chapterHeading,
+.chapterFoot {
+  padding: 18px 28px;
+  justify-content: space-between;
+}
+.chapterHeading h2 {
+  font-size: 23px;
+}
+.chapterBody {
+  overflow: auto;
+  padding: 4px 28px 18px;
+  overscroll-behavior: contain;
+}
+.chapterBody label,
+.chapterBody legend {
+  font-size: 14px;
+  font-weight: 600;
+}
+#newChapter {
+  display: block;
+  width: 100%;
+  margin: 8px 0 18px;
+  border: 1px solid #d6dee6;
+  border-radius: 9px;
+  padding: 10px 13px;
+}
+.chapterBody fieldset {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+.chapterOptions {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin: 10px 0 18px;
+}
+.chapterOptions label {
+  position: relative;
+  cursor: pointer;
+}
+.chapterOptions input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.miniPage {
+  position: relative;
+  display: grid;
+  container-type: inline-size;
+  align-items: center;
+  background: #f0f3f6;
+  padding: 7%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-bottom: 6px;
+}
+.miniPage .snapshot {
+  font-size: 4.65cqw;
+  height: 16em;
+  border-radius: 0.6em;
+  box-shadow: 0 2px 8px #25364b14;
+}
+.snapshot:has(> .ic) {
+  display: grid;
+  place-items: center;
+  color: var(--accent-muted);
+}
+.chosen {
+  display: none;
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  background: #39698d;
+  color: white;
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+}
+.chapterOptions :checked + .miniPage .chosen {
+  display: grid;
+}
+.chapterOptions :checked + .miniPage,
+.miniPage:hover {
+  outline: 2px solid #477696;
+  outline-offset: -2px;
+  background: #e6f0f7;
+}
+.chapterOptions :focus-visible + .miniPage {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.chapterDetail {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 16px;
+  align-items: center;
+  background: var(--accent-surface);
+  border-radius: 12px;
+  padding: 17px;
+}
+.chapterDetail p {
+  font-size: 14px;
+  color: var(--grey);
+  margin-top: 6px;
+  word-break: keep-all;
+}
+.chapterDetail .snapshot {
+  font-size: 12px;
+  height: 18em;
+}
+.chapterFoot {
+  border-top: 1px solid var(--line);
+  justify-content: flex-end;
+}
+.chapterFoot label {
+  margin-right: auto;
+  gap: 7px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.chapterFoot input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--accent);
+}
+@media (max-width: 920px) {
+  .mobileCreate {
+    display: flex;
+  }
+  #chapterHome {
+    padding: 20px 16px;
+  }
+}
+@media (max-width: 720px) {
+  .chapterCards.grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .homeTools {
+    gap: 6px;
+    padding-bottom: 13px;
+    margin-bottom: 14px;
+  }
+  .homeTools h1 {
+    font-size: 25px;
+  }
+  .homeTools button {
+    width: 34px;
+  }
+  .chapterOpen {
+    padding: 14px;
+  }
+  .homePin {
+    top: 8px;
+    right: 8px;
+  }
+  .chapterInfo {
+    gap: 9px;
+  }
+  .chapterInfo strong {
+    font-size: 15px;
+  }
+  .chapterIcon {
+    width: 39px;
+    height: 39px;
+  }
+  .chapterHeading,
+  .chapterFoot {
+    padding: 12px 14px;
+    gap: 5px;
+  }
+  .chapterHeading h2 {
+    font-size: 20px;
+  }
+  .chapterBody {
+    padding: 4px 14px 14px;
+  }
+  .chapterFoot label {
+    font-size: 12px;
+  }
+  .chapterFoot .btn,
+  .chapterFoot .flat {
+    font-size: 13px;
+    padding: 7px 10px;
+  }
+  .chapterOptions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .chapterOptions label {
+    font-size: 13px;
+  }
+  .chapterDetail {
+    display: block;
+    padding: 10px;
+  }
+  .chapterDetail .snapshot {
+    margin-top: 8px;
+    font-size: 10px;
+  }
+  .chapterOpen .snapshot {
+    font-size: 12px;
+  }
+  .grid .chapterOpen .snapshot {
+    height: 10em;
+    font-size: 11px;
+  }
+}
+@media (max-width: 390px) {
+  #chapterHome .homeTools small {
+    display: none;
+  }
+  .chapterFoot {
+    flex-wrap: wrap;
+  }
+  .chapterFoot label {
+    width: 100%;
+  }
+}

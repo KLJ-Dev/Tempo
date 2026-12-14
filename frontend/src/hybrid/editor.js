@@ -1,7 +1,8 @@
 import { $, $$, E, I, bIcon } from './dom.js';
 import { info, printChars, sourceLine, sourceHasFormat } from './markdown.js';
-import { defs, clamp, copy, forms, make, formDoc, defaultDoc, toFlow } from './documents.js';
+import { defs, clamp, copy, make, formDoc, defaultDoc, toFlow } from './documents.js';
 import { updateStory, groups } from './flow.js';
+import { homeHTML, initChapterDialog } from './chapterHome.js';
 import scene from './cover.svg';
 
 export function mountEditor() {
@@ -152,6 +153,9 @@ export function mountEditor() {
 
   let chapters = [{ name: '나의 일상', doc: toFlow(defaultDoc(), true) }],
     current = 0,
+    homeView = 0,
+    pinned = null,
+    atHome = true,
     links = ['records', 'calendar', 'databox'];
   let D = copy(chapters[0].doc),
     quick = true,
@@ -176,7 +180,10 @@ export function mountEditor() {
       throw new Error('Invalid workspace');
     if (local) {
       chapters = local.chapters.map((ch) => ({ ...ch, doc: toFlow(ch.doc) }));
-      current = local.current;
+      homeView = [0, 1, 2].includes(local.homeView) ? local.homeView : 0;
+      if (Number.isInteger(local.pinned) && chapters[local.pinned]) pinned = local.pinned;
+      atHome = pinned === null;
+      current = pinned ?? local.current;
       D = copy(chapters[current].doc);
       links = local.links;
       quick = local.quick ?? true;
@@ -198,7 +205,7 @@ export function mountEditor() {
       return;
     }
     try {
-      localStorage.setItem(KEY, JSON.stringify({ chapters, current, links, quick, showGuides }));
+      localStorage.setItem(KEY, JSON.stringify({ chapters, current, links, quick, showGuides, pinned, homeView }));
       lastSaved = true;
     } catch {
       lastSaved = false;
@@ -262,10 +269,10 @@ export function mountEditor() {
     ];
   }
   function sidebar() {
-    $('#chapterName').textContent = chapters[current].name;
+    $('#chapterName').textContent = atHome ? 'Home' : chapters[current].name;
     $('#mainnav').innerHTML =
       navItem('create', 'plus', '새로 만들기', '', I('next', 15)) +
-      navItem('home', 'home', 'Home') +
+      navItem('home', 'home', 'Home', atHome ? 'aria-current="page"' : '') +
       navItem('none', 'search', '검색', 'disabled') +
       navItem('none', 'plug', '플러그인', 'disabled') +
       navItem('chapters', 'book', 'Chapter', '', I('down', 14)) +
@@ -286,6 +293,8 @@ export function mountEditor() {
     }
     closePop();
     document.body.classList.remove('railOpen');
+    const leavingHome = atHome;
+    atHome = false;
     if (current !== i) {
       persist();
       current = i;
@@ -296,7 +305,7 @@ export function mountEditor() {
       overrides.clear();
       render();
       persist();
-    }
+    } else if (leavingHome) render();
     window.scrollTo(0, 0);
   }
   let overrides = new Set(),
@@ -475,6 +484,15 @@ export function mountEditor() {
     true,
   );
   function render() {
+    $('#chapterHome').hidden = !atHome;
+    $('#workspace').hidden = atHome;
+    for (const button of $$('.barR [data-act=undo],.barR [data-act=redo],.barR .sep')) button.hidden = atHome;
+    if (atHome) {
+      $('#chapterHome').innerHTML = homeHTML(chapters, pinned, homeView);
+      sidebar();
+      setStatus();
+      return;
+    }
     const sy = scrollY;
     const has = D.cards.length > 0 || !!story().text;
     document.body.classList.toggle('editing', editing);
@@ -1174,18 +1192,11 @@ export function mountEditor() {
     );
     pop.dataset.id = c.id;
   }
-  function makeForm(a) {
-    showPop(
-      a,
-      '새 Chapter',
-      `<label>이름<input id="newChapter" maxlength="42" placeholder="Chapter 이름" autocomplete="off"></label>
- <div class="formlist">${forms.map(([name, sub, ic], i) => `<label class="formitem"><input type="radio" name="form" value="${i}" ${i ? '' : 'checked'}><span class="formPic f${i}">${I(ic)}</span><span><b>${name}</b><small>${sub}</small></span>${I('check', 16)}</label>`).join('')}</div>
- <label class="titleOption"><input type="checkbox" id="withTitle" checked>챕터 이름을 Markdown 제목으로 추가</label>
- <div class="popRow"><button class="btn primary" data-act="makeOk">만들기</button></div>`,
-      'largePop',
-    );
-    $('#newChapter').focus();
-  }
+  const chapterDialog = $('#chapterDialog');
+  const makeForm = initChapterDialog(chapterDialog, listen, (name, form, title) => {
+    chapters.push({ name, doc: toFlow(formDoc(name, form, title)) });
+    goChapter(chapters.length - 1);
+  });
 
   function navigate(el) {
     if (!el) return;
@@ -1249,26 +1260,10 @@ export function mountEditor() {
           closePop();
           break;
         }
-        makeForm(pAnchor);
+        closePop();
+        document.body.classList.remove('railOpen');
+        makeForm();
         break;
-      case 'makeOk': {
-        const name = $('#newChapter').value.trim();
-        if (!name) {
-          $('#newChapter').focus();
-          toast('Chapter 이름을 입력하세요.');
-          return;
-        }
-        if (editing) {
-          toast('먼저 편집을 완료하거나 취소하세요.');
-          return;
-        }
-        chapters.push({
-          name,
-          doc: toFlow(formDoc(name, +$('input[name=form]:checked').value, $('#withTitle').checked)),
-        });
-        goChapter(chapters.length - 1);
-        break;
-      }
       case 'pickBg':
         photo(id);
         break;
@@ -1339,8 +1334,25 @@ export function mountEditor() {
         location.assign('?workspace=' + act);
         break;
       case 'home':
-        goChapter(0);
+        if (editing) {
+          toast('편집을 완료하거나 취소한 뒤 이동하세요.');
+          break;
+        }
+        document.body.classList.remove('railOpen');
+        atHome = true;
+        render();
+        window.scrollTo(0, 0);
         break;
+      case 'homeView':
+      case 'homePin': {
+        const i = Number(a.dataset.index);
+        if (act === 'homeView') homeView = i;
+        else pinned = pinned === i ? null : i;
+        persist();
+        render();
+        $(`#chapterHome [data-act="${act}"][data-index="${i}"]`).focus({ preventScroll: true });
+        break;
+      }
       case 'chapters':
       case 'records':
         showPop(
@@ -1350,10 +1362,10 @@ export function mountEditor() {
             .map((c, i) =>
               navItem(
                 'choose',
-                i ? 'book' : 'home',
+                i === pinned ? 'home' : 'book',
                 act === 'records' ? (c.name === c.doc.title ? c.name : c.name + ' · ' + c.doc.title) : c.name,
                 'data-index="' + i + '"',
-                current === i ? I('check', 15) : '',
+                !atHome && current === i ? I('check', 15) : '',
               ),
             )
             .join(''),
@@ -1407,6 +1419,7 @@ export function mountEditor() {
           break;
         }
         document.body.classList.remove('railOpen');
+        if (atHome) goChapter(current);
         if (rawOpen) showView(false);
         const target = D.cards.find((c) => c.kind === k);
         if (target) navigate(getEl(target.id));
@@ -1447,6 +1460,7 @@ export function mountEditor() {
       case 'jump':
       case 'visit': {
         document.body.classList.remove('railOpen');
+        if (atHome) goChapter(current);
         if (rawOpen) showView(false);
         navigate(act === 'jump' ? $('[data-pid="' + a.dataset.to + '"]', paper) : getEl(a.dataset.ref));
         break;
@@ -1624,7 +1638,7 @@ export function mountEditor() {
     }
   });
   listen(document, 'keydown', (e) => {
-    if (dialog.open || e.isComposing || e.keyCode === 229) return;
+    if (dialog.open || chapterDialog.open || e.isComposing || e.keyCode === 229) return;
     const el = e.target,
       ctrl = e.ctrlKey || e.metaKey;
     if (e.key === 'Escape') {
@@ -1663,6 +1677,7 @@ export function mountEditor() {
       }
       return;
     }
+    if (atHome) return;
     if (ctrl && ['z', 'y'].includes(e.key.toLowerCase())) {
       e.preventDefault();
       step(e.key.toLowerCase() === 'z' && !e.shiftKey);
