@@ -2328,7 +2328,6 @@ button.viewAll:hover {
 .jump.now {
   background: var(--pale);
   color: var(--accent);
-  font-weight: 670;
 }
 .jump.now .ic {
   color: var(--accent);
@@ -3081,7 +3080,9 @@ button.viewAll:hover {
   background: transparent;
 }
 #rail .jump,
-#pop .jump {
+#rail .jump > span,
+#pop .jump,
+#pop .jump > span {
   font-weight: 520;
 }
 #rail .jump[aria-expanded='true'] {
