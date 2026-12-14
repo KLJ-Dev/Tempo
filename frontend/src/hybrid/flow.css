@@ -118,11 +118,26 @@
   white-space: pre-wrap;
   line-height: 1.65;
 }
-#paper .manuscript {
-  clear: both;
-  border: 0;
-  padding: 12px 10px;
-  outline: 0;
+#paper .story > .mdline.sourceLine {
+  font:
+    15px/1.85 ui-monospace,
+    Consolas,
+    monospace;
+  letter-spacing: 0;
+  color: #54478a;
+}
+#paper .story > .sourceLine > .rowText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.invalidDrop {
+  position: fixed;
+  width: 20px;
+  height: 20px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid #ce515b;
+  background: linear-gradient(45deg, transparent 44%, #ce515b 45% 55%, transparent 56%) #fff;
 }
 .object.moving {
   opacity: 0.35;
@@ -324,10 +339,6 @@
   .story > .object .edge:after {
     opacity: 1;
   }
-}
-.story > .object:has(.rawInput) .grip,
-.story:has(.manuscript) .grip {
-  display: none;
 }
 @media (max-width: 650px) {
   #actionbar {

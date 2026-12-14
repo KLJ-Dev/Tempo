@@ -30,15 +30,27 @@ function lineInfo(l, i, j) {
   return ['bodytext', l, ''];
 }
 
+const inlinePattern =
+  /(\*\*[^*\n]+\*\*|~~[^~\n]+~~|`[^`\n]+`|==[^=\n]+==|\*[^*\n]+\*|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\))/g;
+
+// DOM text ranges use UTF-16 offsets, including two code units for a supplementary emoji.
+export function sourceLine(s) {
+  return { s, pre: '', tokens: s.split('').map((ch) => ({ ch, tag: '', pre: '', post: '' })) };
+}
+export function sourceHasFormat(s, offset) {
+  for (const m of s.matchAll(inlinePattern)) {
+    if (m.index > offset) break;
+    if (offset < m.index + m[0].length) return true;
+  }
+  return false;
+}
 function rich(s) {
-  const re =
-    /(\*\*[^*\n]+\*\*|~~[^~\n]+~~|`[^`\n]+`|==[^=\n]+==|\*[^*\n]+\*|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\))/g;
   const a = [];
   let last = 0;
   const push = (t, tag = '', pre = '', post = '') => {
     for (let k = 0; k < t.length; k++) a.push({ ch: t[k], tag, pre, post });
   };
-  for (const m of s.matchAll(re)) {
+  for (const m of s.matchAll(inlinePattern)) {
     push(s.slice(last, m.index));
     const raw = m[0],
       first = raw[0];

@@ -1,5 +1,5 @@
 import { $, $$, E, I, bIcon } from './dom.js';
-import { info, printChars } from './markdown.js';
+import { info, printChars, sourceLine, sourceHasFormat } from './markdown.js';
 import { defs, clamp, copy, forms, make, formDoc, defaultDoc, toFlow } from './documents.js';
 import { updateStory, groups } from './flow.js';
 import scene from './cover.svg';
@@ -338,28 +338,23 @@ export function mountEditor() {
     else c.text = value;
   }
   function itemHTML(c) {
-    const side = rawOpen ? 'center' : c.side || 'center',
+    const side = c.side || 'center',
       w = c.w;
-    const handles =
-      editing && !rawOpen
-        ? ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
-            .map(
-              (d) =>
-                `<button class="edge e-${d}" data-resize="${c.id}" data-dir="${d}" title="크기 조절" aria-label="${E(label(c))} ${d} 크기 조절" style="cursor:${d}-resize"></button>`,
-            )
-            .join('')
-        : '';
+    const handles = editing
+      ? ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
+          .map(
+            (d) =>
+              `<button class="edge e-${d}" data-resize="${c.id}" data-dir="${d}" title="크기 조절" aria-label="${E(label(c))} ${d} 크기 조절" style="cursor:${d}-resize"></button>`,
+          )
+          .join('')
+      : '';
     return `<section class="object ${side}" style="width:${w}%" data-object="${c.id}">${cardHTML(c)}${handles}</section>`;
   }
   function flowHTML() {
     let c = story(),
       lines = c.text.split('\n'),
       ranges = groups(lines);
-    if (rawOpen)
-      return (
-        D.cards.map(itemHTML).join('') +
-        `<textarea class="rawInput manuscript" aria-label="본문 Markdown 원문" ${editing ? '' : 'readonly'}>${E(c.text)}</textarea>`
-      );
+    // Both modes share the same line anchors and wrapping. Only the line renderer changes.
     let out = '',
       rows = lines.map((l, j) => rowHTMLAt(l, j, c));
     for (let i = 0; i <= lines.length; i++) {
@@ -370,7 +365,7 @@ export function mountEditor() {
       if (i === lines.length) break;
       let g = ranges[i],
         t = g.t;
-      if (t === '표' || t === '코드 블록') {
+      if (!rawOpen && (t === '표' || t === '코드 블록')) {
         let end = i;
         while (end < g.z && !D.cards.some((o) => o.at === end + 1)) end++;
         let part = lines.slice(i, end + 1);
@@ -442,8 +437,7 @@ export function mountEditor() {
           story().text + (story().text ? '\n' : '') + (kind === 'title' ? '# ' + chapters[current].name : ''),
         ),
       );
-      if (rawOpen) $('.manuscript').focus();
-      else setCaret('story', story().text.split('\n').length - 1, 9999);
+      setCaret('story', story().text.split('\n').length - 1, 9999);
       return;
     }
     const cover = kind === 'cover';
@@ -477,14 +471,7 @@ export function mountEditor() {
       let i = +(e.target.closest('tr')?.dataset.index || el.dataset.start);
       if (!editing) startEdit({ skip: true });
       showView(true);
-      let ta = $('.manuscript'),
-        n = story()
-          .text.split('\n')
-          .slice(0, i)
-          .reduce((a, b) => a + b.length + 1, 0);
-      ta.focus();
-      ta.setSelectionRange(n, n);
-      ta.scrollIntoView({ block: 'center' });
+      setCaret('story', i, 0);
     },
     true,
   );
@@ -603,14 +590,20 @@ export function mountEditor() {
       .join('');
   }
   function rowHTMLAt(l, j, c) {
+    if (rawOpen && c === story()) {
+      return `<div class="mdline sourceLine"><div class="rowText" contenteditable="plaintext-only" role="textbox" data-line="${j}" spellcheck="false" aria-label="본문 Markdown ${j + 1}행">${E(l) || '<br>'}</div></div>`;
+    }
     const m = info(l);
     return `<div class="mdline ${m.cls} ${l ? '' : 'blank'}">${m.mark.replace('data-ln="0"', 'data-ln="' + j + '"')}<div class="rowText" data-line="${j}" ${editing ? 'contenteditable="true" role="textbox" spellcheck="false" aria-label="' + E(label(c)) + ' ' + (j + 1) + '행"' : m.cls.startsWith('head') ? 'role="heading" aria-level="' + m.cls.slice(-1) + '"' : ''}>${printChars(m.tokens, true) || '<br>'}</div></div>`;
+  }
+  function lineModel(c, text) {
+    return rawOpen && c === story() ? sourceLine(text) : info(text);
   }
   function ctxRow(r) {
     const c = card(r.closest('article').dataset.id),
       j = +r.dataset.line,
       lines = c.text.split('\n');
-    return { c, j, lines, m: info(lines[j]) };
+    return { c, j, lines, m: lineModel(c, lines[j]) };
   }
   function setCaret(id, j, n) {
     const row = $((id === 'story' ? ':scope > .mdline > ' : '') + '[data-line="' + j + '"]', getEl(id));
@@ -689,12 +682,12 @@ export function mountEditor() {
     } else if (key === 'Backspace' && !a && !b) {
       if (m.pre) lines[j] = R;
       else if (j) {
-        n = info(lines[j - 1]).tokens.length;
+        n = lineModel(c, lines[j - 1]).tokens.length;
         lines.splice(j - 1, 2, lines[j - 1] ? lines[j - 1] + R : lines[j]);
         jj--;
       } else return false;
     } else if (key === 'Delete' && a === m.tokens.length && j < lines.length - 1) {
-      lines.splice(j, 2, lines[j] ? lines[j] + info(lines[j + 1]).s : lines[j + 1]);
+      lines.splice(j, 2, lines[j] ? lines[j] + lineModel(c, lines[j + 1]).s : lines[j + 1]);
     } else return false;
     change(() => setBody(c, lines.join('\n')), false);
     redraw(c, jj, n);
@@ -707,7 +700,7 @@ export function mountEditor() {
       e.preventDefault();
       return;
     }
-    if (e.ctrlKey && ['b', 'i'].includes(e.key) && a !== b) {
+    if (!rawOpen && e.ctrlKey && ['b', 'i'].includes(e.key) && a !== b) {
       e.preventDefault();
       const mark = e.key === 'b' ? '**' : '*',
         set = m.tokens.slice(a, b),
@@ -852,8 +845,7 @@ export function mountEditor() {
     const row = $('.rowText', node);
     let pos = row ? pointIn(row, x, y) : 0;
     if (row && !type) {
-      let token = info(lines[i]).tokens[pos];
-      if (token?.tag) type = '인라인 서식';
+      if (rawOpen ? sourceHasFormat(lines[i], pos) : info(lines[i]).tokens[pos]?.tag) type = '인라인 서식';
       if (document.elementFromPoint(x, y)?.closest('strong,em,s,mark,code,u')) type = '인라인 서식';
     }
     const first = els.find((el) => +el.dataset.start === g.a) || node,
@@ -883,8 +875,8 @@ export function mountEditor() {
       if (point.type && !safe) {
         let l = story().text.split('\n'),
           s = l[at],
-          m = info(s);
-        let k = point.offset || Math.floor(m.tokens.length / 2);
+          m = lineModel(story(), s);
+        let k = point.offset ?? Math.floor(m.tokens.length / 2);
         if (['표', '코드 블록', '목록'].includes(point.type)) at++;
         else if (s.length > 1) {
           let cut = m.pre.length;
@@ -908,13 +900,12 @@ export function mountEditor() {
         D.cards.splice(D.cards.findIndex((o) => o.id === point.relative) + Number(point.after), 0, c);
       }
     });
-    toast(
-      safe
-        ? '서식을 유지하고 ' + (point.before ? '위' : '아래') + '에 배치했습니다.'
-        : point.type
-          ? '지정한 위치에 배치했습니다. 실행 취소로 복원할 수 있습니다.'
-          : '배치했습니다.',
-    );
+    if (point.type)
+      toast(
+        safe
+          ? '서식을 유지하고 ' + (point.before ? '위' : '아래') + '에 배치했습니다.'
+          : '지정한 위치에 배치했습니다. 실행 취소로 복원할 수 있습니다.',
+      );
     getEl(c.id)?.scrollIntoView({ block: 'nearest' });
   }
   const dialog = document.createElement('dialog');
@@ -952,13 +943,14 @@ export function mountEditor() {
     } else {
       const q = (d.point = locate(d.x, d.y, c)),
         color = q.bad ? '#ce515b' : q.type ? '#b97014' : '#10866d';
-      let msg =
-        q.bad ||
-        (q.type
-          ? q.type + ' 보호 · ' + (q.before ? '위' : '아래') + '에 안전 배치'
-          : { left: '왼쪽 · 글 감싸기', right: '오른쪽 · 글 감싸기', center: '문단 사이' }[q.side]);
+      if (q.bad) {
+        f.innerHTML = `<i class="invalidDrop" style="left:${d.x}px;top:${d.y}px"></i>`;
+        return;
+      }
       const w = q.side === 'center' || q.type ? p.width : (p.width * c.w) / 100;
-      f.innerHTML = `<div style="--tone:${color}"><b class="flowMsg">${msg}</b>${q.bad ? '' : '<i class="flowLine" style="top:' + q.y + 'px;left:' + (q.side === 'right' && !q.type ? p.right - w : p.left) + 'px;width:' + w + 'px"></i>'}${q.type ? '<i class="flowArea" style="top:' + q.top + 'px;left:' + p.left + 'px;width:' + p.width + 'px;height:' + (q.bottom - q.top) + 'px"></i>' : ''}</div>`;
+      const left = q.side === 'right' && !q.type ? p.right - w : p.left;
+      f.innerHTML = `<div style="--tone:${color}"><i class="flowLine" style="top:${q.y}px;left:${left}px;width:${w}px"></i>${q.type ? `<i class="flowArea" style="top:${q.top}px;left:${p.left}px;width:${p.width}px;height:${q.bottom - q.top}px"></i>` : ''}</div>`;
+      return;
     }
     const label = $('.flowMsg', f);
     label.style.left = clamp(d.x + 15, 5, innerWidth - label.offsetWidth - 8) + 'px';
@@ -1020,7 +1012,7 @@ export function mountEditor() {
       return;
     }
     const a = e.target.closest('[data-grab],[data-resize]');
-    if (!editing || !a || rawOpen || drag || e.button !== 0) return;
+    if (!editing || !a || drag || e.button !== 0) return;
     e.preventDefault();
     closePop();
     commitLive();
