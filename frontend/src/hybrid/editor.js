@@ -446,6 +446,7 @@ export function mountEditor() {
     return out;
   }
   function layout() {
+    if (atChapters) return;
     for (const el of $$('.rawInput', paper)) {
       el.style.height = 'auto';
       el.style.height = Math.max(el.scrollHeight + 6, 100) + 'px';
@@ -515,6 +516,7 @@ export function mountEditor() {
     for (const button of $$('.barR [data-act=undo],.barR [data-act=redo]')) button.hidden = atChapters || !editing;
     paper.style.zoom = String(zoomPercent(D.zoom) / 100);
     if (atChapters) {
+      paper.innerHTML = '';
       $('#chapterHome').innerHTML = homeHTML(chapters, pinned, managingChapters, selectedChapters);
       sidebar();
       setStatus();
