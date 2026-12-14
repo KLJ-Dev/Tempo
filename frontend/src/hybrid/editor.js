@@ -94,8 +94,14 @@ export function mountEditor() {
     pop.style.top = clamp(top, 8, innerHeight - h - 8) + 'px';
     pop.style.left = clamp(left, 10, innerWidth - w - 10) + 'px';
   }
+  function setRailPopup(button, expanded) {
+    if (!button?.matches('#rail .jump')) return;
+    button.setAttribute('aria-expanded', String(expanded));
+  }
   function showPop(a, title, html, cls = '') {
+    setRailPopup(anchor, false);
     anchor = a;
+    setRailPopup(anchor, true);
     pop.className = cls;
     pop.innerHTML = `<div class="popTitle">${E(title)}${bIcon('close', 'close', '닫기')}</div>${html}`;
     pop.hidden = false;
@@ -103,6 +109,7 @@ export function mountEditor() {
     placePop();
   }
   function closePop() {
+    setRailPopup(anchor, false);
     draftBox = null;
     pop.hidden = true;
     pop.innerHTML = '';
@@ -274,22 +281,23 @@ export function mountEditor() {
     ];
   }
   function sidebar() {
+    if (anchor?.matches('#rail .jump')) closePop();
     $('#chapterName').textContent = D.chapterName;
     $('#mainnav').innerHTML =
-      navItem('create', 'plus', '새로 만들기', '', I('next', 15)) +
+      navItem('create', 'plus', '새로 만들기', 'aria-expanded="false"', I('next', 15)) +
       navItem('home', 'home', 'Home', atHome ? 'aria-current="page"' : '') +
       navItem('none', 'search', '검색', 'disabled') +
       navItem('none', 'plug', '플러그인', 'disabled') +
-      navItem('chapters', 'book', 'Chapter', '', I('down', 14)) +
+      navItem('chapters', 'book', 'Chapter', 'aria-expanded="false"', I('down', 14)) +
       navItem('grid', 'grid', '기존 그리드');
     $('#links').innerHTML =
       links
         .map((key) => {
           const o = options().find((v) => v[0] === key);
           if (!o) return '';
-          return `<div class="shortrow">${navItem('shortcut', o[1], o[2], 'data-key="' + key + '"')}<button class="icon" data-act="unlink" data-key="${key}" aria-label="${E(o[2])} 바로가기 제거" title="바로가기 제거">${I('minus', 15)}</button></div>`;
+          return `<div class="shortrow">${navItem('shortcut', o[1], o[2], 'data-key="' + key + '"' + (key === 'records' ? ' aria-expanded="false"' : ''))}<button class="icon" data-act="unlink" data-key="${key}" aria-label="${E(o[2])} 바로가기 제거" title="바로가기 제거">${I('minus', 15)}</button></div>`;
         })
-        .join('') + navItem('pluslink', 'plus', '추가');
+        .join('') + navItem('pluslink', 'plus', '추가', 'aria-expanded="false"');
   }
   function goChapter(i) {
     if (editing && current !== i) {

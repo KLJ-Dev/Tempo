@@ -1,7 +1,3 @@
-#mainnav [aria-current='page'] {
-  background: var(--accent-surface);
-  font-weight: 650;
-}
 #chapterHome {
   max-width: 1160px;
   margin: auto;
