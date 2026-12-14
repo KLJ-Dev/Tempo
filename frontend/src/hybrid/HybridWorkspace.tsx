@@ -46,8 +46,6 @@ export default function HybridWorkspace() {
             <div className="crumb">
               <span data-i="book" className="book"></span>
               <span id="chapterName">나의 일상</span>
-              <i data-i="next"></i>
-              <b id="crumbName">주간 기록</b>
             </div>
           </div>
           <div className="barR">

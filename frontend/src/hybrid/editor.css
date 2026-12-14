@@ -385,13 +385,6 @@ i[data-i] {
   font-weight: 500;
   color: var(--grey);
 }
-.crumb b {
-  font-weight: 650;
-  color: #383f53;
-}
-.crumb i {
-  color: #a7adbd;
-}
 .crumb .book {
   color: var(--accent);
 }

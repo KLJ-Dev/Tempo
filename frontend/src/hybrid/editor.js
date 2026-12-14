@@ -263,7 +263,6 @@ export function mountEditor() {
   }
   function sidebar() {
     $('#chapterName').textContent = chapters[current].name;
-    $('#crumbName').textContent = current ? 'Chapter' : '주간 기록';
     $('#mainnav').innerHTML =
       navItem('create', 'plus', '새로 만들기', '', I('next', 15)) +
       navItem('home', 'home', 'Home') +
