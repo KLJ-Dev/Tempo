@@ -501,7 +501,7 @@ export function mountEditor() {
     $('#chapterHome').hidden = !atChapters;
     $('#workspace').hidden = atChapters;
     $('#actionbar').hidden = atChapters;
-    for (const button of $('.barR [data-act=undo],.barR [data-act=redo]')) button.hidden = atChapters || !editing;
+    for (const button of $$('.barR [data-act=undo],.barR [data-act=redo]')) button.hidden = atChapters || !editing;
     paper.style.zoom = String(zoomPercent(D.zoom) / 100);
     if (atChapters) {
       $('#chapterHome').innerHTML = homeHTML(chapters, pinned, homeView);
