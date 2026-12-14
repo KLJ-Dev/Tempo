@@ -11,7 +11,7 @@ import { $, $$, E, I, bIcon } from './dom.js';
 import { info, printChars, sourceLine, sourceHasFormat } from './markdown.js';
 import { defs, clamp, copy, make, formDoc, defaultDoc, toFlow } from './documents.js';
 import { updateStory, groups } from './flow.js';
-import { homeHTML, initChapterDialog } from './chapterHome.js';
+import { homeHTML, initChapterDialog, removeChapters } from './chapterHome.js';
 import scene from './cover.svg';
 
 export function mountEditor() {
@@ -111,6 +111,7 @@ export function mountEditor() {
   function closePop() {
     setRailPopup(anchor, false);
     draftBox = null;
+    pendingChapterDelete = [];
     pop.hidden = true;
     pop.innerHTML = '';
     anchor = null;
@@ -158,10 +159,14 @@ export function mountEditor() {
   let chapters = [{ name: '나의 일상', doc: toFlow(defaultDoc(), true) }],
     current = 0,
     homeView = 0,
+    managingChapters = false,
+    selectedChapters = new Set(),
+    pendingChapterDelete = [],
     pinned = null,
     atChapters = false,
     links = ['records', 'calendar', 'databox'];
   const openDoc = (ch) => ({ ...copy(ch.doc), chapterName: ch.name });
+  const emptyDoc = () => openDoc({ name: '', doc: toFlow(formDoc('', 0, false)) });
   let D = openDoc(chapters[0]),
     quick = true,
     editing = false,
@@ -181,14 +186,14 @@ export function mountEditor() {
   let storageReadable = true;
   try {
     const local = JSON.parse(localStorage.getItem(KEY) ?? localStorage.getItem('tempo:workspace:hybrid:v1'));
-    if (local && (!Array.isArray(local.chapters?.[local.current]?.doc?.cards) || !Array.isArray(local.links)))
+    if (local && (!Array.isArray(local.chapters) || !local.chapters.every(ch => typeof ch?.name === 'string' && Array.isArray(ch?.doc?.cards)) || !Array.isArray(local.links)))
       throw new Error('Invalid workspace');
     if (local) {
       chapters = local.chapters.map((ch) => ({ ...ch, doc: toFlow(ch.doc) }));
-      homeView = [0, 1, 2].includes(local.homeView) ? local.homeView : 0;
       if (Number.isInteger(local.pinned) && chapters[local.pinned]) pinned = local.pinned;
-      current = pinned ?? 0;
-      D = openDoc(chapters[current]);
+      current = chapters.length ? (pinned ?? 0) : -1;
+      atChapters = !chapters.length;
+      D = chapters.length ? openDoc(chapters[current]) : emptyDoc();
       links = local.links;
       quick = local.quick ?? true;
       showGuides = local.showGuides ?? true;
@@ -203,7 +208,7 @@ export function mountEditor() {
       (editing ? '완료를 누르면 저장됩니다' : lastSaved ? '이 브라우저에 저장됨' : '이 창에서만 유지됨');
   }
   function persist() {
-    if (!editing) {
+    if (!editing && chapters[current]) {
       chapters[current].name = D.chapterName;
       chapters[current].doc = copy(D);
       delete chapters[current].doc.chapterName;
@@ -300,6 +305,10 @@ export function mountEditor() {
         .join('') + navItem('pluslink', 'plus', '추가', 'aria-expanded="false"');
   }
   function goChapter(i) {
+    if (!chapters[i]) {
+      if (!chapters.length) { atChapters = true; render(); }
+      return;
+    }
     if (editing && current !== i) {
       toast('다른 Chapter로 이동하려면 편집을 완료하거나 취소하세요.');
       return;
@@ -307,6 +316,8 @@ export function mountEditor() {
     closePop();
     document.body.classList.remove('railOpen');
     const leavingChapters = atChapters;
+    managingChapters = false;
+    selectedChapters.clear();
     atChapters = false;
     if (current !== i) {
       persist();
@@ -435,6 +446,7 @@ export function mountEditor() {
     return out;
   }
   function layout() {
+    if (atChapters) return;
     for (const el of $$('.rawInput', paper)) {
       el.style.height = 'auto';
       el.style.height = Math.max(el.scrollHeight + 6, 100) + 'px';
@@ -504,7 +516,8 @@ export function mountEditor() {
     for (const button of $$('.barR [data-act=undo],.barR [data-act=redo]')) button.hidden = atChapters || !editing;
     paper.style.zoom = String(zoomPercent(D.zoom) / 100);
     if (atChapters) {
-      $('#chapterHome').innerHTML = homeHTML(chapters, pinned, homeView);
+      paper.innerHTML = '';
+      $('#chapterHome').innerHTML = homeHTML(chapters, pinned, managingChapters, selectedChapters);
       sidebar();
       setStatus();
       return;
@@ -1372,17 +1385,70 @@ export function mountEditor() {
         }
         document.body.classList.remove('railOpen');
         atChapters = true;
+        managingChapters = false;
+        selectedChapters.clear();
         render();
         window.scrollTo(0, 0);
         break;
-      case 'homeView':
       case 'homePin': {
         const i = Number(a.dataset.index);
-        if (act === 'homeView') homeView = i;
-        else pinned = pinned === i ? null : i;
+        if (!atChapters || !chapters[i]) break;
+        pinned = pinned === i ? null : i;
         persist();
         render();
-        $(`#chapterHome [data-act="${act}"][data-index="${i}"]`).focus({ preventScroll: true });
+        $(`#chapterHome [data-act="homePin"][data-index="${i}"]`)?.focus({ preventScroll: true });
+        break;
+      }
+      case 'chapterManage':
+        if (!atChapters) break;
+        managingChapters = !managingChapters;
+        selectedChapters.clear();
+        render();
+        $('[data-act=chapterManage]')?.focus({ preventScroll: true });
+        break;
+      case 'chapterSelect': {
+        if (!atChapters || !managingChapters) break;
+        const i = Number(a.dataset.index);
+        if (!chapters[i]) break;
+        if (selectedChapters.has(i)) selectedChapters.delete(i);
+        else selectedChapters.add(i);
+        render();
+        $(`[data-act=chapterSelect][data-index="${i}"]`)?.focus({ preventScroll: true });
+        break;
+      }
+      case 'chapterSelectAll':
+        if (!atChapters || !managingChapters) break;
+        selectedChapters = selectedChapters.size === chapters.length ? new Set() : new Set(chapters.map((_, i) => i));
+        render();
+        $('[data-act=chapterSelectAll]')?.focus({ preventScroll: true });
+        break;
+      case 'chapterDelete':
+      case 'chapterDeleteSelected': {
+        if (!atChapters || !managingChapters) break;
+        const indices = (act === 'chapterDelete' ? [Number(a.dataset.index)] : [...selectedChapters]).filter(i => chapters[i]);
+        if (!indices.length) break;
+        showPop(a, '챕터 삭제 확인', `<p>${indices.length}개 챕터의 본문과 템플릿도 함께 삭제됩니다.</p><div class="chapterDeleteNames">${indices.map(i => '<p>' + E(chapters[i].name) + '</p>').join('')}</div><div class="popRow"><button class="flat" data-act="close">취소</button><button class="btn danger" data-act="chapterDeleteConfirm">삭제</button></div>`);
+        pendingChapterDelete = indices;
+        break;
+      }
+      case 'chapterDeleteConfirm': {
+        if (!inside || !atChapters || !managingChapters || !pendingChapterDelete.length) break;
+        const indices = [...pendingChapterDelete];
+        closePop();
+        commitLive();
+        persist();
+        const result = removeChapters(chapters, current, pinned, links, indices);
+        ({ chapters, current, pinned, links } = result);
+        D = current < 0 ? emptyDoc() : openDoc(chapters[current]);
+        undo = [];
+        redo = [];
+        rawOpen = false;
+        overrides.clear();
+        selectedChapters.clear();
+        if (!chapters.length) managingChapters = false;
+        render();
+        persist();
+        toast(lastSaved ? '챕터를 삭제했습니다.' : '삭제는 현재 창에만 반영되었습니다.');
         break;
       }
       case 'records':
@@ -1450,6 +1516,7 @@ export function mountEditor() {
           break;
         }
         document.body.classList.remove('railOpen');
+        if (!chapters.length) { toast('먼저 챕터를 생성하세요.'); break; }
         if (atChapters) goChapter(current);
         if (rawOpen) showView(false);
         const target = D.cards.find((c) => c.kind === k);
@@ -1491,6 +1558,7 @@ export function mountEditor() {
       case 'jump':
       case 'visit': {
         document.body.classList.remove('railOpen');
+        if (!chapters.length) break;
         if (atChapters) goChapter(current);
         if (rawOpen) showView(false);
         navigate(act === 'jump' ? $('[data-pid="' + a.dataset.to + '"]', paper) : getEl(a.dataset.ref));
@@ -1728,6 +1796,7 @@ export function mountEditor() {
         document.body.classList.remove('railOpen');
         return;
       }
+      if (atChapters && managingChapters) { managingChapters = false; selectedChapters.clear(); render(); return; }
       if (editing) toast('완료로 저장하거나 챕터 설정에서 수정을 취소하세요.');
       return;
     }

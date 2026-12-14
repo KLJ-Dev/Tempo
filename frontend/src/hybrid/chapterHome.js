@@ -1,12 +1,6 @@
 import { $, $$, E, I } from './dom.js';
 import { forms, formDoc, toFlow } from './documents.js';
 
-const views = [
-  ['list', '리스트형'],
-  ['windows', '창형'],
-  ['grid', '요약형'],
-];
-
 function excerpt(text) {
   return E(
     text
@@ -79,31 +73,48 @@ function preview(doc, sample = false) {
   );
 }
 
-export function homeHTML(chapters, pinned, view) {
-  const controls = views
-    .map(
-      ([icon, label], i) =>
-        `<button data-act="homeView" data-index="${i}" title="${label}" aria-label="${label}" aria-pressed="${i === view}">${I(icon, 20)}</button>`,
-    )
-    .join('');
-  const cards = chapters
-    .map(({ name, doc }, i) => {
-      const selected = i === pinned;
-      const action = selected ? '홈 챕터 지정 해제' : '홈 챕터로 설정';
-      const [title, , icon] = forms[doc.form] || ['자유 양식', '', 'book'];
-      return `<article class="chapterCard">
+export function homeHTML(chapters, pinned, managing, selected) {
+  const cards = chapters.map(({ name, doc }, i) => {
+    const home = i === pinned;
+    const checked = selected.has(i);
+    const action = home ? '홈 챕터 지정 해제' : '홈 챕터로 설정';
+    const [title, , icon] = forms[doc.form] || ['자유 양식', '', 'book'];
+    return `<article class="chapterCard${managing && checked ? ' selected' : ''}">
+      ${managing ? `<button class="chapterSelect" role="checkbox" aria-checked="${checked}" aria-label="${E(name)} 선택" data-act="chapterSelect" data-index="${i}">${checked ? I('check', 16) : ''}</button>` : ''}
       <button class="chapterOpen" data-act="choose" data-index="${i}" aria-label="${E(name)}">
-      <span class="chapterInfo"><span class="chapterIcon tone${forms[doc.form] ? Number(doc.form) : 1}">${I(icon, 22)}</span>
-      <span><strong>${E(name)}</strong><small>${E(title)}</small></span></span>
-      ${view ? preview(doc) : ''}</button>
-      <button class="homePin" data-act="homePin" data-index="${i}" aria-pressed="${selected}" aria-label="${E(name)} ${action}">${I('home', 21)}</button>
+        <span class="chapterInfo"><span class="chapterIcon tone${forms[doc.form] ? Number(doc.form) : 1}">${I(icon, 22)}</span>
+        <span><strong>${E(name)}</strong><small>${E(title)}</small></span></span>
+      </button>
+      <button class="homePin" data-act="homePin" data-index="${i}" aria-pressed="${home}" title="${action}" aria-label="${E(name)} ${action}">${I('home', 21)}</button>
+      ${managing ? `<button class="chapterDelete" data-act="chapterDelete" data-index="${i}" title="삭제" aria-label="${E(name)} 삭제">${I('trash', 20)}</button>` : ''}
     </article>`;
-    })
-    .join('');
-  return `<div class="homeTools"><h1>Chapters</h1><small>${chapters.length}개 챕터</small>
-    <div role="group" aria-label="챕터 보기">${controls}</div>
-    <button class="mobileCreate" aria-label="새 챕터" data-act="make">${I('plus', 21)}</button></div>
-    <div class="chapterCards ${views[view][0]}">${cards}</div>`;
+  }).join('');
+  const all = chapters.length > 0 && selected.size === chapters.length;
+  return `<div class="homeTools"><h1>Chapters</h1>
+    <div class="chapterCommands"><button class="flat" data-act="chapterManage" aria-pressed="${managing}" ${!chapters.length && !managing ? 'disabled' : ''}>${managing ? I('check', 17) + '완료' : I('edit', 17) + '수정'}</button>
+    <button class="btn" data-act="make">${I('plus', 18)}생성</button></div></div>
+    <div class="chapterListTools">${managing && chapters.length ? `<button class="selectAll" data-act="chapterSelectAll" role="checkbox" aria-checked="${all ? 'true' : selected.size ? 'mixed' : 'false'}"><span class="chapterSelect">${all ? I('check', 16) : selected.size ? I('minus', 16) : ''}</span>전체 선택</button>
+      ${selected.size ? `<button class="flat danger" data-act="chapterDeleteSelected">선택 삭제 (${selected.size})</button>` : ''}` : `<small>전체 ${chapters.length}개 챕터</small>`}</div>
+    <div class="chapterCards list">${cards || '<div class="chapterEmpty">등록된 챕터가 없습니다.<button class="btn" data-act="make">새 챕터 만들기</button></div>'}</div>`;
+}
+
+// Preserve existing chapter order and remap every index-based reference.
+export function removeChapters(chapters, current, pinned, links, indices) {
+  const removed = new Set(indices);
+  const map = new Map();
+  const remaining = chapters.filter((_, i) => {
+    if (removed.has(i)) return false;
+    map.set(i, map.size);
+    return true;
+  });
+  const nextPinned = pinned === null ? null : (map.get(pinned) ?? (remaining.length ? 0 : null));
+  const nextCurrent = map.get(current) ?? (remaining.length ? (nextPinned ?? 0) : -1);
+  const nextLinks = links.flatMap((key) => {
+    if (!/^c\d+$/.test(key)) return [key];
+    const mapped = map.get(Number(key.slice(1)));
+    return mapped === undefined ? [] : ['c' + mapped];
+  });
+  return { chapters: remaining, current: nextCurrent, pinned: nextPinned, links: nextLinks };
 }
 
 export function initChapterDialog(dialog, listen, onCreate) {
