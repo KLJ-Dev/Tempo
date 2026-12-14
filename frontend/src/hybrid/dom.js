@@ -32,6 +32,7 @@ const icons = {
       .map((y) => [8.6, 15.4].map((x) => '<circle cx="' + x + '" cy="' + y + '" r="1.85"/>').join(''))
       .join('') +
     '</g>',
+  share: '<path d="M12 15V3m-5 5 5-5 5 5M5 12H4v8h16v-8h-1"/>',
   edit: '<path d="m15.8 4.2 4 4M4 20l4.7-1L21 6.7c1.1-1.1-2.7-5.1-4-4L4.7 15z"/>',
   code: '<path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/>',
   table: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M3 14.5h18M10 9v11"/>',

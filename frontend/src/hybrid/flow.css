@@ -70,14 +70,14 @@
   overflow: hidden;
 }
 #paper .story > .mdline.quote {
-  color: #62578b;
+  color: var(--accent);
 }
 #paper .story > .mdline > .rowText {
   outline: none;
   cursor: text;
   background: none;
   box-shadow: none;
-  caret-color: #604ed4;
+  caret-color: var(--accent);
   min-height: 1.4em;
 }
 #paper .story > .mdline > .rowText:focus {
@@ -124,7 +124,7 @@
     Consolas,
     monospace;
   letter-spacing: 0;
-  color: #54478a;
+  color: var(--accent);
 }
 #paper .story > .sourceLine > .rowText {
   white-space: pre-wrap;
@@ -161,9 +161,9 @@
   height: 9px;
   width: 9px;
   background: white;
-  border: 1.5px solid #8274db;
+  border: 1.5px solid var(--accent-muted);
   border-radius: 3px;
-  box-shadow: 0 1px 3px #433da522;
+  box-shadow: 0 1px 3px #33415522;
   opacity: 0;
 }
 .object:is(:hover, :focus-within) > .edge:after,
@@ -222,13 +222,13 @@
   pointer-events: none;
 }
 .flowMsg {
-  background: var(--tone, #6358bc);
+  background: var(--tone, var(--accent));
   color: white;
   font-size: 13px;
   padding: 9px 13px;
   border-radius: 9px;
   z-index: 2;
-  box-shadow: 0 4px 13px #20223920;
+  box-shadow: 0 4px 13px #33415520;
 }
 .flowLine {
   height: 4px;
@@ -246,11 +246,11 @@
   border: none;
   border-radius: 18px;
   color: #272a42;
-  box-shadow: 0 16px 65px #1f1c3830;
+  box-shadow: 0 16px 65px #33415530;
   margin: auto;
 }
 .warning::backdrop {
-  background: #1816334d;
+  background: #3341554d;
 }
 .alertTitle {
   display: flex;
@@ -293,8 +293,8 @@
   gap: 5px;
 }
 .tryDrop {
-  color: #6953cd;
-  background: #f3f1ff;
+  color: var(--accent);
+  background: var(--accent-surface);
 }
 @media (max-width: 780px) {
   #hint {
@@ -381,5 +381,39 @@
   #paper .wActions .grip {
     min-width: 34px;
     min-height: 34px;
+  }
+}
+
+/* Reading actions share a single outline and stay aligned to the document edge. */
+.reading #viewActions {
+  margin-inline-start: auto;
+  gap: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+}
+.docAction {
+  min-height: 36px;
+  padding: 0 14px;
+  gap: 7px;
+  color: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: 9px 0 0 9px;
+}
+.docAction:not(:disabled):hover {
+  background: var(--pale);
+}
+.docAction:disabled {
+  border-inline-start: 1px solid var(--line);
+  border-radius: 0 9px 9px 0;
+  color: #8a96a3;
+  background: var(--accent-surface);
+  opacity: 1;
+  cursor: not-allowed;
+}
+@media (max-width: 650px) {
+  .docAction {
+    min-height: 42px;
   }
 }

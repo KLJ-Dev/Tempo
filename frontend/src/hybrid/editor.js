@@ -480,11 +480,7 @@ export function mountEditor() {
     const has = D.cards.length > 0 || !!story().text;
     document.body.classList.toggle('editing', editing);
     document.body.classList.toggle('reading', !editing);
-    $('#hint').textContent = has
-      ? editing
-        ? '여섯 점을 끌어 본문에 배치하세요.'
-        : '본문을 더블클릭해 수정하세요.'
-      : '';
+    $('#hint').textContent = editing && has ? '여섯 점을 끌어 본문에 배치하세요.' : '';
     $('#addSpace').innerHTML =
       editing || !has
         ? `<button class="btn ${!has ? 'primary' : ''}" data-act="add" aria-label="템플릿 추가">${I('plus')}<span class="addLong">템플릿${!has ? ' 추가' : ''}</span></button>`
@@ -495,7 +491,8 @@ export function mountEditor() {
     $('#viewActions').innerHTML = editing
       ? `<button class="flat" data-act="cancel">취소</button><button class="btn primary" data-act="finish">${I('check')}완료</button>`
       : has
-        ? `<button class="btn primary" data-act="begin">${I('edit')}수정</button>`
+        ? `<button class="docAction" data-act="begin">${I('edit', 16)}수정</button>
+           <button class="docAction" disabled title="공유 기능은 아직 사용할 수 없습니다">${I('share', 16)}공유</button>`
         : '';
     $('#viewActions').hidden = !editing && !has;
     paper.className = 'newCanvas ' + (showGuides ? 'guides' : '');
