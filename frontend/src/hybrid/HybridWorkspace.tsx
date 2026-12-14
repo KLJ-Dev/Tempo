@@ -103,7 +103,7 @@ export default function HybridWorkspace() {
               </button>
             </div>
 
-            <div id="viewActions" className="actions"></div>
+            <div id="viewActions" className="actions" role="group" aria-label="문서 작업"></div>
           </div>
           <div id="editing">
             <section id="paper" className="m2" aria-label="기록 본문"></section>
