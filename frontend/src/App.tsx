@@ -508,7 +508,15 @@ function TaskDialog({id,data,onClose,onOpen,onAdd,onPatch,onDelete}:{id:string;d
 
 export default function App() {
   const [data, setData] = useState<Store>(loadStore);
-  const [page, setPage] = useState<Page>(() => data.defaultPage || '전체보기');
+  const [page, setPage] = useState<Page>(() => {
+    switch (new URLSearchParams(location.search).get('workspace')) {
+      case 'grid': return '전체보기';
+      case 'profile': return '개인정보';
+      case 'settings': return '설정';
+      case 'login': return '로그인';
+      default: return data.defaultPage || '전체보기';
+    }
+  });
   const [tab, setTab] = useState<Tab>(() => data.defaultTab);
   const [shortcutChapterId,setShortcutChapterId]=useState<string|null>(null);
   const [createChapterRequested,setCreateChapterRequested]=useState(false);

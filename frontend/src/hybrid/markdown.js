@@ -1,0 +1,83 @@
+import { E, I } from './dom.js';
+function headingParts(l, source = false) {
+  const m = l.match(/^[ \t]{0,3}(#{1,6})(?!#)([ \t\u00a0\u3000]*)(.*)$/);
+  if (!m || (!m[2] && (!source || (m[1] === '#' && m[3])))) return null;
+  return [m[1], m[3]];
+}
+function lineInfo(l, i, j) {
+  const h = headingParts(l);
+  if (h) return ['head h' + h[0].length, h[1], ''];
+  let m;
+  if (/^>\s?/.test(l)) return ['quote', l.replace(/^>\s?/, ''), ''];
+  if (/^---+$/.test(l)) return ['rule', '', ''];
+  m = l.match(/^[-*] \[([xX ])\] (.*)/);
+  if (m)
+    return [
+      'tick' + (m[1] === ' ' ? '' : ' done'),
+      m[2],
+      '<button class="check" data-act="tick" data-p="' +
+        i +
+        '" data-ln="' +
+        j +
+        '" role="checkbox" aria-label="항목 완료" aria-checked="' +
+        (m[1] !== ' ') +
+        '">' +
+        I('check', 14) +
+        '</button>',
+    ];
+  m = l.match(/^([-*]|\d+\.)\s+(.*)/);
+  if (m) return ['bullet', m[2], '<span class="bulletDot">' + (m[1].length === 1 ? '•' : m[1]) + '</span>'];
+  return ['bodytext', l, ''];
+}
+
+function rich(s) {
+  const re =
+    /(\*\*[^*\n]+\*\*|~~[^~\n]+~~|`[^`\n]+`|==[^=\n]+==|\*[^*\n]+\*|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\))/g;
+  const a = [];
+  let last = 0;
+  const push = (t, tag = '', pre = '', post = '') => {
+    for (let k = 0; k < t.length; k++) a.push({ ch: t[k], tag, pre, post });
+  };
+  for (const m of s.matchAll(re)) {
+    push(s.slice(last, m.index));
+    const raw = m[0],
+      first = raw[0];
+    let tag = raw.startsWith('**')
+      ? 'strong'
+      : first === '~'
+        ? 's'
+        : first === '`'
+          ? 'code'
+          : first === '='
+            ? 'mark'
+            : first === '*'
+              ? 'em'
+              : 'u';
+    const l = ['strong', 's', 'mark'].includes(tag) ? 2 : 1,
+      end = tag === 'u' ? raw.indexOf('](') : raw.length - l;
+    push(raw.slice(l, end), tag, raw.slice(0, l), raw.slice(end));
+    last = m.index + raw.length;
+  }
+  push(s.slice(last));
+  return a;
+}
+function printChars(tokens, html = false) {
+  let s = '',
+    old;
+  for (let t of tokens) {
+    if (t.tag !== old?.tag || t.post !== old?.post) {
+      if (old?.tag) s += html ? '</' + old.tag + '>' : old.post;
+      if (t.tag) s += html ? '<' + t.tag + '>' : t.pre;
+    }
+    s += html ? E(t.ch) : t.ch;
+    old = t;
+  }
+  if (old?.tag) s += html ? '</' + old.tag + '>' : old.post;
+  return s;
+}
+function info(l) {
+  const h = headingParts(l, true);
+  const [cls, s, mark] = h ? ['head h' + h[0].length, h[1], ''] : lineInfo(l, 0, 0);
+  return { cls, pre: l.slice(0, l.length - s.length), s, mark, tokens: rich(s) };
+}
+export { info, printChars };

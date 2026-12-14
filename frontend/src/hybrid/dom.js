@@ -1,0 +1,81 @@
+const $ = (s, e = document) => e.querySelector(s),
+  $$ = (s, e = document) => Array.from(e.querySelectorAll(s));
+const E = (s) =>
+  String(s ?? '').replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  );
+const icons = {
+  home: '<path d="m3 10 9-7 9 7v10H15v-7H9v7H3z"/>',
+  search: '<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
+  plug: '<path d="M8 3v5m8-5v5M5 8h14v3a7 7 0 0 1-14 0zM12 18v4"/>',
+  archive: '<path d="M3 4h18v4H3zM5 8v12h14V8m-9 5h4"/>',
+  tasks: '<path d="m3 6 2 2 3-4m3 3h10M3 15l2 2 3-4m3 3h10"/>',
+  panel: '<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18m3-13h5"/>',
+  calendar:
+    '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18M8 14h1m3 0h1m3 0h.1M8 17h1m3 0h1"/>',
+  book: '<path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/>',
+  next: '<path d="m9 6 6 6-6 6"/>',
+  prev: '<path d="m15 6-6 6 6 6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  undo: '<path d="m9 5-5 5 5 5M4 10h10a6 6 0 0 1 6 6v2"/>',
+  redo: '<path d="m15 5 5 5-5 5m5-5H10a6 6 0 0 0-6 6v2"/>',
+  reset: '<path d="M3 11a9 9 0 1 1 2.4 7M3 5v6h6"/>',
+  star: '<path d="M12 2.8 15 9l6.8.9-4.9 4.9 1.1 6.4-6-3.1-6 3.1 1.1-6.4-4.9-4.9L9 9z"/>',
+  help: '<circle cx="12" cy="12" r="9.25"/><path d="M9 9a3 3 0 1 1 4.6 2.5c-1 .6-1.6.9-1.6 2.4M12 17h.01"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  close: '<path d="M6 6l12 12M6 18 18 6"/>',
+  grip:
+    '<g fill="currentColor" stroke="none">' +
+    [5, 12, 19]
+      .map((y) => [8.6, 15.4].map((x) => '<circle cx="' + x + '" cy="' + y + '" r="1.85"/>').join(''))
+      .join('') +
+    '</g>',
+  edit: '<path d="m15.8 4.2 4 4M4 20l4.7-1L21 6.7c1.1-1.1-2.7-5.1-4-4L4.7 15z"/>',
+  code: '<path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/>',
+  table: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M3 14.5h18M10 9v11"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/>',
+  note: '<path d="M6 3h12a3 3 0 0 1 3 3v9l-6 6H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM15 21v-4a2 2 0 0 1 2-2h4M7 8h9M7 12h6"/>',
+  check: '<path d="m4.5 12.5 5 5 10-11"/>',
+  save: '<path d="M6 18a4.7 4.7 0 0 1-.6-9.25A6.8 6.8 0 0 1 18.5 8a5 5 0 0 1-.5 10M8.5 15l3 3 5-5"/>',
+  size: '<path d="M6 19 19 6m-5 13 5-5" stroke-width="2.4"/>',
+  trash: '<path d="M3 6h18m-12 0V3h6v3M5 6l1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13M10 10v7m4-7v7"/>',
+  copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h11a1 1 0 0 1 1 1v1"/>',
+  focus: '<path d="M4 10V4h6M4 14v6h6m4 0h6v-6M14 4h6v6"/>',
+  pencil: '<path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M10 15l1-4 9-9 3 3-9 9z"/>',
+};
+function I(k, size = 18) {
+  return (
+    '<svg class="ic" width="' +
+    size +
+    '" height="' +
+    size +
+    '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    icons[k] +
+    '</svg>'
+  );
+}
+
+const bIcon = (act, icon, title, more = '') =>
+  '<button type="button" class="icon" data-act="' +
+  act +
+  '" title="' +
+  E(title) +
+  '" aria-label="' +
+  E(title) +
+  '" ' +
+  more +
+  '>' +
+  I(icon) +
+  '</button>';
+icons.lock = '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 1 1 10 0v3M12 14v3"/>';
+icons.sliders =
+  '<path d="M3 7h5m5 0h8M3 17h9m5 0h4"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/>';
+icons.info = '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9h.1"/>';
+icons.place =
+  '<rect x="3" y="4" width="18" height="16" rx="2.5" stroke-dasharray="3 3"/><path d="M12 8v8m-4-4h8"/>';
+icons.image =
+  '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="2"/><path d="m4 18 6-6 4 4 3-3 4 4"/>';
+
+export { $, $$, E, I, bIcon };
