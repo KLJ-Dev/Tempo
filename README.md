@@ -101,7 +101,7 @@ Tempo/
 └── LICENSE
 ```
 
-Controller(HTTP) → Service(업무/권한) → Repository(DB 접근). DTO는 외부 통신 계약, Model은 내부 업무 데이터, Entity는 저장 데이터 표현입니다. JDBC로 먼저 학습하고 JdbcTemplate/JPA로 순차 확장합니다. Flyway는 별도 스키마 버전 관리 도구이며 도입 시 실제 DB 확인이 필요합니다.
+Controller(HTTP) → Service(업무/권한) → Repository(DB 접근). DTO는 외부 통신 계약, Model은 내부 업무 데이터, Entity는 저장 데이터 표현입니다. **사용자 확정: Spring Data JPA/Hibernate로 바로 개발합니다.** JDBC 및 JdbcTemplate은 기반 원리와 비교 학습 자료로 보존하며, 직접 CRUD 구현을 선행 조건으로 삼지 않습니다. 현재 JPA 의존성 및 매핑 전환은 후속 작업입니다. Flyway는 별도 스키마 버전 관리 도구이며 도입 시 실제 DB 확인이 필요합니다.
 
 ### 로컬 실행 및 배포 계획
 
