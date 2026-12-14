@@ -1,0 +1,73 @@
+import { E, I } from './dom.js';
+
+// Keep the original row layout: completion flag first, then one value per visible field.
+export function fields(c) {
+  return c.columns ?? ['할 일', '분류'];
+}
+export function appendColumn(c) {
+  c.columns = [...fields(c), '열 ' + (fields(c).length + 1)];
+  for (const row of c.rows) row.push('');
+}
+export function addOrFindRow(c) {
+  const blank = c.rows.findIndex((row) => row.slice(1).every((value) => !value.trim()));
+  if (blank >= 0) return blank;
+  return c.rows.push([false, ...fields(c).map(() => '')]) - 1;
+}
+export function dataBoxHTML(c, editing) {
+  const columns = fields(c);
+  const locked = editing ? '' : 'readonly';
+  const headers = columns
+    .map(
+      (name, j) =>
+        `<input class="columnName" data-column="${j}" aria-label="${j + 1}열 이름"
+      maxlength="40" placeholder="열 ${j + 1}" value="${E(name)}" ${locked}>`,
+    )
+    .join('');
+  const body = c.rows
+    .map((row, i) => {
+      const cells = columns
+        .map((name, j) => {
+          const value = row[j + 1] ?? '';
+          const tag = j === 1 && ['개발', '운동', '일상'].includes(value) ? value : '';
+          return `<input class="${j === 1 ? 'tagInp ' + tag : 'cell'}" data-field="${j + 1}"
+        aria-label="${i + 1}행 ${E(name || '열 ' + (j + 1))}" value="${E(value)}" ${locked}
+        maxlength="${j === 1 ? 12 : 200}" placeholder="${E(name)}" autocomplete="off">`;
+        })
+        .join('');
+      return `<div class="tableRow ${row[0] ? 'done' : ''}" data-row="${i}">
+      <button role="checkbox" aria-checked="${row[0]}" data-act="done" class="check"
+        aria-label="${E(row[1] || columns[0])} 완료">${I('check', 14)}</button>
+      ${cells}<button class="delRow" data-act="delRow" aria-label="${i + 1}행 삭제" title="행 삭제">${I('minus', 14)}</button></div>`;
+    })
+    .join('');
+  return `<div class="dataScroll"><div class="dataGrid" style="--more:${columns.length - 2};--tracks:26px minmax(80px,1fr) 65px ${'minmax(100px,1fr) '.repeat(columns.length - 2)}">
+    <div class="tableRow top"><span></span>${headers}</div>${body}</div></div>
+    ${
+      editing
+        ? `<div class="dataTools"><button class="rowAdd" data-act="addRow">${I('plus')}행 추가</button>
+    <button class="rowAdd" data-act="addColumn">${I('plus')}열 추가</button></div>`
+        : ''
+    }`;
+}
+
+export function aiHTML(c, editing) {
+  return `<div class="aiBody">
+    <textarea aria-label="AI 프롬프트" class="aiPrompt" placeholder="프롬프트를 작성하세요" maxlength="20000" ${editing ? '' : 'readonly'}>${E(c.text || '')}</textarea>
+    <div><small>플러그인 미연결</small><button class="btn" disabled>전송</button></div>
+  </div>`;
+}
+
+export function zoomPercent(value) {
+  return Number.isInteger(value) && value >= 50 && value <= 150 && value % 10 === 0 ? value : 100;
+}
+
+export function settingsHTML(name, zoom) {
+  return `<label>챕터 이름<input id="chapterRename" maxlength="42" value="${E(name)}"></label>
+    <div class="zoomLine">본문 배율
+      <button class="icon" data-act="zoomDown" aria-label="배율 줄이기" ${zoom === 50 ? 'disabled' : ''}>${I('minus')}</button>
+      <output id="chapterZoom" aria-live="polite">${zoom}%</output>
+      <button class="icon" data-act="zoomUp" aria-label="배율 늘리기" ${zoom === 150 ? 'disabled' : ''}>${I('plus')}</button>
+    </div>
+    <div class="popRow"><button class="flat" data-act="zoomReset">100%로 복원</button><button class="btn primary" data-act="saveChapter">적용</button></div>
+    <div class="popDanger"><button class="flat danger" data-act="discardChapter">${I('undo', 16)}수정 취소</button></div>`;
+}

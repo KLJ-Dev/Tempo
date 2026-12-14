@@ -4,6 +4,7 @@ const defs = {
   markdown: ['글', 'Markdown', 'code'],
   image: ['이미지', 'Image', 'image'],
   databox: ['표', 'DataBox', 'table'],
+  ai: ['AI', '프롬프트', 'ai'],
   calendar: ['캘린더', 'Calendar', 'calendar'],
   textbox: ['텍스트 박스', 'Markdown', 'note'],
 };
@@ -23,7 +24,7 @@ function widget(kind, n = 1, seed = false) {
   return {
     kind,
     id: kind + '-' + n,
-    title: seed ? titles[kind] : { databox: '새로운 표', calendar: '나의 일정', textbox: '짧은 메모' }[kind],
+    title: seed ? titles[kind] : { ai: 'AI', databox: '새로운 표', calendar: '나의 일정', textbox: '짧은 메모' }[kind],
     at: 0,
     side: 'right',
     w: 44,

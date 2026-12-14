@@ -44,10 +44,6 @@ export default function HybridWorkspace() {
               data-i="panel"
             ></button>
             <img alt="Tempo" className="miniLogo" src={logo} />
-            <div className="crumb">
-              <span data-i="book" className="book"></span>
-              <span id="chapterName">나의 일상</span>
-            </div>
           </div>
           <div className="barR">
             <button
@@ -81,6 +77,7 @@ export default function HybridWorkspace() {
         <dialog id="chapterDialog" aria-labelledby="newTitle"></dialog>
         <main id="workspace">
           <div id="actionbar">
+            <h1 id="chapterName"></h1>
             <span id="hint"></span>
             <div id="addSpace"></div>
             <div className="viewGroup" hidden role="group" aria-label="보기 선택">

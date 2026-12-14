@@ -1,3 +1,12 @@
+import {
+  fields,
+  appendColumn,
+  addOrFindRow,
+  dataBoxHTML,
+  aiHTML,
+  settingsHTML,
+  zoomPercent,
+} from './templateTools.js';
 import { $, $$, E, I, bIcon } from './dom.js';
 import { info, printChars, sourceLine, sourceHasFormat } from './markdown.js';
 import { defs, clamp, copy, make, formDoc, defaultDoc, toFlow } from './documents.js';
@@ -28,18 +37,6 @@ export function mountEditor() {
           `<button class="pal ${kind}" data-act="new" data-kind="${kind}" ${movable ? 'data-new="' + kind + '"' : ''} title="${movable ? '본문에 끌어 놓기 또는 클릭하여 추가' : '클릭하여 추가'}"><span class="swatch">${I(icon)}</span>${name} <span class="aux">${en}</span>${I('plus', 16)}</button>`,
       )
       .join('');
-  }
-  function rowHTML(c) {
-    return (
-      `<div class="tableRow top"><span></span><span>할 일</span><span>분류</span></div>` +
-      c.rows
-        .map(
-          ([done, name, tag], i) =>
-            `<div class="tableRow ${done ? 'done' : ''}" data-row="${i}"><button role="checkbox" aria-checked="${done}" data-act="done" class="check" aria-label="${E(name) || '할 일'} 완료">${I('check', 14)}</button><input class="cell" ${!editing ? 'readonly' : ''} value="${E(name)}" aria-label="${i + 1}행 할 일" placeholder="할 일 입력" data-field="1" maxlength="200" autocomplete="off"><input aria-label="${i + 1}행 분류" ${!editing ? 'readonly' : ''} class="tagInp ${['개발', '운동', '일상'].includes(tag) ? tag : ''}" data-field="2" value="${E(tag)}" maxlength="12" placeholder="분류" autocomplete="off"><button class="delRow" data-act="delRow" aria-label="${i + 1}행 삭제" title="행 삭제">${I('minus', 14)}</button></div>`,
-        )
-        .join('') +
-      `<button class="rowAdd" data-act="addRow">${I('plus')}행 추가</button>`
-    );
   }
   const week = ['일', '월', '화', '수', '목', '금', '토'];
   function calHTML(c) {
@@ -78,7 +75,7 @@ export function mountEditor() {
  ${t ? '<span class="count">' + c.rows.filter((r) => r[0]).length + ' / ' + c.rows.length + '</span>' : ''}
  <span class="spacer"></span>${isCal ? '<div class="navMonth">' + bIcon('prevMonth', 'prev', '이전 달') + bIcon('nextMonth', 'next', '다음 달') + '</div>' : ''}
  <div class="wActions" role="group" aria-label="템플릿 도구"><button class="icon grip" data-grab="${c.id}" title="드래그하여 이동 · 방향키로 한 단계 이동" aria-label="${E(head)} 이동">${I('grip', 21)}</button>${bIcon('edit', 'edit', head + ' 설정')}</div></div>
- <div class="wBody">${isCal ? calHTML(c) : t ? rowHTML(c) : '<textarea ' + (!editing ? 'readonly ' : '') + 'class="memo" placeholder="메모를 남겨 보세요." aria-label="메모 내용" maxlength="20000">' + E(c.text) + '</textarea>'}</div>
+ <div class="wBody">${isCal ? calHTML(c) : t ? dataBoxHTML(c, editing) : aiHTML(c, editing)}</div>
  <button data-resize="${c.id}" class="grabSize" aria-label="${E(head)} 크기 조절" title="끌거나 방향키로 크기 조절">${I('size', 17)}</button>
  </article>`;
   }
@@ -157,7 +154,8 @@ export function mountEditor() {
     pinned = null,
     atHome = true,
     links = ['records', 'calendar', 'databox'];
-  let D = copy(chapters[0].doc),
+  const openDoc = (ch) => ({ ...copy(ch.doc), chapterName: ch.name });
+  let D = openDoc(chapters[0]),
     quick = true,
     editing = false,
     rawOpen = false,
@@ -184,7 +182,7 @@ export function mountEditor() {
       if (Number.isInteger(local.pinned) && chapters[local.pinned]) pinned = local.pinned;
       atHome = pinned === null;
       current = pinned ?? local.current;
-      D = copy(chapters[current].doc);
+      D = openDoc(chapters[current]);
       links = local.links;
       quick = local.quick ?? true;
       showGuides = local.showGuides ?? true;
@@ -199,13 +197,20 @@ export function mountEditor() {
       (editing ? '완료를 누르면 저장됩니다' : lastSaved ? '이 브라우저에 저장됨' : '이 창에서만 유지됨');
   }
   function persist() {
-    if (!editing) chapters[current].doc = copy(D);
+    if (!editing) {
+      chapters[current].name = D.chapterName;
+      chapters[current].doc = copy(D);
+      delete chapters[current].doc.chapterName;
+    }
     if (!storageReadable) {
       setStatus();
       return;
     }
     try {
-      localStorage.setItem(KEY, JSON.stringify({ chapters, current, links, quick, showGuides, pinned, homeView }));
+      localStorage.setItem(
+        KEY,
+        JSON.stringify({ chapters, current, links, quick, showGuides, pinned, homeView }),
+      );
       lastSaved = true;
     } catch {
       lastSaved = false;
@@ -269,7 +274,7 @@ export function mountEditor() {
     ];
   }
   function sidebar() {
-    $('#chapterName').textContent = atHome ? 'Home' : chapters[current].name;
+    $('#chapterName').textContent = D.chapterName;
     $('#mainnav').innerHTML =
       navItem('create', 'plus', '새로 만들기', '', I('next', 15)) +
       navItem('home', 'home', 'Home', atHome ? 'aria-current="page"' : '') +
@@ -298,7 +303,7 @@ export function mountEditor() {
     if (current !== i) {
       persist();
       current = i;
-      D = copy(chapters[i].doc);
+      D = openDoc(chapters[i]);
       undo = [];
       redo = [];
       rawOpen = false;
@@ -442,7 +447,7 @@ export function mountEditor() {
       change(() =>
         setBody(
           story(),
-          story().text + (story().text ? '\n' : '') + (kind === 'title' ? '# ' + chapters[current].name : ''),
+          story().text + (story().text ? '\n' : '') + (kind === 'title' ? '# ' + D.chapterName : ''),
         ),
       );
       setCaret('story', story().text.split('\n').length - 1, 9999);
@@ -458,13 +463,13 @@ export function mountEditor() {
       0,
       0,
       cover ? 100 : 45,
-      { textbox: cover ? 154 : 130, calendar: 290, databox: 254, image: 225 }[kind],
+      { textbox: cover ? 154 : 130, calendar: 290, databox: 254, ai: 240, image: 225 }[kind],
     );
     c.at = cover ? 0 : story().text.split('\n').length;
     c.side = cover ? 'center' : 'right';
     if (cover) {
       c.background = 'seoul';
-      c.text = '# ' + chapters[current].name;
+      c.text = '# ' + D.chapterName;
     }
     change(() => D.cards.push(c));
     getEl(c.id).scrollIntoView({ block: 'center' });
@@ -487,6 +492,7 @@ export function mountEditor() {
     $('#chapterHome').hidden = !atHome;
     $('#workspace').hidden = atHome;
     for (const button of $$('.barR [data-act=undo],.barR [data-act=redo],.barR .sep')) button.hidden = atHome;
+    paper.style.zoom = String(zoomPercent(D.zoom) / 100);
     if (atHome) {
       $('#chapterHome').innerHTML = homeHTML(chapters, pinned, homeView);
       sidebar();
@@ -506,7 +512,7 @@ export function mountEditor() {
     for (const b of $$('.switchBtn'))
       b.setAttribute('aria-pressed', String((b.dataset.act === 'raw') === rawOpen));
     $('#viewActions').innerHTML = editing
-      ? `<button class="flat" data-act="cancel">취소</button><button class="btn primary" data-act="finish">${I('check')}완료</button>`
+      ? `${bIcon('chapterSettings', 'gear', '챕터 설정')}<button class="btn primary" data-act="finish">${I('check')}완료</button>`
       : has
         ? `<button class="docAction" data-act="begin">${I('edit', 16)}수정</button>
            <button class="docAction" disabled title="공유 기능은 아직 사용할 수 없습니다">${I('share', 16)}공유</button>`
@@ -792,7 +798,11 @@ export function mountEditor() {
       return;
     }
     live();
-    if (t.matches('.rawInput')) setBody(c, t.value);
+    if (t.matches('.aiPrompt')) c.text = t.value;
+    else if (t.dataset.column !== undefined) {
+      c.columns ??= [...fields(c)];
+      c.columns[Number(t.dataset.column)] = t.value;
+    } else if (t.matches('.rawInput')) setBody(c, t.value);
     else if (t.dataset.field) c.rows[+t.closest('[data-row]').dataset.row][+t.dataset.field] = t.value;
     layout();
   });
@@ -944,13 +954,18 @@ export function mountEditor() {
       p = rect(paper),
       c = d.c;
     if (d.dir) {
+      const scale = zoomPercent(D.zoom) / 100;
       const dx = (d.x - d.sx) * (d.dir.includes('w') ? -1 : 1),
         dy = (d.y - d.sy) * (d.dir.includes('n') ? -1 : 1);
       d.w =
         !small() && /[we]/.test(d.dir)
-          ? clamp(((d.r.width + dx) * 100) / (p.width - 10), Math.min(100, 19000 / (p.width - 10)), 100)
+          ? clamp(
+              ((d.r.width + dx) * 100) / (p.width - 10 * scale),
+              Math.min(100, (19000 * scale) / (p.width - 10 * scale)),
+              100,
+            )
           : c.w;
-      d.h = /[ns]/.test(d.dir) ? clamp(d.r.height + dy, 96, 1600) : d.r.height;
+      d.h = /[ns]/.test(d.dir) ? clamp((d.r.height + dy) / scale, 96, 1600) : d.r.height / scale;
       d.el.style.width = d.w + '%';
       d.el.style.height = d.h + 'px';
       f.innerHTML = `<b class="flowMsg">${Math.round(rect(d.el).width)} × ${Math.round(d.h)}</b>`;
@@ -1106,7 +1121,7 @@ export function mountEditor() {
     showPop(
       a,
       '문서 편집',
-      `<p>글을 더블클릭하면 편집을 시작합니다. 표와 코드 블록은 더블클릭하면 원문이 열립니다.</p><p>여섯 점을 끌어 왼쪽이나 오른쪽에 놓으면 글이 템플릿 주변을 감쌉니다. 가운데 놓으면 문단 사이에 들어갑니다.</p><p>노란색은 Markdown 서식이 있는 곳입니다. ‘아니요’를 선택하면 해당 영역의 위나 아래에 배치합니다. Esc는 이동을 취소합니다.</p><p>테두리와 모서리 여덟 방향에서 크기를 바꿀 수 있습니다.</p>`,
+      `<p>글을 더블클릭하면 편집을 시작합니다. 표와 코드 블록은 더블클릭하면 원문이 열립니다.</p><p>여섯 점을 끌어 왼쪽이나 오른쪽에 놓으면 글이 템플릿 주변을 감쌉니다. 가운데 놓으면 문단 사이에 들어갑니다.</p><p>노란색은 Markdown 서식이 있는 곳입니다. ‘아니요’를 선택하면 해당 영역의 위나 아래에 배치합니다. Esc는 이동을 취소합니다.</p><p>테두리와 모서리 여덟 방향에서 크기를 바꿀 수 있습니다.</p><p>수정 중 톱니바퀴를 누르면 챕터 이름과 본문 배율을 바꾸거나 수정을 취소할 수 있습니다.</p>`,
     );
   }
   let photoId;
@@ -1226,6 +1241,7 @@ export function mountEditor() {
         'delYes',
         'applyName',
         'addRow',
+        'addColumn',
         'delRow',
         'setDay',
         'clearDay',
@@ -1485,6 +1501,42 @@ export function mountEditor() {
       case 'begin':
         startEdit();
         break;
+      case 'chapterSettings':
+        showPop(a, '챕터 설정', settingsHTML(D.chapterName, zoomPercent(D.zoom)));
+        break;
+      case 'zoomDown':
+      case 'zoomUp':
+      case 'zoomReset': {
+        const output = $('#chapterZoom');
+        const zoom = act === 'zoomReset' ? 100 : parseInt(output.value, 10) + (act === 'zoomUp' ? 10 : -10);
+        output.value = zoom + '%';
+        $('[data-act=zoomDown]', pop).disabled = zoom <= 50;
+        $('[data-act=zoomUp]', pop).disabled = zoom >= 150;
+        break;
+      }
+      case 'saveChapter': {
+        const name = $('#chapterRename').value.trim();
+        if (!name) {
+          $('#chapterRename').focus();
+          toast('챕터 이름을 입력하세요.');
+          break;
+        }
+        const zoom = zoomPercent(parseInt($('#chapterZoom').value, 10));
+        closePop();
+        change(() => {
+          if (D.title === D.chapterName) D.title = name;
+          D.chapterName = name;
+          D.zoom = zoom;
+        });
+        break;
+      }
+      case 'discardChapter':
+        showPop(
+          pAnchor,
+          '수정 내용을 버릴까요?',
+          '<p>이번 편집에서 변경한 본문과 설정이 모두 취소됩니다.</p><div class="popRow"><button class="flat" data-act="close">계속 편집</button><button class="btn danger" data-act="cancel">변경 버리기</button></div>',
+        );
+        break;
       case 'cancel':
         endEdit(false);
         break;
@@ -1531,12 +1583,19 @@ export function mountEditor() {
       case 'done':
         change(() => (c.rows[rid][0] = !c.rows[rid][0]));
         break;
+      case 'addColumn': {
+        change(() => appendColumn(c));
+        const header = $$('.columnName', getEl(id)).at(-1);
+        header.focus({ preventScroll: true });
+        header.select();
+        header.scrollIntoView({ block: 'nearest', inline: 'end' });
+        break;
+      }
       case 'addRow': {
-        let i = c.rows.findIndex((r) => !r[1].trim() && !r[2].trim());
-        if (i < 0) {
-          i = c.rows.length;
-          change(() => c.rows.push([false, '', '']));
-        }
+        let i;
+        change(() => {
+          i = addOrFindRow(c);
+        });
         const field = $('.tableRow[data-row="' + i + '"] .cell', getEl(c.id));
         field.focus({ preventScroll: true });
         field.scrollIntoView({ block: 'nearest' });
@@ -1654,7 +1713,7 @@ export function mountEditor() {
         document.body.classList.remove('railOpen');
         return;
       }
-      if (editing) toast('완료를 눌러 저장하거나 취소를 눌러 돌아가세요.');
+      if (editing) toast('완료로 저장하거나 챕터 설정에서 수정을 취소하세요.');
       return;
     }
     if (drag) {
