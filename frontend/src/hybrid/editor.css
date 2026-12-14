@@ -3074,16 +3074,21 @@ button.viewAll:hover {
   border-top: 1px solid var(--line);
   padding-top: 22px;
 }
-#mainnav .jump:first-child {
+#mainnav [data-act='create'] {
+  margin-bottom: 10px;
+}
+#rail .jump:hover:not([aria-expanded='true']) {
+  background: transparent;
+}
+#rail .jump[aria-expanded='true'] {
   background: var(--pale);
   color: var(--accent);
   font-weight: 650;
-  margin-bottom: 10px;
 }
-#mainnav .jump:first-child .ic {
+#rail .jump[aria-expanded='true'] .ic {
   color: inherit;
 }
-#mainnav .jump:first-child .ic:last-child {
+#mainnav [data-act='create'] .ic:last-child {
   margin-left: auto;
 }
 .jump:disabled {
