@@ -1,6 +1,7 @@
 import { $, $$, E, I, bIcon } from './dom.js';
 import { info, printChars } from './markdown.js';
-import { defs, clamp, copy, forms, make, formDoc, defaultDoc } from './documents.js';
+import { defs, clamp, copy, forms, make, formDoc, defaultDoc, toFlow } from './documents.js';
+import { updateStory, groups } from './flow.js';
 import scene from './cover.svg';
 
 export function mountEditor() {
@@ -141,16 +142,15 @@ export function mountEditor() {
     pop.dataset.k = k;
     $('#eventName').focus();
   }
-  const KEY = 'tempo:workspace:hybrid:v1';
+  const KEY = 'tempo:workspace:hybrid:v2';
   const paper = $('#paper'),
     pop = $('#pop');
-  const card = (id) => D.cards.find((c) => c.id === id),
-    getEl = (id) => $('.widget[data-id="' + id + '"]', paper);
+  const card = (id) => (id === 'story' ? D.story : D.cards.find((c) => c.id === id)),
+    getEl = (id) => (id === 'story' ? $('.story', paper) : $('.widget[data-id="' + id + '"]', paper));
   const rect = (e) => e.getBoundingClientRect(),
-    round = Math.round,
     small = () => paper.clientWidth < 530;
 
-  let chapters = [{ name: '나의 일상', doc: defaultDoc() }],
+  let chapters = [{ name: '나의 일상', doc: toFlow(defaultDoc(), true) }],
     current = 0,
     links = ['records', 'calendar', 'databox'];
   let D = copy(chapters[0].doc),
@@ -171,11 +171,11 @@ export function mountEditor() {
     swallow = false;
   let storageReadable = true;
   try {
-    const local = JSON.parse(localStorage.getItem(KEY));
+    const local = JSON.parse(localStorage.getItem(KEY) ?? localStorage.getItem('tempo:workspace:hybrid:v1'));
     if (local && (!Array.isArray(local.chapters?.[local.current]?.doc?.cards) || !Array.isArray(local.links)))
       throw new Error('Invalid workspace');
     if (local) {
-      chapters = local.chapters;
+      chapters = local.chapters.map((ch) => ({ ...ch, doc: toFlow(ch.doc) }));
       current = local.current;
       D = copy(chapters[current].doc);
       links = local.links;
@@ -301,20 +301,21 @@ export function mountEditor() {
     window.scrollTo(0, 0);
   }
   let overrides = new Set(),
-    boxes = [],
     activeLine = null;
   const isSource = (c) => (overrides.has(c.id) ? !rawOpen : rawOpen);
   const isText = (c) => c.kind === 'markdown' || c.kind === 'textbox';
 
   const background = (c) => (c.background === 'seoul' ? scene : c.background || '');
   const label = (c) =>
-    isText(c)
-      ? c.boxName ||
-        (c.text.split('\n').find((l) => /^#\s/.test(l)) || c.text.trimStart().split('\n')[0])
-          .replace(/^#+\s*/, '')
-          .slice(0, 24) ||
-        (c.kind === 'textbox' ? '텍스트 박스' : '빈 글')
-      : c.title;
+    c.id === 'story'
+      ? '본문'
+      : isText(c)
+        ? c.boxName ||
+          (c.text.split('\n').find((l) => /^#\s/.test(l)) || c.text.trimStart().split('\n')[0])
+            .replace(/^#+\s*/, '')
+            .slice(0, 24) ||
+          (c.kind === 'textbox' ? '텍스트 박스' : '빈 글')
+        : c.title;
   function special(c) {
     const md = isText(c),
       title = E(label(c)),
@@ -330,59 +331,178 @@ export function mountEditor() {
  <div class="wActions" role="group" aria-label="블록 도구"><button class="icon grip" title="끌어서 이동" data-grab="${c.id}" aria-label="${title} 이동">${I('grip')}</button>${bIcon('edit', 'edit', title + ' 설정')}</div>
  ${c.background ? (raw ? `<div class="bgInfo" title="배경은 텍스트 박스의 연필 메뉴에서 변경할 수 있습니다"><img alt="" src="${E(background(c))}">텍스트 박스 · 배경 사진</div>` : `<img class="coverImg" alt="" src="${E(background(c))}">`) : ''}<div class="blockBody">${body}</div><button class="grabSize" data-resize="${c.id}" aria-label="${title} 크기 조절">${I('size')}</button></article>`;
   }
-  const intersects = (a, b, g = 0) =>
-    a.x < b.x + b.w + g && b.x < a.x + a.w + g && a.y < b.y + b.h + g && b.y < a.y + a.h + g;
-  // Resolve attachments first, then move intersecting blocks down without changing saved coordinates.
-  function layout() {
-    const W = paper.clientWidth;
-    if (!W) return;
-    const phone = small(),
-      arr = [...D.cards].sort((a, b) => a.y - b.y || a.x - b.x);
-    boxes = [];
-    function put(c, seen = new Set()) {
-      if (!c || seen.has(c.id)) return;
-      const existing = boxes.find((b) => b.id === c.id);
-      if (existing) return existing;
-      seen.add(c.id);
-      const parent = put(card(c.below), seen),
-        el = getEl(c.id);
-      if (!el) return;
-      const w = phone ? W : Math.min(W, Math.max(194, (W * c.w) / 100)),
-        x = phone ? 0 : clamp((W * c.x) / 100, 0, W - w);
-      el.style.width = w + 'px';
-      const raw = $('.rawInput', el);
-      if (raw) {
-        raw.style.height = '0px';
-        raw.style.height = Math.max(78, raw.scrollHeight + 3) + 'px';
-      }
-      const h = isText(c)
-        ? Math.max(c.h, Math.ceil($('.blockBody', el).offsetHeight) + (raw && c.background ? 40 : 3), 81)
-        : c.h || natural(c);
-      const b = { id: c.id, x, y: phone ? 0 : parent ? parent.y + parent.h + 22 : c.y, w, h };
-      let clash;
-      while ((clash = boxes.find((o) => intersects(b, o, 10)))) b.y = clash.y + clash.h + 22;
-      boxes.push(b);
-      el.style.cssText = `left:${x}px;top:${b.y}px;width:${w}px;height:${h}px`;
-      return b;
-    }
-    arr.forEach((c) => put(c));
-    paper.style.height = (boxes.length ? Math.max(...boxes.map((b) => b.y + b.h)) + 120 : 0) + 'px';
+  // The manuscript owns the source. Templates are placed at line boundaries without inserting markup.
+  const story = () => D.story;
+  function setBody(c, value) {
+    if (c === story()) updateStory(D, value);
+    else c.text = value;
   }
+  function itemHTML(c) {
+    const side = rawOpen ? 'center' : c.side || 'center',
+      w = c.w;
+    const handles =
+      editing && !rawOpen
+        ? ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
+            .map(
+              (d) =>
+                `<button class="edge e-${d}" data-resize="${c.id}" data-dir="${d}" title="크기 조절" aria-label="${E(label(c))} ${d} 크기 조절" style="cursor:${d}-resize"></button>`,
+            )
+            .join('')
+        : '';
+    return `<section class="object ${side}" style="width:${w}%" data-object="${c.id}">${cardHTML(c)}${handles}</section>`;
+  }
+  function flowHTML() {
+    let c = story(),
+      lines = c.text.split('\n'),
+      ranges = groups(lines);
+    if (rawOpen)
+      return (
+        D.cards.map(itemHTML).join('') +
+        `<textarea class="rawInput manuscript" aria-label="본문 Markdown 원문" ${editing ? '' : 'readonly'}>${E(c.text)}</textarea>`
+      );
+    let out = '',
+      rows = lines.map((l, j) => rowHTMLAt(l, j, c));
+    for (let i = 0; i <= lines.length; i++) {
+      out += D.cards
+        .filter((o) => o.at === i)
+        .map(itemHTML)
+        .join('');
+      if (i === lines.length) break;
+      let g = ranges[i],
+        t = g.t;
+      if (t === '표' || t === '코드 블록') {
+        let end = i;
+        while (end < g.z && !D.cards.some((o) => o.at === end + 1)) end++;
+        let part = lines.slice(i, end + 1);
+        out += `<section class="protected" data-start="${i}" data-end="${end}" title="더블클릭하여 Markdown 원문 편집">`;
+        if (t === '표' && end === g.z && i === g.a)
+          out +=
+            '<table>' +
+            part
+              .map((l, j) =>
+                j === 1
+                  ? ''
+                  : '<tr data-index="' +
+                    (i + j) +
+                    '">' +
+                    l
+                      .trim()
+                      .replace(/^\||\|$/g, '')
+                      .split('|')
+                      .map((v) =>
+                        j
+                          ? '<td>' + printChars(info(v.trim()).tokens, true) + '</td>'
+                          : '<th>' + printChars(info(v.trim()).tokens, true) + '</th>',
+                      )
+                      .join('') +
+                    '</tr>',
+              )
+              .join('') +
+            '</table>';
+        else
+          out +=
+            '<pre>' +
+            E(
+              part
+                .filter(
+                  (l, k) =>
+                    t === '표' || !((k === 0 || k === part.length - 1) && /^\s*(`{3,}|~{3,})/.test(l)),
+                )
+                .join('\n'),
+            ) +
+            '</pre>';
+        out += '</section>';
+        i = end;
+      } else
+        out += rows[i].replace('class="mdline', 'data-start="' + i + '" data-end="' + i + '" class="mdline');
+    }
+    return out;
+  }
+  function layout() {
+    for (const el of $$('.rawInput', paper)) {
+      el.style.height = 'auto';
+      el.style.height = Math.max(el.scrollHeight + 6, 100) + 'px';
+    }
+    for (let el of $$('.object', paper)) {
+      let c = card(el.dataset.object),
+        body = $('.blockBody', el);
+      el.style.height =
+        Math.max(
+          c.h || natural(c),
+          body ? body.offsetHeight + 6 + (isSource(c) && c.background ? 40 : 0) : 100,
+        ) + 'px';
+    }
+  }
+  function insert(kind) {
+    if (!editing) startEdit({ skip: true });
+    if (kind === 'markdown' || kind === 'title') {
+      change(() =>
+        setBody(
+          story(),
+          story().text + (story().text ? '\n' : '') + (kind === 'title' ? '# ' + chapters[current].name : ''),
+        ),
+      );
+      if (rawOpen) $('.manuscript').focus();
+      else setCaret('story', story().text.split('\n').length - 1, 9999);
+      return;
+    }
+    const cover = kind === 'cover';
+    if (cover) kind = 'textbox';
+    let n = 1;
+    while (card(kind + '-' + n)) n++;
+    let c = make(
+      kind,
+      n,
+      0,
+      0,
+      cover ? 100 : 45,
+      { textbox: cover ? 154 : 130, calendar: 290, databox: 254, image: 225 }[kind],
+    );
+    c.at = cover ? 0 : story().text.split('\n').length;
+    c.side = cover ? 'center' : 'right';
+    if (cover) {
+      c.background = 'seoul';
+      c.text = '# ' + chapters[current].name;
+    }
+    change(() => D.cards.push(c));
+    getEl(c.id).scrollIntoView({ block: 'center' });
+  }
+  listen(
+    paper,
+    'dblclick',
+    (e) => {
+      let el = e.target.closest('.protected');
+      if (!el) return;
+      e.stopImmediatePropagation();
+      let i = +(e.target.closest('tr')?.dataset.index || el.dataset.start);
+      if (!editing) startEdit({ skip: true });
+      showView(true);
+      let ta = $('.manuscript'),
+        n = story()
+          .text.split('\n')
+          .slice(0, i)
+          .reduce((a, b) => a + b.length + 1, 0);
+      ta.focus();
+      ta.setSelectionRange(n, n);
+      ta.scrollIntoView({ block: 'center' });
+    },
+    true,
+  );
   function render() {
     const sy = scrollY;
-    const has = D.cards.length > 0;
+    const has = D.cards.length > 0 || !!story().text;
     document.body.classList.toggle('editing', editing);
     document.body.classList.toggle('reading', !editing);
     $('#hint').textContent = has
       ? editing
-        ? '여섯 점을 끌어 템플릿을 옮기세요.'
+        ? '여섯 점을 끌어 본문에 배치하세요.'
         : '본문을 더블클릭해 수정하세요.'
       : '';
     $('#addSpace').innerHTML =
       editing || !has
         ? `<button class="btn ${!has ? 'primary' : ''}" data-act="add" aria-label="템플릿 추가">${I('plus')}<span class="addLong">템플릿${!has ? ' 추가' : ''}</span></button>`
         : '';
-    $('.viewGroup').hidden = !has;
+    $('.viewGroup').hidden = !editing;
     for (const b of $$('.switchBtn'))
       b.setAttribute('aria-pressed', String((b.dataset.act === 'raw') === rawOpen));
     $('#viewActions').innerHTML = editing
@@ -392,7 +512,12 @@ export function mountEditor() {
         : '';
     $('#viewActions').hidden = !editing && !has;
     paper.className = 'newCanvas ' + (showGuides ? 'guides' : '');
-    paper.innerHTML = D.cards.map((c) => cardHTML(c)).join('');
+    paper.innerHTML = '<article data-id="story" class="story">' + flowHTML() + '</article>';
+    if (editing && !rawOpen && D.cards.length && $('.protected table', paper))
+      $('#addSpace').insertAdjacentHTML(
+        'afterbegin',
+        '<button class="flat tryDrop" data-act="tryDrop">표에 놓기 체험</button>',
+      );
     if (!editing && !quick) $$('.check', paper).forEach((e) => e.setAttribute('aria-disabled', 'true'));
     sidebar();
     historyButtons();
@@ -426,17 +551,9 @@ export function mountEditor() {
     const old = prevState;
     [undo, redo] = pastStack;
     editing = false;
+    rawOpen = false;
     if (!save) D = old;
-    else {
-      const empty = new Set(D.cards.filter((c) => c.kind === 'markdown' && !c.text.trim()).map((c) => c.id));
-      D.cards = D.cards.filter((c) => !empty.has(c.id));
-      for (const c of D.cards)
-        if (empty.has(c.below)) {
-          c.below = null;
-          c.y = 0;
-        }
-      record(old);
-    }
+    else record(old);
     overrides.clear();
     prevState = null;
     render();
@@ -451,38 +568,9 @@ export function mountEditor() {
   }
   function showView(raw) {
     commitLive();
-    rawOpen = raw;
+    rawOpen = editing && raw;
     overrides.clear();
     render();
-  }
-  function insert(kind) {
-    if (!editing) startEdit({ skip: true });
-    const isCover = kind === 'cover',
-      isTitle = kind === 'title';
-    if (isCover) kind = 'textbox';
-    else if (isTitle) kind = 'markdown';
-    let n = 1;
-    while (card(kind + '-' + n)) n++;
-    const y = Math.max(0, ...boxes.map((b) => b.y + b.h + 22)),
-      c = make(
-        kind,
-        n,
-        0,
-        y,
-        kind === 'markdown' || kind === 'image' ? 100 : 46,
-        { markdown: 0, image: 220, databox: 244, calendar: 292, textbox: 118 }[kind],
-      );
-    if (isCover || isTitle)
-      Object.assign(c, {
-        background: isCover ? 'seoul' : '',
-        w: 100,
-        text: '# ' + chapters[current].name,
-        h: isCover ? 154 : 0,
-      });
-    change(() => D.cards.push(c));
-    const el = getEl(c.id);
-    el.scrollIntoView({ block: 'center' });
-    $('.rowText,.rawInput,.cell,.memo', el)?.focus({ preventScroll: true });
   }
   function readOffset(row, node, off) {
     if (!node || !row.contains(node)) return row.textContent.length;
@@ -511,11 +599,12 @@ export function mountEditor() {
   function rowsHTML(c) {
     return c.text
       .split('\n')
-      .map((l, j) => {
-        const m = info(l);
-        return `<div class="mdline ${m.cls} ${l ? '' : 'blank'}">${m.mark.replace('data-ln="0"', 'data-ln="' + j + '"')}<div class="rowText" data-line="${j}" ${editing ? 'contenteditable="true" role="textbox" spellcheck="false" aria-label="' + E(label(c)) + ' ' + (j + 1) + '행"' : m.cls.startsWith('head') ? 'role="heading" aria-level="' + m.cls.slice(-1) + '"' : ''}>${printChars(m.tokens, true) || '<br>'}</div></div>`;
-      })
+      .map((l, j) => rowHTMLAt(l, j, c))
       .join('');
+  }
+  function rowHTMLAt(l, j, c) {
+    const m = info(l);
+    return `<div class="mdline ${m.cls} ${l ? '' : 'blank'}">${m.mark.replace('data-ln="0"', 'data-ln="' + j + '"')}<div class="rowText" data-line="${j}" ${editing ? 'contenteditable="true" role="textbox" spellcheck="false" aria-label="' + E(label(c)) + ' ' + (j + 1) + '행"' : m.cls.startsWith('head') ? 'role="heading" aria-level="' + m.cls.slice(-1) + '"' : ''}>${printChars(m.tokens, true) || '<br>'}</div></div>`;
   }
   function ctxRow(r) {
     const c = card(r.closest('article').dataset.id),
@@ -524,7 +613,7 @@ export function mountEditor() {
     return { c, j, lines, m: info(lines[j]) };
   }
   function setCaret(id, j, n) {
-    const row = $('[data-line="' + j + '"]', getEl(id));
+    const row = $((id === 'story' ? ':scope > .mdline > ' : '') + '[data-line="' + j + '"]', getEl(id));
     if (!row) return;
     row.focus({ preventScroll: true });
     const w = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
@@ -569,7 +658,8 @@ export function mountEditor() {
     layout();
   }
   function redraw(c, j, n) {
-    $('.blockBody', getEl(c.id)).innerHTML = rowsHTML(c);
+    if (c === story()) render();
+    else $('.blockBody', getEl(c.id)).innerHTML = rowsHTML(c);
     layout();
     setCaret(c.id, j, n);
   }
@@ -606,7 +696,7 @@ export function mountEditor() {
     } else if (key === 'Delete' && a === m.tokens.length && j < lines.length - 1) {
       lines.splice(j, 2, lines[j] ? lines[j] + info(lines[j + 1]).s : lines[j + 1]);
     } else return false;
-    change(() => (c.text = lines.join('\n')), false);
+    change(() => setBody(c, lines.join('\n')), false);
     redraw(c, jj, n);
     return true;
   }
@@ -627,7 +717,7 @@ export function mountEditor() {
         t.tag = off ? '' : mark === '**' ? 'strong' : 'em';
       });
       lines[j] = m.pre + printChars(m.tokens);
-      change(() => (c.text = lines.join('\n')), false);
+      change(() => setBody(c, lines.join('\n')), false);
       redraw(c, j, b);
       return;
     }
@@ -662,7 +752,7 @@ export function mountEditor() {
     const id = el.dataset.id;
     let r = e.target.closest('.rowText');
     if (!r && isText(card(id)) && !e.target.matches('textarea')) {
-      const rows = $$('.rowText', el);
+      const rows = $$(id === 'story' ? ':scope > .mdline > .rowText' : '.rowText', el);
       const distance = (t) => Math.max(0, rect(t).top - e.clientY, e.clientY - rect(t).bottom);
       r = rows.sort((a, b) => distance(a) - distance(b))[0];
     }
@@ -695,7 +785,7 @@ export function mountEditor() {
       return;
     }
     live();
-    if (t.matches('.rawInput')) c.text = t.value;
+    if (t.matches('.rawInput')) setBody(c, t.value);
     else if (t.dataset.field) c.rows[+t.closest('[data-row]').dataset.row][+t.dataset.field] = t.value;
     layout();
   });
@@ -705,154 +795,220 @@ export function mountEditor() {
     const { c, j } = ctxRow(r);
     activeLine = { id: c.id, j, n: caretIn(r)[0] };
   });
-  function previewDrag() {
-    let d = drag;
-    if (!d) return;
-    const W = paper.clientWidth,
-      p = rect(paper),
-      b = d.b,
-      c = d.c,
-      dx = d.x - d.sx,
-      dy = d.y - d.sy;
-    let x = b.x,
-      y = b.y,
-      w = b.w,
-      h = b.h,
-      below = c.below,
-      reason = '',
-      target;
-    const rest = boxes.filter((o) => o.id !== c.id);
-    if (d.size) {
-      w = small() ? W : clamp(b.w + dx, Math.min(194, W), W - x);
-      h = clamp(
-        b.h + dy,
-        isText(c) ? Math.max(81, $('.blockBody', getEl(c.id)).offsetHeight + 3) : 125,
-        2400,
-      );
-    } else {
-      below = null;
-      x = small() ? 0 : clamp(d.x - p.left - (d.armed ? w / 2 : d.offX), 0, W - w);
-      y = Math.max(0, d.y - p.top - d.offY);
-      const cursorX = d.x - p.left,
-        cy = d.y - p.top;
-      target = rest.find((o) => cursorX >= o.x && cursorX <= o.x + o.w && Math.abs(cy - o.y - o.h) < 36);
-      if (target) {
-        below = target.id;
-        y = target.y + target.h + 22;
-        x = target.x;
-        w = target.w;
-      } else {
-        for (let edge of [0, (W - w) / 2, W - w, ...rest.map((o) => o.x)])
-          if (Math.abs(edge - x) < 15 && edge + w <= W) x = edge;
+  function locate(x, y, c) {
+    const p = rect(paper),
+      lines = story().text.split('\n'),
+      ranges = groups(lines);
+    const side =
+      small() || c.w > 68
+        ? 'center'
+        : x < p.left + p.width * 0.37
+          ? 'left'
+          : x > p.right - p.width * 0.37
+            ? 'right'
+            : 'center';
+    if (
+      x < p.left - 8 ||
+      x > p.right + 8 ||
+      y < Math.max(p.top - 8, rect($('#actionbar')).bottom) ||
+      y > p.bottom + 70
+    )
+      return { bad: '본문 안에 놓으세요' };
+    for (let o of $$('.object', paper)) {
+      const r = rect(o);
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom && o.dataset.object !== c.id) {
+        if (Math.min(y - r.top, r.bottom - y) > 19) return { bad: '다른 템플릿과 겹칩니다' };
+        const other = card(o.dataset.object);
+        return {
+          at: other.at,
+          side: 'center',
+          y: y < r.top + 19 ? r.top : r.bottom,
+          relative: other.id,
+          after: y >= r.top + 19,
+        };
       }
-      if (d.x < p.left - 15 || d.x > p.right + 15 || d.y < p.top - 12 || d.y < rect($('#actionbar')).bottom)
-        reason = '본문 안에 놓으세요';
     }
-    function child(o) {
-      const seen = new Set();
-      let a = card(o.id);
-      while (a?.below && !seen.has(a.id)) {
-        seen.add(a.id);
-        if (a.below === c.id) return true;
-        a = card(a.below);
-      }
-      return false;
+    const els = $$('.story > [data-start]', paper);
+    const node = els.find((el) => {
+      const r = rect(el);
+      return y >= r.top && y < r.bottom;
+    });
+    if (!node) {
+      let next = els.find((el) => rect(el).top > y);
+      return {
+        at: next ? +next.dataset.start : lines.length,
+        side,
+        y: next ? rect(next).top : p.bottom - 16,
+      };
     }
-    if (target && child(target)) reason = '하위 블록 아래에는 놓을 수 없습니다';
-    const hit = rest.find((o) => (!d.size || !child(o)) && intersects({ x, y, w, h }, o, 9));
-    if (hit && !target && !small() && !(child(hit) && !d.size && y < d.b.y + 45))
-      reason = '다른 블록과 겹칩니다';
-    d.valid = !reason;
-    d.patch = {
-      x: (100 * x) / W,
-      w: (100 * w) / W,
-      y: Math.round(y),
-      below,
-      h: d.size ? Math.round(h) : c.h,
-    };
-    if (small() && !d.size) {
-      d.order = rest.filter((o) => d.y - p.top > o.y + o.h / 2).length;
-      d.patch.w = c.w;
-      d.patch.x = c.x;
+    let r = rect(node),
+      i = +node.dataset.start,
+      g = ranges[i],
+      type = g.t;
+    const tr = $$('tr', node).find((t) => y < rect(t).bottom);
+    if (tr) i = +tr.dataset.index;
+    else if (node.matches('.protected'))
+      i = clamp(i + Math.floor(((y - r.top) / r.height) * (+node.dataset.end - i + 1)), i, +node.dataset.end);
+    const row = $('.rowText', node);
+    let pos = row ? pointIn(row, x, y) : 0;
+    if (row && !type) {
+      let token = info(lines[i]).tokens[pos];
+      if (token?.tag) type = '인라인 서식';
+      if (document.elementFromPoint(x, y)?.closest('strong,em,s,mark,code,u')) type = '인라인 서식';
     }
-    const f = $('#floating');
-    f.classList.toggle('bad', !!reason);
-    $('.dropCard', f).style.cssText = `left:${p.left + x}px;top:${p.top + y}px;width:${w}px;height:${h}px`;
-    const l = $('.placeLabel', f);
-    l.textContent = reason
-      ? '× ' + reason
-      : d.size
-        ? Math.round(w) + ' × ' + Math.round(h)
-        : target
-          ? label(card(target.id)) + ' 바로 아래'
-          : small()
-            ? d.order + 1 + '번째 위치'
-            : (x + w / 2 < W * 0.36 ? '왼쪽' : x + w / 2 > W * 0.64 ? '오른쪽' : '가운데') + ' · 배치 가능';
-    l.style.left = clamp(p.left + x + (w - l.offsetWidth) / 2, 4, innerWidth - l.offsetWidth - 4) + 'px';
-    l.style.top = clamp(p.top + y + 18, 80, innerHeight - 55) + 'px';
-    $$('.busyMark,.attach', paper).forEach((el) => el.classList.remove('busyMark', 'attach'));
-    if (target) getEl(target.id).classList.add('attach');
-    else if (hit) getEl(hit.id).classList.add('busyMark');
+    const first = els.find((el) => +el.dataset.start === g.a) || node,
+      last = els.find((el) => +el.dataset.end === g.z) || node;
+    const top = rect(first).top,
+      bottom = rect(last).bottom,
+      before = y < (top + bottom) / 2;
+    if (type)
+      return {
+        type,
+        side,
+        at: i,
+        offset: pos,
+        safe: before ? g.a : g.z + 1,
+        before,
+        y: before ? top : bottom,
+        top,
+        bottom,
+      };
+    const after = y > r.top + r.height / 2;
+    return { at: i + (after ? 1 : 0), side, y: after ? r.bottom : r.top };
   }
-  function beginDrag(d) {
-    d.live = true;
-    document.body.classList.add('dragging');
-    getEl(d.c.id).classList.add('dragOrigin');
-    $('#floating').innerHTML =
-      `<div class="dropCard" inert>${cardHTML(d.c)}</div><div class="placeLabel"></div>`;
-    function scroll() {
-      if (!drag || drag !== d || d.armed) return;
-      const v = d.y > innerHeight - 40 ? 9 : d.y < 130 ? -9 : 0;
-      if (v) {
-        window.scrollBy(0, v);
-        previewDrag();
+  // Only an explicit forced drop may split a protected range.
+  function place(c, point, safe) {
+    change(() => {
+      let at = safe ? point.safe : point.at;
+      if (point.type && !safe) {
+        let l = story().text.split('\n'),
+          s = l[at],
+          m = info(s);
+        let k = point.offset || Math.floor(m.tokens.length / 2);
+        if (['표', '코드 블록', '목록'].includes(point.type)) at++;
+        else if (s.length > 1) {
+          let cut = m.pre.length;
+          for (let j = 0; j < k && j < m.tokens.length; j++) {
+            let t = m.tokens[j];
+            if (t.tag && t.tag !== m.tokens[j - 1]?.tag) cut += t.pre.length;
+            cut++;
+            if (t.tag && t.tag !== m.tokens[j + 1]?.tag) cut += t.post.length;
+          }
+          cut = clamp(cut, 1, s.length - 1);
+          if (/[\uDC00-\uDFFF]/.test(s[cut])) cut++;
+          l.splice(at, 1, s.slice(0, cut), s.slice(cut));
+          setBody(story(), l.join('\n'));
+          at++;
+        }
       }
-      requestAnimationFrame(scroll);
+      c.at = at;
+      c.side = safe || point.type ? 'center' : point.side;
+      if (point.relative) {
+        D.cards.splice(D.cards.indexOf(c), 1);
+        D.cards.splice(D.cards.findIndex((o) => o.id === point.relative) + Number(point.after), 0, c);
+      }
+    });
+    toast(
+      safe
+        ? '서식을 유지하고 ' + (point.before ? '위' : '아래') + '에 배치했습니다.'
+        : point.type
+          ? '지정한 위치에 배치했습니다. 실행 취소로 복원할 수 있습니다.'
+          : '배치했습니다.',
+    );
+    getEl(c.id)?.scrollIntoView({ block: 'nearest' });
+  }
+  const dialog = document.createElement('dialog');
+  dialog.className = 'warning';
+  dialog.setAttribute('aria-labelledby', 'warnTitle');
+  document.body.append(dialog);
+  function ask(c, p) {
+    const direction = p.before ? '위' : '아래';
+    dialog.innerHTML = `<div class="alertTitle"><span>!</span><strong id="warnTitle">Markdown 서식이 깨질 수 있어요</strong></div><p>${p.type} 안에 그대로 배치할까요?</p><p class="desc">‘아니요’를 누르면 ${p.type} 전체를 유지하고 바로 ${direction}에 배치합니다. 취소하면 원래 자리로 돌아갑니다.</p><form method="dialog"><button value="cancel" class="flat">취소</button><button value="force" class="btn">그대로 배치</button><button value="safe" class="btn primary" autofocus>아니요 · ${direction}에 배치</button></form>`;
+    dialog.returnValue = 'cancel';
+    dialog.onclose = () => {
+      const v = dialog.returnValue;
+      if (v === 'safe' || v === 'force') place(c, p, v === 'safe');
+      else toast('원래 위치를 유지했습니다.');
+    };
+    dialog.showModal();
+  }
+  function previewDrag() {
+    const d = drag;
+    if (!d || !d.live) return;
+    const f = $('#floating'),
+      p = rect(paper),
+      c = d.c;
+    if (d.dir) {
+      const dx = (d.x - d.sx) * (d.dir.includes('w') ? -1 : 1),
+        dy = (d.y - d.sy) * (d.dir.includes('n') ? -1 : 1);
+      d.w =
+        !small() && /[we]/.test(d.dir)
+          ? clamp(((d.r.width + dx) * 100) / (p.width - 10), Math.min(100, 19000 / (p.width - 10)), 100)
+          : c.w;
+      d.h = /[ns]/.test(d.dir) ? clamp(d.r.height + dy, 96, 1600) : d.r.height;
+      d.el.style.width = d.w + '%';
+      d.el.style.height = d.h + 'px';
+      f.innerHTML = `<b class="flowMsg">${Math.round(rect(d.el).width)} × ${Math.round(d.h)}</b>`;
+    } else {
+      const q = (d.point = locate(d.x, d.y, c)),
+        color = q.bad ? '#ce515b' : q.type ? '#b97014' : '#10866d';
+      let msg =
+        q.bad ||
+        (q.type
+          ? q.type + ' 보호 · ' + (q.before ? '위' : '아래') + '에 안전 배치'
+          : { left: '왼쪽 · 글 감싸기', right: '오른쪽 · 글 감싸기', center: '문단 사이' }[q.side]);
+      const w = q.side === 'center' || q.type ? p.width : (p.width * c.w) / 100;
+      f.innerHTML = `<div style="--tone:${color}"><b class="flowMsg">${msg}</b>${q.bad ? '' : '<i class="flowLine" style="top:' + q.y + 'px;left:' + (q.side === 'right' && !q.type ? p.right - w : p.left) + 'px;width:' + w + 'px"></i>'}${q.type ? '<i class="flowArea" style="top:' + q.top + 'px;left:' + p.left + 'px;width:' + p.width + 'px;height:' + (q.bottom - q.top) + 'px"></i>' : ''}</div>`;
     }
-    scroll();
+    const label = $('.flowMsg', f);
+    label.style.left = clamp(d.x + 15, 5, innerWidth - label.offsetWidth - 8) + 'px';
+    label.style.top = clamp(d.y + 17, 8, innerHeight - 55) + 'px';
   }
   function finishDrag(cancel = false) {
     const d = drag;
     if (!d) return;
     drag = null;
     $('#floating').innerHTML = '';
+    d.el.classList.remove('moving');
     document.body.classList.remove('dragging');
     if (!d.live) return;
     swallow = true;
-    setTimeout(() => (swallow = false), 75);
-    if (!cancel && d.valid) {
-      change(() => {
-        if (small() && !d.size) {
-          const list = boxes.filter((b) => b.id !== d.c.id).sort((a, b) => a.y - b.y);
-          list.splice(d.order, 0, d.b);
-          let y = 0;
-          for (const b of list) {
-            Object.assign(card(b.id), { below: null, y });
-            y += b.h + 22;
-          }
-        } else {
-          const next = d.patch;
-          if (!d.size && next.below !== d.c.below) {
-            for (const o of D.cards)
-              if (o.below === d.c.id) {
-                o.below = d.c.below;
-                o.y = d.c.y;
-              }
-          }
-          if (next.below && !d.size && next.below !== d.c.below) {
-            for (const o of D.cards)
-              if (o.below === next.below && o.id !== d.c.id && Math.abs(o.x - next.x) < 2) o.below = d.c.id;
-          }
-          Object.assign(d.c, next);
-        }
-      });
-    } else {
+    setTimeout(() => (swallow = false), 60);
+    if (cancel) {
       render();
-      if (!cancel) toast('원래 위치를 유지했습니다.');
+      return;
     }
+    if (d.dir) {
+      change(() => {
+        d.c.w = d.w;
+        d.c.h = d.h;
+      });
+      return;
+    }
+    if (!d.point || d.point.bad) {
+      toast('원래 위치를 유지했습니다.');
+      return;
+    }
+    if (d.point.type) ask(d.c, d.point);
+    else place(d.c, d.point, false);
   }
   function cancelDrag() {
     finishDrag(true);
+  }
+  function beginDrag(d) {
+    d.live = true;
+    document.body.classList.add('dragging');
+    if (!d.dir) d.el.classList.add('moving');
+    function tick() {
+      if (drag !== d || d.armed || d.dir) return;
+      let dy = d.y < 95 ? -9 : d.y > innerHeight - 45 ? 9 : 0;
+      if (dy) {
+        window.scrollBy(0, dy);
+        previewDrag();
+      }
+      requestAnimationFrame(tick);
+    }
+    tick();
   }
   listen(document, 'pointerdown', (e) => {
     if (drag?.armed) {
@@ -863,28 +1019,24 @@ export function mountEditor() {
       finishDrag();
       return;
     }
-    const el = e.target.closest('[data-grab],[data-resize]');
-    if (!el || !editing || e.button !== 0 || drag) return;
+    const a = e.target.closest('[data-grab],[data-resize]');
+    if (!editing || !a || rawOpen || drag || e.button !== 0) return;
     e.preventDefault();
-    commitLive();
     closePop();
-    el.focus({ preventScroll: true });
-    const c = card(el.closest('article').dataset.id),
-      b = boxes.find((o) => o.id === c.id),
-      p = rect(paper);
+    commitLive();
+    const el = a.closest('.object');
     drag = {
-      c,
-      b,
-      size: !!el.dataset.resize,
+      el,
+      c: card(el.dataset.object),
+      r: rect(el),
       x: e.clientX,
       y: e.clientY,
       sx: e.clientX,
       sy: e.clientY,
-      offX: e.clientX - p.left - b.x,
-      offY: e.clientY - p.top - b.y,
       pid: e.pointerId,
+      dir: a.dataset.dir,
     };
-    el.setPointerCapture(e.pointerId);
+    a.setPointerCapture(e.pointerId);
   });
   listen(document, 'pointermove', (e) => {
     const d = drag;
@@ -903,32 +1055,32 @@ export function mountEditor() {
       d.y = e.clientY;
       previewDrag();
       finishDrag();
-    } else if (!d.size) {
+    } else if (!d.dir) {
       d.armed = true;
       beginDrag(d);
       previewDrag();
-      toast('원하는 위치를 클릭하세요. Esc로 취소합니다.');
     } else drag = null;
   });
   listen(window, 'blur', cancelDrag);
   listen(document, 'pointercancel', cancelDrag);
   function keyMove(el, key) {
-    const c = card(el.closest('article').dataset.id),
-      b = boxes.find((o) => o.id === c.id);
-    const dx = (key === 'ArrowRight') - (key === 'ArrowLeft'),
+    let c = card(el.closest('.object').dataset.object),
+      dx = (key === 'ArrowRight') - (key === 'ArrowLeft'),
       dy = (key === 'ArrowDown') - (key === 'ArrowUp');
-    const s = !!el.dataset.resize;
     change(() => {
-      if (s) {
-        c.w = clamp(c.w + dx * 2, 20, 100 - c.x);
-        c.h = Math.max(81, b.h + dy * 18);
+      if (el.dataset.resize) {
+        c.w = clamp(c.w + dx * 3, 25, 100);
+        c.h = clamp((c.h || natural(c)) + dy * 20, 96, 1600);
       } else {
-        c.below = null;
-        c.x = clamp(c.x + dx * 2, 0, 100 - c.w);
-        c.y = Math.max(0, b.y + dy * 18);
+        let gs = groups(story().text.split('\n'));
+        c.at = clamp(
+          dy < 0 ? (gs[c.at - 1]?.a ?? 0) : dy > 0 ? (gs[c.at]?.z ?? gs.length - 1) + 1 : c.at,
+          0,
+          gs.length,
+        );
+        if (dx) c.side = dx < 0 ? 'left' : 'right';
       }
     });
-    $(s ? '[data-resize]' : '[data-grab]', getEl(c.id)).focus({ preventScroll: true });
   }
   function prefs(a) {
     const opt = (k, label, v, exp) =>
@@ -947,8 +1099,8 @@ export function mountEditor() {
   function guide(a) {
     showPop(
       a,
-      '템플릿 편집',
-      `<p>사진 표지는 배경을 넣은 텍스트 박스입니다. 텍스트 박스의 연필 메뉴에서 배경 사진을 바꾸거나 제거할 수 있습니다. 페이지 제목을 수정해도 메뉴의 챕터 이름은 유지됩니다.</p><p>글을 더블클릭하면 그 자리에서 수정할 수 있습니다. Enter는 현재 글 안에서 줄을 바꿉니다.</p><p>연필 왼쪽의 여섯 점을 끌거나 한 번 클릭해 이동하세요. 다른 블록의 아래쪽 가장자리에 놓으면 바로 아래에 맞춰집니다.</p><p>연필 메뉴에서 글을 나누거나 원문을 엽니다. 오른쪽 아래 손잡이로 폭과 최소 높이를 조절하세요.</p><p>완료하면 이 브라우저에 저장됩니다.</p>`,
+      '문서 편집',
+      `<p>글을 더블클릭하면 편집을 시작합니다. 표와 코드 블록은 더블클릭하면 원문이 열립니다.</p><p>여섯 점을 끌어 왼쪽이나 오른쪽에 놓으면 글이 템플릿 주변을 감쌉니다. 가운데 놓으면 문단 사이에 들어갑니다.</p><p>노란색은 Markdown 서식이 있는 곳입니다. ‘아니요’를 선택하면 해당 영역의 위나 아래에 배치합니다. Esc는 이동을 취소합니다.</p><p>테두리와 모서리 여덟 방향에서 크기를 바꿀 수 있습니다.</p>`,
     );
   }
   let photoId;
@@ -1057,7 +1209,7 @@ export function mountEditor() {
     const act = a.dataset.act,
       inside = pop.contains(a),
       pAnchor = inside ? anchor : a;
-    const node = a.closest('.widget'),
+    const node = a.closest('.widget,.story'),
       id = node?.dataset.id || (inside ? pop.dataset.id : null),
       c = card(id),
       rid = Number(a.closest('.tableRow')?.dataset.row);
@@ -1124,7 +1276,7 @@ export function mountEditor() {
         }
         chapters.push({
           name,
-          doc: formDoc(name, +$('input[name=form]:checked').value, $('#withTitle').checked),
+          doc: toFlow(formDoc(name, +$('input[name=form]:checked').value, $('#withTitle').checked)),
         });
         goChapter(chapters.length - 1);
         break;
@@ -1181,7 +1333,8 @@ export function mountEditor() {
         change(() => {
           c.text = l.slice(0, k).join('\n');
           c.h = 0;
-          D.cards.filter((o) => o.below === id).forEach((o) => (o.below = next.id));
+          next.at = c.at;
+          next.side = 'center';
           D.cards.push(next);
         });
         break;
@@ -1308,6 +1461,23 @@ export function mountEditor() {
         document.body.classList.remove('railOpen');
         if (rawOpen) showView(false);
         navigate(act === 'jump' ? $('[data-pid="' + a.dataset.to + '"]', paper) : getEl(a.dataset.ref));
+        break;
+      }
+      case 'tryDrop': {
+        const table = $('.protected table', paper)?.closest('.protected');
+        if (!table) break;
+        let c = D.cards.find((o) => o.kind === 'databox') || D.cards[0];
+        if (!c) break;
+        let i = +table.dataset.start,
+          z = +table.dataset.end;
+        table.scrollIntoView({ block: 'center' });
+        ask(c, {
+          at: Math.floor((i + z) / 2),
+          safe: z + 1,
+          type: $('table', table) ? '표' : '코드 블록',
+          before: false,
+          side: 'center',
+        });
         break;
       }
       case 'begin':
@@ -1438,11 +1608,6 @@ export function mountEditor() {
       case 'delYes':
         closePop();
         change(() => {
-          for (const o of D.cards)
-            if (o.below === id) {
-              o.below = c.below;
-              o.y = c.y;
-            }
           D.cards = D.cards.filter((o) => o !== c);
         });
         break;
@@ -1459,6 +1624,7 @@ export function mountEditor() {
     true,
   );
   listen(document, 'click', (e) => {
+    if (dialog.contains(e.target)) return;
     if (swallow || drag) {
       e.preventDefault();
       return;
@@ -1470,7 +1636,7 @@ export function mountEditor() {
     }
   });
   listen(document, 'keydown', (e) => {
-    if (e.isComposing || e.keyCode === 229) return;
+    if (dialog.open || e.isComposing || e.keyCode === 229) return;
     const el = e.target,
       ctrl = e.ctrlKey || e.metaKey;
     if (e.key === 'Escape') {
@@ -1525,7 +1691,8 @@ export function mountEditor() {
       return;
     }
 
-    if (e.key === 'Enter' && !editing && D.cards.length && el === document.body) startEdit();
+    if (e.key === 'Enter' && !editing && (D.cards.length || story().text) && el === document.body)
+      startEdit();
   });
 
   // Layout writes the canvas height. Only a width change requires a new pass.
@@ -1561,6 +1728,8 @@ export function mountEditor() {
   });
   return () => {
     lifecycle.abort();
+    dialog.remove();
+    drag = null;
     observer.disconnect();
     cancelAnimationFrame(resizeFrame);
     clearTimeout(liveTimer);

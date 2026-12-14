@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { forms, formDoc, defaultDoc } from '../src/hybrid/documents.js';
+import { groups, updateStory } from '../src/hybrid/flow.js';
+import { forms, formDoc, defaultDoc, toFlow } from '../src/hybrid/documents.js';
 import { info, printChars } from '../src/hybrid/markdown.js';
 
 test('다섯 양식의 블록 ID와 배치 기준이 유효하다', () => {
@@ -34,4 +35,65 @@ test('원문 왕복 시 제목·강조·이모지와 빈 줄을 유지한다', (
     assert.equal(row.pre + printChars(row.tokens), line);
   }
   assert.equal(printChars(info('**기록** <b>').tokens, true), '<strong>기록</strong> &lt;b&gt;');
+});
+
+test('v6 예시를 수정한 사용자도 자신의 본문과 템플릿 데이터를 유지한다', () => {
+  const old = defaultDoc();
+  old.cards[1].text = '## 내 글\n**보존**';
+  const before = structuredClone(old),
+    doc = toFlow(old);
+  assert.deepEqual(old, before);
+  assert.equal(
+    doc.story.text,
+    old.cards
+      .filter((c) => c.kind === 'markdown')
+      .map((c) => c.text)
+      .join('\n\n'),
+  );
+  assert.deepEqual(
+    doc.cards.find((c) => c.kind === 'databox').rows,
+    old.cards.find((c) => c.kind === 'databox').rows,
+  );
+  assert.equal(doc.cards[0].background, 'seoul');
+  assert.deepEqual(toFlow(doc), doc);
+  assert.ok(!doc.story.text.includes('| 요일 |'));
+});
+
+test('빈 챕터와 5개 양식 모두 문서 위치가 유효하다', () => {
+  for (let i = 0; i < 5; i++)
+    for (const withTitle of [true, false]) {
+      const doc = toFlow(formDoc('제목', i, withTitle));
+      if (i === 0 && !withTitle) {
+        assert.equal(doc.story.text, '');
+        assert.equal(doc.cards.length, 0);
+      }
+      for (const c of doc.cards) assert.ok(c.at >= 0 && c.at <= doc.story.text.split('\n').length);
+    }
+});
+
+test('본문에 줄을 삽입하고 삭제하면 그 뒤에 붙은 템플릿도 이동한다', () => {
+  const doc = { story: { text: '첫 줄\n둘째 줄' }, cards: [{ at: 0 }, { at: 1 }] };
+  updateStory(doc, '첫 줄\n\n둘째 줄');
+  assert.deepEqual(
+    doc.cards.map((c) => c.at),
+    [0, 2],
+  );
+  updateStory(doc, '첫 줄\n둘째 줄');
+  assert.deepEqual(
+    doc.cards.map((c) => c.at),
+    [0, 1],
+  );
+});
+
+test('표와 코드, 목록, 인용문은 각각 하나의 보호 영역으로 인식한다', () => {
+  for (const [name, lines] of [
+    ['표', ['| a | b |', '| --- | --- |', '| 1 | 2 |']],
+    ['코드 블록', ['~~~', '## 코드', '~~~']],
+    ['목록', ['- 하나', '- 둘']],
+    ['인용문', ['> 하나', '> 둘']],
+  ]) {
+    const r = groups(['앞', ...lines, '뒤']);
+    for (let i = 1; i <= lines.length; i++) assert.deepEqual(r[i], { t: name, a: 1, z: lines.length });
+    assert.equal(r.at(-1).t, '');
+  }
 });
