@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { homeHTML } from '../src/hybrid/chapterHome.js';
 import { groups, updateStory } from '../src/hybrid/flow.js';
 import { forms, formDoc, defaultDoc, toFlow } from '../src/hybrid/documents.js';
 import { info, printChars, sourceHasFormat, sourceLine } from '../src/hybrid/markdown.js';
@@ -123,4 +124,28 @@ test('Markdown 드롭 위치는 서식 기호까지 포함한 원문 오프셋�
     assert.equal(sourceHasFormat(line, start + part.length), false);
   }
   assert.equal(sourceHasFormat(line, line.indexOf('이후')), false);
+});
+
+
+test('Home 세 보기에서 챕터마다 집 버튼을 분리하고 하나만 선택한다', () => {
+  const chapters = forms.map((_, i) => ({ name: '챕터 ' + i, doc: toFlow(formDoc('제목', i)) }));
+  const before = JSON.stringify(chapters);
+  for (const view of [0, 1, 2]) {
+    const html = homeHTML(chapters, 2, view);
+    const buttons = html.match(/<button class="homePin"[^>]+>/g);
+    assert.equal(buttons.length, chapters.length);
+    assert.equal(buttons.filter(b => b.includes('aria-pressed="true"')).length, 1);
+    assert.match(buttons[2], /aria-pressed="true"/);
+    assert.doesNotMatch(html.replace(/<[^>]*>/g, ''), /시작 페이지/);
+    assert.doesNotMatch(homeHTML(chapters, null, view), /class="homePin"[^>]*aria-pressed="true"/);
+  }
+  assert.equal(JSON.stringify(chapters), before);
+});
+
+test('Home 미리보기에서 이름과 본문을 HTML로 해석하지 않는다', () => {
+  const name = '<img onerror="test">';
+  const doc = toFlow(formDoc(name, 0));
+  const html = homeHTML([{ name, doc }], null, 2);
+  assert.doesNotMatch(html, /<img/);
+  assert.match(html, /&lt;img/);
 });

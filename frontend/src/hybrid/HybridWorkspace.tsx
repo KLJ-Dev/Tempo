@@ -3,6 +3,7 @@ import { mountEditor } from './editor.js';
 import logo from './logo.webp';
 import './editor.css';
 import './flow.css';
+import './chapterHome.css';
 
 export default function HybridWorkspace() {
   useLayoutEffect(mountEditor, []);
@@ -76,6 +77,8 @@ export default function HybridWorkspace() {
             </button>
           </div>
         </header>
+        <main id="chapterHome" hidden></main>
+        <dialog id="chapterDialog" aria-labelledby="newTitle"></dialog>
         <main id="workspace">
           <div id="actionbar">
             <span id="hint"></span>
