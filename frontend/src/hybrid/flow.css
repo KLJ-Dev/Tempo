@@ -417,3 +417,133 @@
     min-height: 42px;
   }
 }
+
+/* Chapter controls stay at normal scale when the document is zoomed. */
+#chapterName {
+  min-width: 0;
+  margin-right: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+#actionbar > :not(#chapterName) {
+  flex-shrink: 0;
+}
+#viewActions [data-act='chapterSettings'] {
+  width: 38px;
+  height: 38px;
+  color: var(--accent);
+}
+.zoomLine {
+  display: flex;
+  align-items: center;
+  margin: 16px 0;
+  font-size: 14px;
+}
+.zoomLine .icon:first-of-type {
+  margin-left: auto;
+}
+.zoomLine output {
+  width: 52px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+#paper {
+  container-type: inline-size;
+}
+@container (max-width: 530px) {
+  #paper .story > .object {
+    width: 100% !important;
+    float: none;
+    clear: both;
+    margin: 14px 0;
+  }
+}
+@media (max-width: 1180px) {
+  #actionbar #hint {
+    display: none;
+  }
+}
+@media (max-width: 650px) {
+  .editing #chapterName {
+    flex-basis: 100%;
+  }
+  #chapterName {
+    font-size: 1rem;
+  }
+  .reading #chapterName {
+    flex: 1;
+  }
+}
+
+.databox .wBody {
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+.dataScroll {
+  overflow: auto;
+  min-height: 40px;
+  scrollbar-width: thin;
+}
+.dataGrid {
+  min-width: calc(180px + var(--more) * 100px);
+  padding: 2px 15px 2px 1px;
+}
+.dataGrid .tableRow {
+  grid-template-columns: var(--tracks);
+}
+.dataGrid .columnName {
+  min-width: 0;
+  width: 100%;
+  padding: 4px 6px;
+  text-overflow: ellipsis;
+}
+.dataGrid .columnName:nth-child(3) {
+  text-align: center;
+}
+.dataGrid .cell:nth-child(n + 4) {
+  padding-inline: 6px;
+}
+.editing .columnName:hover,
+.editing .columnName:focus {
+  background: var(--pale);
+}
+.dataTools {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  position: sticky;
+  bottom: 0;
+  background: white;
+}
+.aiBody {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0 14px 12px;
+}
+.aiPrompt {
+  display: block;
+  width: 100%;
+  min-height: 86px;
+  flex: 1;
+  resize: none;
+  padding: 10px;
+  background: var(--accent-surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 14px;
+}
+.aiBody > div {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  flex-wrap: wrap;
+  color: var(--grey);
+}

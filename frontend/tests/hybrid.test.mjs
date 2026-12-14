@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { addOrFindRow, appendColumn, fields, dataBoxHTML, aiHTML, zoomPercent } from '../src/hybrid/templateTools.js';
 import { homeHTML } from '../src/hybrid/chapterHome.js';
 import { groups, updateStory } from '../src/hybrid/flow.js';
 import { forms, formDoc, defaultDoc, toFlow } from '../src/hybrid/documents.js';
@@ -148,4 +149,34 @@ test('Home 미리보기에서 이름과 본문을 HTML로 해석하지 않는다
   const html = homeHTML([{ name, doc }], null, 2);
   assert.doesNotMatch(html, /<img/);
   assert.match(html, /&lt;img/);
+});
+
+test('기존 표에 열을 추가하면 완료 상태와 값을 유지하고 빈 행을 한 번만 만든다', () => {
+  const box = { rows: [[true, '기록', '개발'], [false, '', '']] };
+  appendColumn(box);
+  assert.deepEqual(fields(box), ['할 일', '분류', '열 3']);
+  assert.deepEqual(box.rows[0], [true, '기록', '개발', '']);
+  assert.equal(addOrFindRow(box), 1);
+  box.rows[1][3] = '새 열만 입력';
+  appendColumn(box);
+  assert.equal(addOrFindRow(box), 2);
+  assert.equal(addOrFindRow(box), 2);
+  assert.deepEqual(box.rows[2], [false, '', '', '', '']);
+  assert.equal(box.rows.length, 3);
+  assert.equal(box.rows[1][3], '새 열만 입력');
+  assert.doesNotMatch(dataBoxHTML(box, false), /data-act="addColumn"/);
+});
+
+test('사용자 열 이름과 AI 프롬프트는 텍스트로 처리하고 전송은 비활성화한다', () => {
+  const box = { columns: ['할 일', '분류', '"><script>'], rows: [[false, '', '', '<script>']] };
+  assert.doesNotMatch(dataBoxHTML(box, true), /<script>/);
+  const html = aiHTML({ text: '</textarea><script>' }, false);
+  assert.doesNotMatch(html, /<script>/);
+  assert.match(html, /readonly/);
+  assert.match(html, /disabled>전송/);
+});
+
+test('챕터 배율은 50~150 사이의 10 단위를 허용하고 기본값은 100이다', () => {
+  for (let n = 50; n <= 150; n += 10) assert.equal(zoomPercent(n), n);
+  for (const n of [undefined, 0, 55, 160, '120']) assert.equal(zoomPercent(n), 100);
 });
