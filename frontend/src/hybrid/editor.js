@@ -159,7 +159,7 @@ export function mountEditor() {
     current = 0,
     homeView = 0,
     pinned = null,
-    atHome = true,
+    atChapters = false,
     links = ['records', 'calendar', 'databox'];
   const openDoc = (ch) => ({ ...copy(ch.doc), chapterName: ch.name });
   let D = openDoc(chapters[0]),
@@ -187,8 +187,7 @@ export function mountEditor() {
       chapters = local.chapters.map((ch) => ({ ...ch, doc: toFlow(ch.doc) }));
       homeView = [0, 1, 2].includes(local.homeView) ? local.homeView : 0;
       if (Number.isInteger(local.pinned) && chapters[local.pinned]) pinned = local.pinned;
-      atHome = pinned === null;
-      current = pinned ?? local.current;
+      current = pinned ?? 0;
       D = openDoc(chapters[current]);
       links = local.links;
       quick = local.quick ?? true;
@@ -285,10 +284,10 @@ export function mountEditor() {
     $('#chapterName').textContent = D.chapterName;
     $('#mainnav').innerHTML =
       navItem('create', 'plus', '새로 만들기', 'aria-expanded="false"', I('next', 15)) +
-      navItem('home', 'home', 'Home', atHome ? 'aria-current="page"' : '') +
+      navItem('home', 'home', 'Home', !atChapters && current === (pinned ?? 0) ? 'aria-current="page"' : '') +
       navItem('none', 'search', '검색', 'disabled') +
       navItem('none', 'plug', '플러그인', 'disabled') +
-      navItem('chapters', 'book', 'Chapter', 'aria-expanded="false"', I('down', 14)) +
+      navItem('chapters', 'book', 'Chapters', atChapters ? 'aria-current="page"' : '') +
       navItem('grid', 'grid', '기존 그리드');
     $('#links').innerHTML =
       links
@@ -306,8 +305,8 @@ export function mountEditor() {
     }
     closePop();
     document.body.classList.remove('railOpen');
-    const leavingHome = atHome;
-    atHome = false;
+    const leavingChapters = atChapters;
+    atChapters = false;
     if (current !== i) {
       persist();
       current = i;
@@ -318,7 +317,7 @@ export function mountEditor() {
       overrides.clear();
       render();
       persist();
-    } else if (leavingHome) render();
+    } else if (leavingChapters) render();
     window.scrollTo(0, 0);
   }
   let overrides = new Set(),
@@ -497,11 +496,11 @@ export function mountEditor() {
     true,
   );
   function render() {
-    $('#chapterHome').hidden = !atHome;
-    $('#workspace').hidden = atHome;
-    for (const button of $$('.barR [data-act=undo],.barR [data-act=redo],.barR .sep')) button.hidden = atHome;
+    $('#chapterHome').hidden = !atChapters;
+    $('#workspace').hidden = atChapters;
+    for (const button of $$('.barR [data-act=undo],.barR [data-act=redo],.barR .sep')) button.hidden = atChapters;
     paper.style.zoom = String(zoomPercent(D.zoom) / 100);
-    if (atHome) {
+    if (atChapters) {
       $('#chapterHome').innerHTML = homeHTML(chapters, pinned, homeView);
       sidebar();
       setStatus();
@@ -1362,8 +1361,15 @@ export function mountEditor() {
           toast('편집을 완료하거나 취소한 뒤 이동하세요.');
           break;
         }
+        goChapter(pinned ?? 0);
+        break;
+      case 'chapters':
+        if (editing) {
+          toast('편집을 완료하거나 취소한 뒤 이동하세요.');
+          break;
+        }
         document.body.classList.remove('railOpen');
-        atHome = true;
+        atChapters = true;
         render();
         window.scrollTo(0, 0);
         break;
@@ -1377,19 +1383,18 @@ export function mountEditor() {
         $(`#chapterHome [data-act="${act}"][data-index="${i}"]`).focus({ preventScroll: true });
         break;
       }
-      case 'chapters':
       case 'records':
         showPop(
           pAnchor,
-          act === 'records' ? '기록 모아보기' : 'Chapter',
+          '기록 모아보기',
           chapters
             .map((c, i) =>
               navItem(
                 'choose',
                 i === pinned ? 'home' : 'book',
-                act === 'records' ? (c.name === c.doc.title ? c.name : c.name + ' · ' + c.doc.title) : c.name,
+                c.name === c.doc.title ? c.name : c.name + ' · ' + c.doc.title,
                 'data-index="' + i + '"',
-                !atHome && current === i ? I('check', 15) : '',
+                !atChapters && current === i ? I('check', 15) : '',
               ),
             )
             .join(''),
@@ -1443,7 +1448,7 @@ export function mountEditor() {
           break;
         }
         document.body.classList.remove('railOpen');
-        if (atHome) goChapter(current);
+        if (atChapters) goChapter(current);
         if (rawOpen) showView(false);
         const target = D.cards.find((c) => c.kind === k);
         if (target) navigate(getEl(target.id));
@@ -1484,7 +1489,7 @@ export function mountEditor() {
       case 'jump':
       case 'visit': {
         document.body.classList.remove('railOpen');
-        if (atHome) goChapter(current);
+        if (atChapters) goChapter(current);
         if (rawOpen) showView(false);
         navigate(act === 'jump' ? $('[data-pid="' + a.dataset.to + '"]', paper) : getEl(a.dataset.ref));
         break;
@@ -1744,7 +1749,7 @@ export function mountEditor() {
       }
       return;
     }
-    if (atHome) return;
+    if (atChapters) return;
     if (ctrl && ['z', 'y'].includes(e.key.toLowerCase())) {
       e.preventDefault();
       step(e.key.toLowerCase() === 'z' && !e.shiftKey);
