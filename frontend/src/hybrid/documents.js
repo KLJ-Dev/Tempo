@@ -155,3 +155,56 @@ function defaultDoc() {
 }
 
 export { defs, clamp, copy, forms, make, formDoc, defaultDoc };
+
+// Only a fresh workspace may receive the example table. Never replace an existing chapter with sample text.
+export function toFlow(source, demo = false) {
+  const D = copy(source);
+  if (D.story) return D;
+  let lines = [],
+    objects = [];
+
+  for (let c of D.cards) {
+    if (c.kind === 'markdown' && !c.background) {
+      if (lines.length) lines.push('');
+      lines.push(...c.text.split('\n'));
+      continue;
+    }
+    if (c.kind === 'markdown') c.kind = 'textbox';
+    c.at = lines.length;
+    c.side = c.w > 60 ? 'center' : c.x > 20 ? 'right' : 'left';
+    objects.push(c);
+  }
+  if (demo) {
+    lines = [
+      '## 이번 주의 목표',
+      sample[0].split('\n')[1],
+      '',
+      sample[1],
+      sample[3],
+      '',
+      '## 한강을 달리는 저녁',
+      sample[4].split('\n')[1],
+      '',
+      '| 요일 | 운동 계획 | 거리 |',
+      '| --- | --- | --- |',
+      '| 월요일 | 가볍게 달리기 | 3 km |',
+      '| 수요일 | 한강 야간 러닝 | 5 km |',
+      '| 토요일 | 공원 산책 | 2 km |',
+      '',
+      '> 하루에 한 가지씩, 작아도 끝까지 해 보기.',
+      '',
+      '## 주간 회고',
+      ...sample[5].split('\n'),
+      '',
+      ...sample[6].split('\n'),
+    ];
+    objects[1].at = 3;
+    objects[1].w = 42;
+    objects[1].h = 262;
+    objects[2].at = 17;
+    objects[2].w = 44;
+  }
+  D.story = { id: 'story', kind: 'markdown', text: lines.join('\n') };
+  D.cards = objects;
+  return D;
+}

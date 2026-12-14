@@ -2,6 +2,7 @@ import { useLayoutEffect } from 'react';
 import { mountEditor } from './editor.js';
 import logo from './logo.webp';
 import './editor.css';
+import './flow.css';
 
 export default function HybridWorkspace() {
   useLayoutEffect(mountEditor, []);
@@ -81,7 +82,7 @@ export default function HybridWorkspace() {
           <div id="actionbar">
             <span id="hint"></span>
             <div id="addSpace"></div>
-            <div className="viewGroup" role="group" aria-label="보기 선택">
+            <div className="viewGroup" hidden role="group" aria-label="보기 선택">
               <button
                 className="switchBtn"
                 data-act="gui"
