@@ -95,7 +95,7 @@ export function mountEditor() {
     pop.style.left = clamp(left, 10, innerWidth - w - 10) + 'px';
   }
   function setRailPopup(button, expanded) {
-    if (!button?.matches('#rail .jump')) return;
+    if (!button?.matches('#rail .jump,[data-act=chapterMenu]')) return;
     button.setAttribute('aria-expanded', String(expanded));
   }
   function showPop(a, title, html, cls = '') {
@@ -281,7 +281,8 @@ export function mountEditor() {
   }
   function sidebar() {
     if (anchor?.matches('#rail .jump')) closePop();
-    $('#chapterName').textContent = D.chapterName;
+    $('#chapterName').textContent = atChapters ? 'Chapters' : D.chapterName;
+    $('#chapterName').title = $('#chapterName').textContent;
     $('#mainnav').innerHTML =
       navItem('create', 'plus', '새로 만들기', 'aria-expanded="false"', I('next', 15)) +
       navItem('home', 'home', 'Home', !atChapters && current === (pinned ?? 0) ? 'aria-current="page"' : '') +
@@ -498,7 +499,8 @@ export function mountEditor() {
   function render() {
     $('#chapterHome').hidden = !atChapters;
     $('#workspace').hidden = atChapters;
-    for (const button of $$('.barR [data-act=undo],.barR [data-act=redo],.barR .sep')) button.hidden = atChapters;
+    $('#actionbar').hidden = atChapters;
+    for (const button of $('.barR [data-act=undo],.barR [data-act=redo]')) button.hidden = atChapters || !editing;
     paper.style.zoom = String(zoomPercent(D.zoom) / 100);
     if (atChapters) {
       $('#chapterHome').innerHTML = homeHTML(chapters, pinned, homeView);
@@ -510,9 +512,8 @@ export function mountEditor() {
     const has = D.cards.length > 0 || !!story().text;
     document.body.classList.toggle('editing', editing);
     document.body.classList.toggle('reading', !editing);
-    $('#hint').textContent = editing && has ? '여섯 점을 끌어 본문에 배치하세요.' : '';
     $('#addSpace').innerHTML =
-      editing || !has
+      editing
         ? `<button class="btn ${!has ? 'primary' : ''}" data-act="add" aria-label="템플릿 추가">${I('plus')}<span class="addLong">템플릿${!has ? ' 추가' : ''}</span></button>`
         : '';
     $('.viewGroup').hidden = !editing;
@@ -520,11 +521,8 @@ export function mountEditor() {
       b.setAttribute('aria-pressed', String((b.dataset.act === 'raw') === rawOpen));
     $('#viewActions').innerHTML = editing
       ? `${bIcon('chapterSettings', 'gear', '챕터 설정')}<button class="btn primary" data-act="finish">${I('check')}완료</button>`
-      : has
-        ? `<button class="docAction" data-act="begin">${I('edit', 16)}수정</button>
-           <button class="docAction" disabled title="공유 기능은 아직 사용할 수 없습니다">${I('share', 16)}공유</button>`
-        : '';
-    $('#viewActions').hidden = !editing && !has;
+      : bIcon('chapterMenu', 'ellipsis', '챕터 메뉴', 'aria-expanded="false"');
+    $('#viewActions').hidden = false;
     paper.className = 'newCanvas ' + (showGuides ? 'guides' : '');
     paper.innerHTML = '<article data-id="story" class="story">' + flowHTML() + '</article>';
     if (editing && !rawOpen && D.cards.length && $('.protected table', paper))
@@ -834,7 +832,7 @@ export function mountEditor() {
     if (
       x < p.left - 8 ||
       x > p.right + 8 ||
-      y < Math.max(p.top - 8, rect($('#actionbar')).bottom) ||
+      y < Math.max(p.top - 8, rect($('#bar')).bottom) ||
       y > p.bottom + 70
     )
       return { bad: '본문 안에 놓으세요' };
@@ -1271,8 +1269,11 @@ export function mountEditor() {
             navItem('settings', 'sliders', '설정') +
             navItem('prefs', 'sliders', '보기 설정') +
             navItem('none', 'star', '테마', 'disabled') +
-            navItem('login', 'next', '로그인'),
+            navItem('login', 'next', '로그인') + navItem('guide', 'help', '사용 방법'),
         );
+        break;
+      case 'chapterMenu':
+        if (!editing && !atChapters) showPop(a, D.chapterName, navItem('begin', 'edit', '수정') + navItem('none', 'share', '공유', 'disabled title="공유 기능은 아직 사용할 수 없습니다"'));
         break;
       case 'create':
         showPop(a, '새로 만들기', navItem('make', 'book', 'Chapter'));
@@ -1471,7 +1472,7 @@ export function mountEditor() {
         showView(act === 'raw');
         break;
       case 'guide':
-        guide(a);
+        guide(pAnchor);
         break;
 
       case 'prefs':
