@@ -29,6 +29,9 @@ export default function HybridWorkspace() {
           </section>
           <div className="railFoot">
             <div id="saved" role="status"></div>
+            <button id="account" className="jump" data-act="account" title="계정 메뉴" aria-label="계정 메뉴" aria-expanded="false">
+              <span className="accountAvatar" aria-hidden="true">T</span><span>내 계정</span><span className="accountChevron" data-i="down"></span>
+            </button>
           </div>
         </div>
       </aside>
@@ -43,7 +46,9 @@ export default function HybridWorkspace() {
               aria-label="사이드바 열기"
               data-i="panel"
             ></button>
-            <img alt="Tempo" className="miniLogo" src={logo} />
+            <div className="chapterPath" aria-label="현재 위치">
+              <span className="pathBrand">Tempo</span><span data-i="next" aria-hidden="true"></span><h1 id="chapterName"></h1>
+            </div>
           </div>
           <div className="barR">
             <button
@@ -60,25 +65,7 @@ export default function HybridWorkspace() {
               title="다시 실행 (Ctrl+Shift+Z)"
               data-i="redo"
             ></button>
-            <span className="sep"></span>
-            <button
-              className="icon"
-              data-act="guide"
-              aria-label="사용 방법"
-              title="사용 방법"
-              data-i="help"
-            ></button>
-            <button id="account" data-act="account" title="계정 메뉴" aria-label="계정 메뉴">
-              T
-            </button>
-          </div>
-        </header>
-        <main id="chapterHome" hidden></main>
-        <dialog id="chapterDialog" aria-labelledby="newTitle"></dialog>
-        <main id="workspace">
           <div id="actionbar">
-            <h1 id="chapterName"></h1>
-            <span id="hint"></span>
             <div id="addSpace"></div>
             <div className="viewGroup" hidden role="group" aria-label="보기 선택">
               <button
@@ -103,6 +90,11 @@ export default function HybridWorkspace() {
 
             <div id="viewActions" className="actions" role="group" aria-label="문서 작업"></div>
           </div>
+          </div>
+        </header>
+        <main id="chapterHome" hidden></main>
+        <dialog id="chapterDialog" aria-labelledby="newTitle"></dialog>
+        <main id="workspace">
           <div id="editing">
             <section id="paper" className="m2" aria-label="기록 본문"></section>
           </div>
