@@ -89,7 +89,7 @@ export function homeHTML(chapters, pinned, view) {
   const cards = chapters
     .map(({ name, doc }, i) => {
       const selected = i === pinned;
-      const action = selected ? '시작 페이지 해제' : '시작 페이지로 설정';
+      const action = selected ? '홈 챕터 지정 해제' : '홈 챕터로 설정';
       const [title, , icon] = forms[doc.form] || ['자유 양식', '', 'book'];
       return `<article class="chapterCard">
       <button class="chapterOpen" data-act="choose" data-index="${i}" aria-label="${E(name)}">
@@ -100,7 +100,7 @@ export function homeHTML(chapters, pinned, view) {
     </article>`;
     })
     .join('');
-  return `<div class="homeTools"><h1>Home</h1><small>${chapters.length}개 챕터</small>
+  return `<div class="homeTools"><h1>Chapters</h1><small>${chapters.length}개 챕터</small>
     <div role="group" aria-label="챕터 보기">${controls}</div>
     <button class="mobileCreate" aria-label="새 챕터" data-act="make">${I('plus', 21)}</button></div>
     <div class="chapterCards ${views[view][0]}">${cards}</div>`;
