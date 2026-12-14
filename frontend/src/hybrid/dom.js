@@ -6,6 +6,7 @@ const E = (s) =>
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   );
 const icons = {
+  ellipsis: '<circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="m10 2-.6 2.3-2 .9-2.1-1.1-2.4 3.8 1.8 1.7v4.8l-1.8 1.7 2.4 3.8 2.1-1.1 2 .9L10 22h4l.6-2.3 2-.9 2.1 1.1 2.4-3.8-1.8-1.7V9.6l1.8-1.7-2.4-3.8-2.1 1.1-2-.9L14 2z"/>',
   ai: '<path d="M10 3q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9ZM19 2v6m-3-3h6M19 17v5m-2.5-2.5h5"/>',
   list: '<path d="M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13"/>',

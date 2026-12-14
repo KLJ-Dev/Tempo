@@ -547,3 +547,77 @@
   flex-wrap: wrap;
   color: var(--grey);
 }
+
+/* Compact chapter header: one row in reading mode, tools only while editing. */
+:root { --bar: 48px; }
+#bar {
+  height: auto;
+  min-height: var(--bar);
+  padding: 4px clamp(12px, 2vw, 28px);
+  flex-wrap: nowrap;
+}
+#bar .barL { flex: 1; min-width: 0; gap: 8px; }
+.chapterPath { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.chapterPath .pathBrand { flex: none; color: var(--grey); font-size: .9rem; }
+.chapterPath > [data-i] { flex: none; color: var(--grey); }
+.chapterPath > [data-i] svg { width: 14px; height: 14px; }
+#bar #chapterName { margin: 0; min-width: 0; font-size: .95rem; font-weight: 550; }
+#bar .barR { flex: 0 1 auto; min-width: 0; gap: 4px; }
+#bar #actionbar {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  position: static;
+  background: transparent;
+}
+#bar #actionbar > * { flex-shrink: 0; }
+#bar #addSpace { display: flex; }
+#bar #addSpace:empty { display: none; }
+#bar #viewActions { width: auto; gap: 4px; }
+#bar .viewGroup { padding: 2px; }
+#bar #actionbar .switchBtn { width: 32px; min-height: 30px; }
+#bar #actionbar .btn { min-height: 34px; }
+#bar #viewActions [data-act='chapterSettings'] { width: 34px; height: 34px; }
+#bar [data-act='chapterMenu'][aria-expanded='true'] { background: var(--pale); color: var(--accent); }
+#workspace { padding-top: 22px; }
+.railFoot #account {
+  width: 100%;
+  height: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 7px;
+  border-radius: 9px;
+  background: transparent;
+  color: #445069;
+  font-weight: 520;
+}
+.railFoot #account[aria-expanded='true'] { background: var(--pale); color: var(--accent); }
+.accountAvatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--pale);
+}
+.accountChevron { margin-left: auto; }
+@media (max-width: 760px) {
+  #bar { padding: 4px 8px; }
+  .editing #bar { flex-wrap: wrap; }
+  .editing #bar .barL { flex: 1 0 100%; }
+  .editing #bar .barR { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-end; }
+  .editing #bar #actionbar { flex: 1 1 auto; }
+  #bar #actionbar .tryDrop { display: none !important; }
+  #bar #chapterName { font-size: .9rem; }
+  #bar #viewActions .primary { min-width: 0; padding: 0 10px; }
+  #workspace { padding-top: 16px; }
+}
