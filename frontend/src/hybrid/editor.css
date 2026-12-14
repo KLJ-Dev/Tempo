@@ -3080,10 +3080,13 @@ button.viewAll:hover {
 #rail .jump:hover:not([aria-expanded='true']) {
   background: transparent;
 }
+#rail .jump,
+#pop .jump {
+  font-weight: 520;
+}
 #rail .jump[aria-expanded='true'] {
   background: var(--pale);
   color: var(--accent);
-  font-weight: 650;
 }
 #rail .jump[aria-expanded='true'] .ic {
   color: inherit;
