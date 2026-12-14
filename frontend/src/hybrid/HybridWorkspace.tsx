@@ -65,31 +65,31 @@ export default function HybridWorkspace() {
               title="다시 실행 (Ctrl+Shift+Z)"
               data-i="redo"
             ></button>
-          <div id="actionbar">
-            <div id="addSpace"></div>
-            <div className="viewGroup" hidden role="group" aria-label="보기 선택">
-              <button
-                className="switchBtn"
-                data-act="gui"
-                aria-label="화면"
-                title="화면 보기"
-                aria-pressed="true"
-              >
-                <span data-i="grid"></span>
-              </button>
-              <button
-                className="switchBtn"
-                data-act="raw"
-                aria-label="Markdown"
-                title="Markdown 원문 보기"
-                aria-pressed="false"
-              >
-                <span data-i="code"></span>
-              </button>
-            </div>
+            <div id="actionbar">
+              <div id="addSpace"></div>
+              <div className="viewGroup" hidden role="group" aria-label="보기 선택">
+                <button
+                  className="switchBtn"
+                  data-act="gui"
+                  aria-label="화면"
+                  title="화면 보기"
+                  aria-pressed="true"
+                >
+                  <span data-i="grid"></span>
+                </button>
+                <button
+                  className="switchBtn"
+                  data-act="raw"
+                  aria-label="Markdown"
+                  title="Markdown 원문 보기"
+                  aria-pressed="false"
+                >
+                  <span data-i="code"></span>
+                </button>
+              </div>
 
-            <div id="viewActions" className="actions" role="group" aria-label="문서 작업"></div>
-          </div>
+              <div id="viewActions" className="actions" role="group" aria-label="문서 작업"></div>
+            </div>
           </div>
         </header>
         <main id="chapterHome" hidden></main>
