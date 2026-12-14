@@ -22,10 +22,9 @@
 .tw-layout{display:grid;grid-template-columns:var(--tw-sidew) minmax(0,1fr);min-height:calc(100vh - 58px);align-items:stretch}
 .tw-layout.tw-open{grid-template-columns:var(--tw-sidew) minmax(0,1fr) var(--tw-drawerw)}
 .tw-sidebar{padding:18px 12px;background:var(--tw-side);border-right:1px solid var(--tw-line);min-width:0}
-.tw-nav{width:100%;display:flex;align-items:center;gap:10px;border:0;background:transparent;text-align:left;padding:10px 11px;margin:2px 0;border-radius:8px;font-size:13px;color:var(--tw-ink)}
+.tw-nav{font-weight:520;width:100%;display:flex;align-items:center;gap:10px;border:0;background:transparent;text-align:left;padding:10px 11px;margin:2px 0;border-radius:8px;font-size:13px;color:var(--tw-ink)}
 .tw-nav:hover:not(:disabled),.tw-nav.active{background:var(--tw-soft)}
-.tw-nav.active{font-weight:700}
-.tw-nav.tw-new{border:1px solid var(--tw-line);background:var(--tw-paper);margin-bottom:16px;font-weight:600}
+.tw-nav.tw-new{border:1px solid var(--tw-line);background:var(--tw-paper);margin-bottom:16px}
 .tw-section-label{margin:24px 10px 8px;font-size:10px;letter-spacing:.8px;font-weight:700;color:var(--tw-muted)}
 .tw-side-note{font-size:11px;color:var(--tw-muted);line-height:1.7;margin:24px 10px}
 .tw-main{padding:var(--tw-pad);min-width:0}
@@ -96,7 +95,7 @@
 .tw-side-anchor{position:relative}
 .tw-menu-chevron{margin-left:auto;color:var(--tw-muted)}
 .tw-side-popup{position:absolute;top:0;left:calc(100% + 7px);z-index:30;width:200px;max-width:calc(100vw - 20px);display:grid;gap:4px;padding:8px;border:1px solid var(--tw-line);border-radius:10px;background:var(--tw-paper);box-shadow:0 8px 24px #00000014}
-.tw-side-popup button{display:flex;align-items:center;gap:8px;text-align:left;border:0;border-radius:6px;background:transparent;color:var(--tw-ink);padding:9px;overflow-wrap:anywhere}
+.tw-side-popup button{font-weight:520;display:flex;align-items:center;gap:8px;text-align:left;border:0;border-radius:6px;background:transparent;color:var(--tw-ink);padding:9px;overflow-wrap:anywhere}
 .tw-side-popup button:hover{background:var(--tw-soft)}
 .tw-side-popup strong,.tw-side-popup small{padding:6px;color:var(--tw-muted);font-size:12px}
 .tw-side-popup{max-height:360px;overflow:auto}
