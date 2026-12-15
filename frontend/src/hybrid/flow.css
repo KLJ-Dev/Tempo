@@ -735,13 +735,13 @@
 #paper.newCanvas .canvasItem>.widget{position:relative;width:100%;height:100%;margin:0;float:none;inset:auto;min-width:0}
 #paper .canvasItem .grabSize{display:none!important}
 #paper.newCanvas .canvasItem>.plainBlock{height:100%;min-height:0;border:0;background:transparent;box-shadow:none;border-radius:2px;overflow:hidden}
-#paper .canvasText .plainBlock .blockBody{padding:0 1px;margin:0;box-sizing:border-box;height:100%;min-height:0;overflow:auto;scrollbar-width:thin}
+#paper .canvasText .plainBlock .blockBody{padding:3px 6px;margin:0;box-sizing:border-box;height:100%;min-height:0;overflow:auto;scrollbar-width:thin}
 #paper .canvasText .plainBlock .mdline{margin:0;padding:0;min-height:0;line-height:1.35;gap:4px}
 #paper .canvasText .plainBlock .mdline .rowText{min-height:1.35em;line-height:inherit}
 #paper .canvasText .plainBlock .mdline.head{margin:0}
 #paper .canvasText .plainBlock .mdline.blank{min-height:1em}
 #paper .canvasText .plainBlock .protected{margin:0}
-#paper .canvasText .plainBlock .rawInput{height:100%;min-height:0;box-sizing:border-box;padding:0 1px;margin:0;resize:none}
+#paper .canvasText .plainBlock .rawInput{height:100%;min-height:0;box-sizing:border-box;padding:0;margin:0;resize:none}
 #paper .canvasItem>.widget.special:not(.plainBlock){overflow:auto}
 #paper .canvasItem .plainBlock .wActions{top:0;right:0;opacity:0}
 .editing #paper .canvasItem:hover .plainBlock .wActions,.editing #paper .canvasItem:focus-within .plainBlock .wActions{opacity:1}
@@ -777,3 +777,6 @@
  .editing #paper .canvasText .plainBlock .wActions{opacity:1}
  #paper .canvasText .plainBlock .wActions .icon{min-width:28px;min-height:28px;width:28px}
 }
+
+/* Compact existing boxes retain room for a single line without moving neighbors. */
+#paper .canvasText.compactText .plainBlock .blockBody{padding-block:1px}
