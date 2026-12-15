@@ -622,6 +622,7 @@ export function mountEditor() {
     [undo, redo] = pastStack;
     editing = false;
     rawOpen = false;
+    selectedColumn=null;columnDrag=null;
     if (!save) D = old;
     else record(old);
     overrides.clear();

@@ -15,7 +15,8 @@ export const momentGrid = (m: Moment): GridSettings => ({columns:m.gridColumns,r
 export type TemplateInstance = { templateId: string; momentId: string; templateType: TemplateType; name: string; x: number; y: number; width: number; height: number; style: { accent?: string; radius?: number; proportionalContent?: boolean }; settings: { weekStart?: 'MONDAY' | 'SUNDAY'; showSelectedMemos?: boolean; showHeader?: boolean } };
 // Local preview content is intentionally separate from layout settings and the future DataSource contract.
 export type CalendarItem = { id: string; date: string; text: string };
-export type DataColumn = { id: string; name: string; type: 'TEXT' | 'NUMBER' | 'DATE' | 'BOOLEAN' };
+export type ColumnDisplay = {width:number;align:'left'|'center'|'right';wrap:boolean};
+export type DataColumn = { id: string; name: string; type: 'TEXT' | 'NUMBER' | 'DATE' | 'BOOLEAN'; display?:ColumnDisplay };
 export type DataRow = { id: string; values: Record<string, string | number | boolean> };
 export type DataBoxFormat = 'EMPTY' | 'TABLE' | 'IMAGE';
 export type DataBoxImage = { name: string; src: string };
