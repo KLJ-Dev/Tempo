@@ -15,7 +15,7 @@ import { info, printChars, sourceLine, sourceHasFormat } from './markdown.js';
 import { defs, clamp, copy, make, formDoc, toFlow } from './documents.js';
 import { exampleChapters, loadExampleWorkspace, EXAMPLE_REVISION } from './exampleChapters.js';
 import { updateStory, groups } from './flow.js';
-import { resizeEdges, horizontalGeometry, flowPresentation, clearFlowPosition } from './dragGeometry.js';
+import { resizeEdges, horizontalGeometry, flowPresentation, clearFlowPosition, dropPreviewKey, pointerGhostRect, relativeGhostRect, rebaseGhostRect } from './dragGeometry.js';
 import { homeHTML, initChapterDialog, removeChapters } from './chapterHome.js';
 import scene from './cover.svg';
 
@@ -1164,29 +1164,52 @@ export function mountEditor() {
     }
     return best;
   }
-  function ghostHTML(r,c,color,caption){
-    return '<div class="flowGhost" style="--tone:'+color+';left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px"><div class="flowGhostHead">'+I(defs[c.kind]?.[2]||'note',16)+'<b>'+E(label(c))+'</b></div><span>'+E(caption)+'</span></div>';
+  function paintGhost(d,r,invalid=false){
+    if(!d.ghost){
+      const el=document.createElement('div');
+      el.className='flowGhost'+(d.dir?' resizing':'');
+      el.setAttribute('aria-hidden','true');
+      el.innerHTML='<div class="flowGhostHead">'+I(defs[d.c.kind]?.[2]||'note',16)+'<b>'+E(label(d.c))+'</b></div>';
+      $('#floating').append(el);
+      d.ghost=el;
+    }
+    const el=d.ghost;
+    // Keep a single node; move on the compositor instead of rebuilding HTML.
+    el.classList.toggle('invalid',invalid);
+    el.style.transform='translate3d('+r.left+'px,'+r.top+'px,0)';
+    if(d.ghostW!==r.width){el.style.width=r.width+'px';d.ghostW=r.width;}
+    if(d.ghostH!==r.height){el.style.height=r.height+'px';d.ghostH=r.height;}
   }
-  function previewDrag() {
+  function previewDrag(){
     const d=drag;if(!d||!d.live)return;
-    const f=$('#floating'),p=rect(paper),c=d.c;
+    const c=d.c;
     if(d.dir){
-      d.resize=resizeCandidate(d);
-      if(!d.resize){f.innerHTML='';return;}
-      const r=d.resize.actual,scale=zoomPercent(D.zoom)/100;
-      f.innerHTML=ghostHTML(r,c,'#10866d',Math.round(r.width/scale)+' × '+Math.round(r.height/scale));
+      const key=d.x+','+d.y;
+      if(d.resizeKey!==key){d.resizeKey=key;d.resize=resizeCandidate(d);}
+      if(!d.resize){paintGhost(d,d.r,true);return;}
+      paintGhost(d,d.resize.actual);
       return;
     }
-    const q=(d.point=locate(d.x,d.y,c)),color=q.bad?'#ce515b':q.type?'#b97014':'#10866d';
+    const q=(d.point=locate(d.x,d.y,c));
     if(q.bad){
-      f.innerHTML='<i class="invalidDrop" style="left:'+d.x+'px;top:'+d.y+'px"></i>';
+      paintGhost(d,pointerGhostRect(d.r,d.x,d.y,d.sx,d.sy),true);
       return;
     }
-    const candidate={...c,at:q.type?q.safe:q.at,side:q.type?'center':q.side,h:d.r.height/(zoomPercent(D.zoom)/100)};
-    clearFlowPosition(candidate);
-    const r=probe(d,candidate,q);
-    f.innerHTML=(q.type?'<i class="flowArea" style="top:'+q.top+'px;left:'+p.left+'px;width:'+p.width+'px;height:'+(q.bottom-q.top)+'px"></i>':'')+
-      (r?ghostHTML(r,c,color,q.type?'서식 유지 위치':'여기에 배치'):'');
+    const base=rect(d.el.parentElement),key=dropPreviewKey(q);
+    // Do not recalculate the entire cloned document every pointer event.
+    // Rebase the cached rectangle on scroll, and measure only a changed target.
+    if(d.dropKey!==key||!d.dropRect){
+      const candidate={...c,at:q.type?q.safe:q.at,side:q.type?'center':q.side,h:d.r.height/(zoomPercent(D.zoom)/100)};
+      clearFlowPosition(candidate);
+      const r=probe(d,candidate,q);
+      d.dropKey=key;d.dropRect=r?relativeGhostRect(r,base):null;
+    }
+    if(!d.dropRect){
+      d.point={bad:'배치 위치를 계산하지 못했습니다.'};
+      paintGhost(d,pointerGhostRect(d.r,d.x,d.y,d.sx,d.sy),true);
+      return;
+    }
+    paintGhost(d,rebaseGhostRect(d.dropRect,base));
   }
   let dragPreviewFrame=0;
   function queueDragPreview(){if(dragPreviewFrame)return;dragPreviewFrame=requestAnimationFrame(()=>{dragPreviewFrame=0;previewDrag();});}
@@ -1329,7 +1352,7 @@ export function mountEditor() {
     showPop(
       a,
       '문서 편집',
-      `<p>글을 더블클릭하면 편집을 시작합니다. 표와 코드 블록은 더블클릭하면 원문이 열립니다.</p><p>여섯 점을 끌어 왼쪽이나 오른쪽에 놓으면 글이 템플릿 주변을 감쌉니다. 가운데 놓으면 문단 사이에 들어갑니다.</p><p>노란색은 Markdown 서식이 있는 곳입니다. ‘아니요’를 선택하면 해당 영역의 위나 아래에 배치합니다. Esc는 이동을 취소합니다.</p><p>테두리와 모서리 여덟 방향에서 크기를 바꿀 수 있습니다.</p><p>수정 중 톱니바퀴를 누르면 챕터 이름과 본문 배율을 바꾸거나 수정을 취소할 수 있습니다.</p>`,
+      `<p>글을 더블클릭하면 편집을 시작합니다. 표와 코드 블록은 더블클릭하면 원문이 열립니다.</p><p>여섯 점을 끌어 왼쪽이나 오른쪽에 놓으면 글이 템플릿 주변을 감쌉니다. 가운데 놓으면 문단 사이에 들어갑니다.</p><p>빨간 가상 카드는 배치할 수 없는 위치입니다. Markdown 서식이 있는 곳에 놓으면 확인창을 표시합니다. ‘아니요’를 선택하면 해당 영역의 위나 아래에 배치합니다. Esc는 이동을 취소합니다.</p><p>테두리와 모서리 여덟 방향에서 크기를 바꿀 수 있습니다.</p><p>수정 중 톱니바퀴를 누르면 챕터 이름과 본문 배율을 바꾸거나 수정을 취소할 수 있습니다.</p>`,
     );
   }
   let photoId;
