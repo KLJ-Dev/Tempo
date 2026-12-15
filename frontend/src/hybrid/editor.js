@@ -869,7 +869,7 @@ export function mountEditor() {
     const dx=(d.x-d.sx)/ (base.width/COLS),dy=(d.y-d.sy+ d.base.top-base.top)/(STEP*scale);
     const p=d.dir?resizeRect(d.c,d.start,d.dir,dx,dy):moveRect(d.c,d.start,dx,dy);
     const inside=d.y>=rect($('#bar')).bottom&&d.x>=base.left&&d.x<=base.right&&d.y>=base.top;
-    if(d.dir)return {p,r:viewportRect(p,base,scale),valid:inside&&canPlace(D.cards,d.c,p)};
+    if(d.dir)return {p,r:viewportRect(p,base,scale),valid:canPlace(D.cards,d.c,p)&&d.y>=rect($('#bar')).bottom&&d.x>=base.left-20&&d.x<=base.right+20};
     if(!inside)return {p,r:viewportRect(p,base,scale),valid:false};
     const pointer={x:(d.x-base.left)/(base.width/COLS),y:(d.y-base.top)/(STEP*scale)};
     const plan=planInsertion(D.cards,d.c,p,pointer);
@@ -1843,6 +1843,6 @@ export function mountEditor() {
     clearTimeout(liveTimer);
     clearTimeout(toastTimer);
     $('#upload').onchange = null;
-    document.body.classList.remove('reading', 'editing', 'railOpen', 'railOff', 'dragging');
+    document.body.classList.remove('reading', 'editing', 'railOpen', 'railOff', 'dragging', 'inserting');
   };
 }
