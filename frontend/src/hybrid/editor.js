@@ -432,7 +432,7 @@ export function mountEditor() {
   function itemHTML(c){
     const handles=editing?['n','ne','e','se','s','sw','w','nw'].map(dir=>'<button class="edge e-'+dir+'" data-canvas-resize="'+E(c.id)+'" data-dir="'+dir+'" title="크기 조절" aria-label="'+E(label(c))+' '+dir+' 크기 조절"></button>').join(''):'';
     const r=c.placement;
-    return '<section class="object canvasItem'+(plain(c)?' canvasText':'')+'" data-object="'+E(c.id)+'" style="left:'+r.x/COLS*100+'%;top:'+r.y*STEP+'px;width:calc('+r.w/COLS*100+'% - '+GAP+'px);height:'+(r.h*STEP-GAP)+'px">' +cardHTML(c)+handles+'</section>';
+    return '<section class="object canvasItem'+(plain(c)?' canvasText'+(r.h*STEP-GAP<32?' compactText':''):'')+'" data-object="'+E(c.id)+'" style="left:'+r.x/COLS*100+'%;top:'+r.y*STEP+'px;width:calc('+r.w/COLS*100+'% - '+GAP+'px);height:'+(r.h*STEP-GAP)+'px">' +cardHTML(c)+handles+'</section>';
   }
   function flowHTML(){
     return '<div class="canvasSurface" style="height:'+Math.max(120,bottom(D.cards)*STEP+(editing?160:8))+'px">'+D.cards.map(itemHTML).join('')+'</div>';

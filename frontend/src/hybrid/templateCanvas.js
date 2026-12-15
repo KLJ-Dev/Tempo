@@ -10,8 +10,8 @@ export const minW=c=>plain(c)?2:3;
 export const minH=c=>plain(c)?7:20;
 export function initialHeight(c,w=COLS){
  if(plain(c)){
-  const capacity=Math.max(8,Math.floor(w*2.8));
-  return Math.max(minH(c),Math.ceil((GAP+String(c.text??'').split('\n').reduce((h,l)=>h+(l.startsWith('# ')?52:l.startsWith('## ')?32:l?24:16)*Math.max(1,Math.ceil(l.length/capacity)),0))/STEP));
+  const capacity=Math.max(8,Math.floor(w*2.8)-1);
+  return Math.max(minH(c),Math.ceil((GAP+6+String(c.text??'').split('\n').reduce((h,l)=>h+(l.startsWith('# ')?52:l.startsWith('## ')?32:l?24:16)*Math.max(1,Math.ceil(l.length/capacity)),0))/STEP));
  }
  const fallback=c.kind==='calendar'?(c.showSelectedMemos?435:290):c.kind==='databox'?Math.min(620,Math.max(170,115+40*(c.rows?.length||1))):c.kind==='button'?100:c.kind==='textbox'?130:240;
  return Math.max(minH(c),Math.ceil(((c.h>0?c.h:fallback)+GAP)/STEP));
