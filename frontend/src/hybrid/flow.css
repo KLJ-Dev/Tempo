@@ -706,3 +706,13 @@
 #pop .dbLockArea legend{font-weight:600;font-size:.9rem}
 #pop [hidden]{display:none!important}
 .standardTemplate .stdActionButton{width:100%;background:var(--accent,#527f75);color:white;font-weight:600;padding:9px 12px;border:0;border-radius:7px;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+
+/* One Menu template, five navigation presentations. */
+.tempoMenu{display:flex;gap:6px;min-width:0;flex-wrap:wrap;align-items:flex-start}
+.tempoMenu .menuLink{display:flex;gap:6px;align-items:center;justify-content:space-between;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:left;padding:8px 10px;border:1px solid #e4e7ec;border-radius:6px;background:transparent;cursor:pointer}
+.tempoMenu .menuLink span{min-width:0;overflow-wrap:anywhere}.tempoMenu .menuLink[aria-current]{background:#e1ede9;color:#315f56;border-color:#aac7be}.tempoMenu .menuLink[aria-disabled=true]{opacity:.55}
+.tempoMenu.menu-tab{flex-wrap:nowrap;overflow-x:auto;align-items:stretch}.tempoMenu.menu-tab .menuLink{flex:1 0 auto;border-width:0 0 2px;border-radius:0}
+.tempoMenu.menu-side,.tempoMenu.menu-tree{display:grid;gap:4px;width:100%}.tempoMenu.menu-side .menuLink,.tempoMenu.menu-tree .menuLink{width:100%}
+.tempoMenu.menu-tile{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}.tempoMenu.menu-tile .menuLink{flex-direction:column;justify-content:center;min-height:64px;text-align:center}
+.tempoMenu details{min-width:0;max-width:100%;border:1px solid #e4e7ec;border-radius:6px;padding:5px}.tempoMenu summary{padding:4px 7px;cursor:pointer;overflow-wrap:anywhere}.tempoMenu .menuChildren{display:grid;gap:4px;padding:4px 0 0 10px}.tempoMenu.menu-dropdown .menuChildren{padding-left:0}.tempoMenu.menu-dropdown details{flex:1 1 90px}
+.menuEmpty{padding:8px;color:#667085;font-size:.8rem}#menuSettings{display:grid;gap:8px}.menuConfigItems{display:grid;gap:6px;max-height:270px;overflow:auto}.menuConfigItem{display:grid;gap:5px;border:1px solid #e4e7ec;border-radius:6px;padding:8px}.menuConfigHead{display:flex;align-items:center;gap:5px}.menuConfigHead strong{margin-right:auto}.menuConfigHead button{padding:4px 8px}

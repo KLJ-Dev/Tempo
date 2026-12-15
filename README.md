@@ -36,7 +36,7 @@ Tempo
 
 - Chapter: 웹페이지처럼 구성하는 독립 화면. Moment: 내부 템플릿을 묶는 컨테이너. Template: 배치되는 실제 기능.
 - 예시 개편 시 기존 및 신규 하이브리드 로컬 환경을 일정 관리, 학습 노트, 가계부, 프로젝트 관리, 일상과 습관 예시 챕터 5종으로 최초 1회 교체한다. 기존 저장 JSON은 별도 백업 키에 보존하고, 교체 이후 편집/삭제/추가를 정상 저장한다. 예시 추가 버튼은 제거한다.
-- DataBox 열 구조 잠금과 기본 Button(안내 메시지/동일 Chapter 이동)을 지원한다. 잠금은 행·셀 데이터 편집을 제한하지 않으며 서버 권한과는 별개다.
+- DataBox 열 구조 잠금과 기본 Button(안내 메시지/동일 Chapter 이동)을 지원한다. Menu는 하나의 템플릿에서 Tab/Side/Tree/Tile/DropDown 표시 형식을 선택해 동일 Chapter 템플릿으로 이동한다. Search는 추가하지 않는다. 잠금은 행·셀 데이터 편집을 제한하지 않으며 서버 권한과는 별개다.
 - 초기 템플릿은 Calendar와 DataBox 두 종류. 기본 하이브리드에는 TextBox/이미지/AI 및 CheckList, Timeline, Chart, Metric, Progress, Habit, D-Day, Timer, Gallery의 로컬 구현을 추가한다(Board 제외). 신규 DataBox는 빈 카드의 + 버튼에서 이미지 또는 테이블 양식을 선택합니다. 데이터 원본과 화면 인스턴스를 분리하고 일정 데이터를 복제하지 않습니다.
 - 메인 UI의 시각 스타일은 Signature(1안)+Focus(3안) 결합형으로 사용자 선택 확정. 메인 UI는 5안 작업형(Chapter/Moment/Template 상세 수정은 버튼 인접 팝오버), 로그인/가입은 3안 좌우 분할형. 네이버·카카오·Google 계정 인증은 후속 기능입니다.
 - Instagram 수준의 절제된 색상과 부드러운 조형을 적용합니다. 감성은 일기장, 몰입감은 Football Manager, 편의성은 iOS, 자유도는 Android를 참고합니다. 구체적인 UI 서체·디자인 토큰은 미확정입니다.

@@ -8,6 +8,7 @@ import {
   zoomPercent,
 } from './templateTools.js';
 import { $, $$, E, I, bIcon } from './dom.js';
+import { menuDraft, menuSettingsHTML, menuDraftAction, menuStyle, menuItems } from './menuTemplate.js';
 import { columnDesign, setColumnDesign, clampWidth, fitWidth, hybridTracks, designForm } from './columnDesign.js';
 import { isStandard, standardHTML, updateStandard, standardAction, output as standardOutput, timerText } from './standardTemplates.js';
 import { ensureIdentity, dataset, validSource, createDraft, chooseSource, saveConnection, connectionHTML, connectionPreview, linkedHTML } from './dataConnection.js';
@@ -77,7 +78,7 @@ export function mountEditor() {
       ? (c.showSelectedMemos === true ? 435 : 286)
       : c.kind === 'databox'
         ? Math.min(620, (editing ? 140 : 115) + 40 * (c.connection ? dataset(D.cards,c).rows.length : c.rows.length))
-        : c.kind==='button'?100:194;
+        : c.kind==='button'?100:c.kind==='menu'?Math.min(620,110+(c.standard.style==='tab'?0:c.standard.style==='tile'?Math.ceil(menuItems(c.standard).length/3)*48:menuItems(c.standard).length*34)):194;
   }
   function cardHTML(c, side = '', style = '') {
     if (['markdown', 'textbox', 'image'].includes(c.kind)) return special(c);
@@ -128,12 +129,14 @@ export function mountEditor() {
     draftBox = null;
     draftConnection = null;
     draftColumn = null;
+    draftMenu = null;
     pendingChapterDelete = [];
     pop.hidden = true;
     pop.innerHTML = '';
     anchor = null;
   }
-  let draftConnection = null;
+  let draftConnection = null, draftMenu = null;
+  function paintMenu(c){const panel=$('#menuSettings',pop);if(panel&&draftMenu){panel.innerHTML=menuSettingsHTML(draftMenu,c,D.cards,label);placePop();}}
   let selectedColumn=null, columnDrag=null, draftColumn=null;
   function columnInfo(c,key) {
     if(c.connection){const d=dataset(D.cards,c),f=d.fields.find(x=>x.id===key);return f?{name:f.name,values:d.rows.map(r=>r.values[key])}:null;}
@@ -174,6 +177,7 @@ export function mountEditor() {
  ${c.kind === 'calendar' ? `<label class="calendarMemoOption"><input type="checkbox" id="showSelectedMemos" ${c.showSelectedMemos === true ? 'checked' : ''}> 선택 날짜 메모 표시</label>` : ''}
  ${c.kind === 'databox' ? `<label class="dbWrapOption"><input type="checkbox" id="columnLock" ${c.columnsLocked===true?'checked':''}> 열 구조 잠금</label><small>잠금 중에도 행과 셀은 편집할 수 있습니다.</small><fieldset id="connectionLockArea" class="connectionSettings dbLockArea" ${c.columnsLocked===true?'disabled':''}><legend>데이터 연결</legend><div id="connectionSettings"></div></fieldset>` : ''}
  ${c.kind === 'button' ? buttonSettings(c) : ''}
+ ${c.kind === 'menu' ? '<section id="menuSettings"></section>' : ''}
  <div class="popRow"><button class="flat" data-act="autoHeight">높이 맞춤</button><button data-act="applyName" class="btn primary">적용</button></div>
  <div class="popDanger"><button data-act="del" class="flat danger">${I('trash', 16)}템플릿 삭제</button></div>`,
     );
@@ -183,6 +187,7 @@ export function mountEditor() {
       paintBg();
     }
     if (c.kind === 'databox') { draftConnection = createDraft(D.cards,c); paintConnection(c); }
+    if(c.kind==='menu'){draftMenu=menuDraft(c,D.cards);paintMenu(c);}
     // Opening settings is not a text-input action. Let the user focus a field.
   }
   function dayEdit(a, c) {
@@ -533,7 +538,7 @@ export function mountEditor() {
       0,
       0,
       cover ? 100 : 45,
-      { textbox: cover ? 154 : 130, calendar: 290, databox: 254, ai: 240, image: 225, button:100 }[kind] ?? 240,
+      { textbox: cover ? 154 : 130, calendar: 290, databox: 254, ai: 240, image: 225, button:100, menu:0 }[kind] ?? 240,
     );
     c.at = cover ? 0 : story().text.split('\n').length;
     c.side = cover ? 'center' : 'right';
@@ -906,6 +911,7 @@ export function mountEditor() {
     };reader.onerror=()=>toast('파일을 읽을 수 없습니다.');reader.readAsDataURL(file);
   });
   listen(pop, 'change', (e) => {
+    if(draftMenu){const t=e.target;if(t.id==='menuStyle'){draftMenu.style=menuStyle(t.value);paintMenu(card(pop.dataset.id));}else if(t.dataset.menuField==='targetId'){const item=draftMenu.items[Number(t.dataset.index)];if(item)item.targetId=t.value;}return;}
     if(e.target.id==='columnLock'){const area=$('#connectionLockArea',pop);if(area)area.disabled=e.target.checked;return;}
     if(e.target.id==='buttonAction'){const navigate=e.target.value==='navigate';$('#buttonMessageField',pop).hidden=navigate;$('#buttonTargetField',pop).hidden=!navigate;placePop();return;}
     if (!draftConnection||$('#columnLock',pop)?.checked) return;
@@ -925,6 +931,7 @@ export function mountEditor() {
     paintConnection(c);
   });
   listen(pop, 'input', (e) => {
+    if(draftMenu){const t=e.target,key=t.dataset.menuField,item=draftMenu.items[Number(t.dataset.index)];if(item&&['label','group'].includes(key))item[key]=t.value;return;}
     if(!draftConnection||$('#columnLock',pop)?.checked)return;
     const t=e.target, source=D.cards.find(x=>x.id===draftConnection.sourceId);
     if(t.dataset.linkAlias!==undefined) { const field=dataset(D.cards,source).fields[Number(t.dataset.linkAlias)]; if(field&&draftConnection.fields[field.id])draftConnection.fields[field.id].alias=t.value; }
@@ -1371,6 +1378,16 @@ export function mountEditor() {
       if(act==='columnFit'){ $('#dbColumnWidth').value=fitColumn(c,key,$('#dbColumnName').value);return; }
       if(act==='columnReset'){closePop();change(()=>setColumnDesign(c,key,null));return;}
       if(act==='columnApply'){const name=$('#dbColumnName').value.trim();if(!name){toast('열 이름을 입력하세요.');return;}const s={width:clampWidth($('#dbColumnWidth').value),align:$('#dbColumnAlign').value,wrap:$('#dbColumnWrap').checked};const info=columnInfo(c,key);if(!info)return;closePop();change(()=>{if(name!==info.name)renameColumn(c,key,name);setColumnDesign(c,key,s);});return;}
+    }
+    if(c?.kind==='menu'&&['menuAdd','menuRemove','menuUp','menuDown'].includes(act)){if(editing&&inside&&draftMenu){menuDraftAction(draftMenu,act,Number(a.dataset.index));paintMenu(c);}return;}
+    if(act==='runMenu'&&c?.kind==='menu'){
+      const item=menuItems(c.standard)[Number(a.dataset.index)];
+      const target=item?.targetUid&&D.cards.find(x=>x!==c&&x.dataUid===item.targetUid);
+      const el=target&&getEl(target.id);
+      if(!el){toast('이동 대상이 없습니다. 메뉴 설정을 확인하세요.');return;}
+      a.closest('nav')?.querySelectorAll('[aria-current]').forEach(x=>x.removeAttribute('aria-current'));a.setAttribute('aria-current','location');
+      if(c.standard.style==='dropdown')a.closest('details')?.removeAttribute('open');
+      navigate(el);return;
     }
     if(act==='runButton'&&c?.kind==='button'){
       const s=c.standard;
@@ -1890,6 +1907,8 @@ export function mountEditor() {
         const showMemos = $('#showSelectedMemos')?.checked;
         const lock=$('#columnLock',pop)?.checked===true, wasLocked=c.columnsLocked===true;
         const pending=wasLocked&&lock?null:draftConnection;
+        const menuPending=c.kind==='menu'?draftMenu:null;
+        if(menuPending&&menuPending.items.some(x=>!x.label.trim()||!D.cards.some(t=>t!==c&&t.id===x.targetId))){toast('메뉴 이름과 이동 대상을 확인하세요.');break;}
         const buttonAction=c.kind==='button'?$('#buttonAction',pop)?.value:null;
         const message=c.kind==='button'?$('#buttonMessage',pop)?.value.trim():'';
         const target=buttonAction==='navigate'?D.cards.find(x=>x!==c&&x.id===$('#buttonTarget',pop)?.value):null;
@@ -1907,6 +1926,7 @@ export function mountEditor() {
             if(!lock)delete c.lockedFields;
             c.columnsLocked=lock;
           }
+          if(menuPending){c.standard={style:menuStyle(menuPending.style),items:menuPending.items.map(x=>{const t=D.cards.find(t=>t!==c&&t.id===x.targetId);ensureIdentity(t);return {label:x.label.trim(),group:x.group.trim(),targetUid:t.dataUid};})};}
           if(c.kind==='button'){
             if(target)ensureIdentity(target);
             c.standard={...c.standard,action:buttonAction==='navigate'?'navigate':'message',message:message||'',targetUid:target?.dataUid??''};
