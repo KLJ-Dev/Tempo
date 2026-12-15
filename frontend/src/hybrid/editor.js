@@ -15,6 +15,7 @@ import { info, printChars, sourceLine, sourceHasFormat } from './markdown.js';
 import { defs, clamp, copy, make, formDoc, toFlow } from './documents.js';
 import { exampleChapters, loadExampleWorkspace, EXAMPLE_REVISION } from './exampleChapters.js';
 import { updateStory, groups } from './flow.js';
+import { resizeEdges, horizontalGeometry, flowPresentation, clearFlowPosition } from './dragGeometry.js';
 import { homeHTML, initChapterDialog, removeChapters } from './chapterHome.js';
 import scene from './cover.svg';
 
@@ -421,7 +422,7 @@ export function mountEditor() {
   }
   function itemHTML(c) {
     const side = c.side || 'center',
-      w = c.w;
+      presentation = flowPresentation(c);
     const handles = editing
       ? ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
           .map(
@@ -430,7 +431,7 @@ export function mountEditor() {
           )
           .join('')
       : '';
-    return `<section class="object ${side}" style="width:${w}%" data-object="${c.id}">${cardHTML(c)}${handles}</section>`;
+    return `<section class="object ${side}${presentation.classes}" style="${presentation.style}" data-object="${c.id}">${cardHTML(c)}${handles}</section>`;
   }
   function flowHTML() {
     let c = story(),
@@ -943,7 +944,7 @@ export function mountEditor() {
       lines = story().text.split('\n'),
       ranges = groups(lines);
     const side =
-      small() || c.w > 68
+      narrowFlow() || c.w > 68
         ? 'center'
         : x < p.left + p.width * 0.37
           ? 'left'
@@ -1045,6 +1046,7 @@ export function mountEditor() {
       }
       c.at = at;
       c.side = safe || point.type ? 'center' : point.side;
+      clearFlowPosition(c);
       if (point.relative) {
         D.cards.splice(D.cards.indexOf(c), 1);
         D.cards.splice(D.cards.findIndex((o) => o.id === point.relative) + Number(point.after), 0, c);
@@ -1073,43 +1075,119 @@ export function mountEditor() {
     };
     dialog.showModal();
   }
-  function previewDrag() {
-    const d = drag;
-    if (!d || !d.live) return;
-    const f = $('#floating'),
-      p = rect(paper),
-      c = d.c;
-    if (d.dir) {
-      const scale = zoomPercent(D.zoom) / 100;
-      const dx = (d.x - d.sx) * (d.dir.includes('w') ? -1 : 1),
-        dy = (d.y - d.sy) * (d.dir.includes('n') ? -1 : 1);
-      d.w =
-        !small() && /[we]/.test(d.dir)
-          ? clamp(
-              ((d.r.width + dx) * 100) / (p.width - 10 * scale),
-              Math.min(100, (19000 * scale) / (p.width - 10 * scale)),
-              100,
-            )
-          : c.w;
-      d.h = /[ns]/.test(d.dir) ? clamp((d.r.height + dy) / scale, 96, 1600) : d.r.height / scale;
-      d.el.style.width = d.w + '%';
-      d.el.style.height = d.h + 'px';
-      f.innerHTML = `<b class="flowMsg">${Math.round(rect(d.el).width)} × ${Math.round(d.h)}</b>`;
-    } else {
-      const q = (d.point = locate(d.x, d.y, c)),
-        color = q.bad ? '#ce515b' : q.type ? '#b97014' : '#10866d';
-      if (q.bad) {
-        f.innerHTML = `<i class="invalidDrop" style="left:${d.x}px;top:${d.y}px"></i>`;
-        return;
+  const narrowFlow=()=>small()||innerWidth<=600;
+  function storyBounds(){
+    const el=$('.story',paper),r=rect(el),css=getComputedStyle(el),s=zoomPercent(D.zoom)/100;
+    return {left:r.left+parseFloat(css.paddingLeft||0)*s,right:r.right-parseFloat(css.paddingRight||0)*s,top:r.top+parseFloat(css.paddingTop||0)*s};
+  }
+  // Measure the candidate in a detached copy of the same CSS flow. The active
+  // document, selection, input state and pointer capture are not changed.
+  function probe(d,candidate,point=null){
+    const original=d.el.parentElement,base=rect(original);
+    if(!d.probe){
+      d.probe=original.cloneNode(true);
+      d.probe.removeAttribute('data-id');d.probe.removeAttribute('id');
+      d.probe.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+      d.probe.setAttribute('aria-hidden','true');d.probe.inert=true;
+      d.probe.style.cssText='position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;width:'+original.offsetWidth+'px;box-sizing:border-box;z-index:-1';
+      d.probeObject=[...d.probe.children].find(x=>x.dataset.object===d.c.id);
+    }
+    const shadow=d.probe,ghost=d.probeObject;
+    if(!ghost)return null;
+    const sameAnchor=!point&&candidate.at===d.c.at;
+    const presentation=flowPresentation(candidate);
+    ghost.className='object '+(candidate.side||'center')+presentation.classes;
+    ghost.style.cssText=presentation.style+'height:'+candidate.h+'px';
+    // Reinsert on each probe, including when the pointer returns to the original anchor.
+    ghost.remove();
+    const children=[...shadow.children];
+    let before=null;
+    if(point?.relative){
+      const relative=children.find(x=>x.dataset.object===point.relative);
+      before=relative?(point.after?relative.nextSibling:relative):null;
+    }else{
+      const order=D.cards.indexOf(d.c);
+      before=children.find(el=>{
+        if(el.dataset.object){
+          const other=card(el.dataset.object);
+          return other&&(other.at>candidate.at||(other.at===candidate.at&&D.cards.indexOf(other)>order));
+        }
+        return el.dataset.start!==undefined&&Number(el.dataset.start)>=candidate.at;
+      })||null;
+    }
+    shadow.insertBefore(ghost,before);
+    paper.append(shadow);
+    try{
+      const sr=rect(shadow),r=rect(ghost),left=base.left+r.left-sr.left,top=base.top+r.top-sr.top;
+      return {left,top,right:left+r.width,bottom:top+r.height,width:r.width,height:r.height};
+    }finally{shadow.remove();}
+  }
+  function resizeCandidate(d){
+    const bounds=storyBounds(),scale=zoomPercent(D.zoom)/100,c=d.c;
+    const body=$('.blockBody',d.el),minBody=body?body.offsetHeight+6+(isSource(c)&&c.background?40:0):100;
+    const desired=resizeEdges(d.r,d.dir,d.x-d.sx,d.y-d.sy,bounds,scale,narrowFlow(),minBody);
+    const changeWidth=/[we]/.test(d.dir)&&!narrowFlow(),changeHeight=/[ns]/.test(d.dir);
+    const horizontal=horizontalGeometry(desired,bounds);
+    const next={...c,w:changeWidth?horizontal.w:c.w,h:changeHeight?desired.height/scale:d.r.height/scale};
+    if(changeWidth)next.flowInset=horizontal.inset;
+    // North resizing may cross a text-line boundary. Move the anchor only
+    // to a safe whole-block boundary, never into a protected Markdown range.
+    const anchors=[c.at];
+    if(d.dir.includes('n')&&desired.top<d.r.top-1){
+      const ranges=groups(story().text.split('\n'));
+      const near=$$('.story > [data-start]',paper).filter(el=>rect(el).top<=desired.top+1)
+        .map(el=>{const i=Number(el.dataset.start);return {at:ranges[i]?.a??i,y:rect(el).top};})
+        .sort((a,b)=>b.y-a.y).slice(0,4);
+      for(const a of [...near,{at:0}])if(a.at<=c.at&&!anchors.includes(a.at))anchors.push(a.at);
+    }
+    let best=null;
+    for(const at of anchors){
+      const candidate={...next,at,flowTop:0};
+      const baseline=probe(d,candidate);
+      if(!baseline)continue;
+      // A float can be pushed down by adjacent cards. Do not overlap them
+      // or force a negative margin. Use the closest feasible actual position.
+      const gap=desired.top-baseline.top;
+      candidate.flowTop=clamp(gap/scale,0,1600);
+      let actual=probe(d,candidate);
+      if(!actual)continue;
+      // Adjacent block margins can collapse; compensate once using measured geometry.
+      const correction=(desired.top-actual.top)/scale;
+      if(Math.abs(correction)>1&&candidate.flowTop+correction>=0&&candidate.flowTop+correction<=1600){
+        candidate.flowTop+=correction;actual=probe(d,candidate)||actual;
       }
-      const w = q.side === 'center' || q.type ? p.width : (p.width * c.w) / 100;
-      const left = q.side === 'right' && !q.type ? p.right - w : p.left;
-      f.innerHTML = `<div style="--tone:${color}"><i class="flowLine" style="top:${q.y}px;left:${left}px;width:${w}px"></i>${q.type ? `<i class="flowArea" style="top:${q.top}px;left:${p.left}px;width:${p.width}px;height:${q.bottom - q.top}px"></i>` : ''}</div>`;
+      if(d.dir.includes('n')){
+        candidate.h=clamp((desired.bottom-actual.top)/scale,Math.max(100,minBody),1600);
+        actual=probe(d,candidate)||actual;
+      }
+      const error=Math.abs(actual.top-desired.top)+Math.abs(actual.left-desired.left)+Math.abs(actual.right-desired.right)+Math.abs(actual.bottom-desired.bottom);
+      if(!best||error<best.error){best={candidate,actual,error};if(error<2)break;}
+    }
+    return best;
+  }
+  function ghostHTML(r,c,color,caption){
+    return '<div class="flowGhost" style="--tone:'+color+';left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px"><div class="flowGhostHead">'+I(defs[c.kind]?.[2]||'note',16)+'<b>'+E(label(c))+'</b></div><span>'+E(caption)+'</span></div>';
+  }
+  function previewDrag() {
+    const d=drag;if(!d||!d.live)return;
+    const f=$('#floating'),p=rect(paper),c=d.c;
+    if(d.dir){
+      d.resize=resizeCandidate(d);
+      if(!d.resize){f.innerHTML='';return;}
+      const r=d.resize.actual,scale=zoomPercent(D.zoom)/100;
+      f.innerHTML=ghostHTML(r,c,'#10866d',Math.round(r.width/scale)+' × '+Math.round(r.height/scale));
       return;
     }
-    const label = $('.flowMsg', f);
-    label.style.left = clamp(d.x + 15, 5, innerWidth - label.offsetWidth - 8) + 'px';
-    label.style.top = clamp(d.y + 17, 8, innerHeight - 55) + 'px';
+    const q=(d.point=locate(d.x,d.y,c)),color=q.bad?'#ce515b':q.type?'#b97014':'#10866d';
+    if(q.bad){
+      f.innerHTML='<i class="invalidDrop" style="left:'+d.x+'px;top:'+d.y+'px"></i>';
+      return;
+    }
+    const candidate={...c,at:q.type?q.safe:q.at,side:q.type?'center':q.side,h:d.r.height/(zoomPercent(D.zoom)/100)};
+    clearFlowPosition(candidate);
+    const r=probe(d,candidate,q);
+    f.innerHTML=(q.type?'<i class="flowArea" style="top:'+q.top+'px;left:'+p.left+'px;width:'+p.width+'px;height:'+(q.bottom-q.top)+'px"></i>':'')+
+      (r?ghostHTML(r,c,color,q.type?'서식 유지 위치':'여기에 배치'):'');
   }
   function finishDrag(cancel = false) {
     const d = drag;
@@ -1126,10 +1204,9 @@ export function mountEditor() {
       return;
     }
     if (d.dir) {
-      change(() => {
-        d.c.w = d.w;
-        d.c.h = d.h;
-      });
+      if(!d.resize){render();return;}
+      const {candidate}=d.resize;
+      change(()=>{Object.assign(d.c,{w:candidate.w,h:candidate.h,at:candidate.at,flowTop:candidate.flowTop});if(Number.isFinite(candidate.flowInset))d.c.flowInset=candidate.flowInset;});
       return;
     }
     if (!d.point || d.point.bad) {
@@ -1145,7 +1222,7 @@ export function mountEditor() {
   function beginDrag(d) {
     d.live = true;
     document.body.classList.add('dragging');
-    if (!d.dir) d.el.classList.add('moving');
+    d.el.classList.add('moving');
     function tick() {
       if (drag !== d || d.armed || d.dir) return;
       let dy = d.y < 95 ? -9 : d.y > innerHeight - 45 ? 9 : 0;
@@ -1187,7 +1264,7 @@ export function mountEditor() {
       sx: e.clientX,
       sy: e.clientY,
       pid: e.pointerId,
-      dir: a.dataset.dir,
+      dir: a.dataset.resize ? (a.dataset.dir||'se') : undefined,
     };
     a.setPointerCapture(e.pointerId);
   });
@@ -1220,11 +1297,9 @@ export function mountEditor() {
     let c = card(el.closest('.object').dataset.object),
       dx = (key === 'ArrowRight') - (key === 'ArrowLeft'),
       dy = (key === 'ArrowDown') - (key === 'ArrowUp');
+    if(el.dataset.resize){const object=el.closest('.object'),r=rect(object),dir=el.dataset.dir||'se',scale=zoomPercent(D.zoom)/100;const d={c,el:object,r,dir,sx:0,sy:0,x:dx*20*scale,y:dy*20*scale};const result=resizeCandidate(d);if(result){const v=result.candidate;change(()=>{Object.assign(c,{w:v.w,h:v.h,at:v.at,flowTop:v.flowTop});if(Number.isFinite(v.flowInset))c.flowInset=v.flowInset;});$$('[data-resize]',getEl(c.id)?.parentElement||paper).find(x=>x.dataset.resize===c.id&&x.dataset.dir===el.dataset.dir)?.focus({preventScroll:true});}return;}
     change(() => {
-      if (el.dataset.resize) {
-        c.w = clamp(c.w + dx * 3, 25, 100);
-        c.h = clamp((c.h || natural(c)) + dy * 20, 96, 1600);
-      } else {
+      {
         let gs = groups(story().text.split('\n'));
         c.at = clamp(
           dy < 0 ? (gs[c.at - 1]?.a ?? 0) : dy > 0 ? (gs[c.at]?.z ?? gs.length - 1) + 1 : c.at,
@@ -1232,6 +1307,7 @@ export function mountEditor() {
           gs.length,
         );
         if (dx) c.side = dx < 0 ? 'left' : 'right';
+        clearFlowPosition(c);
       }
     });
   }
@@ -2047,7 +2123,7 @@ export function mountEditor() {
     'scroll',
     () => {
       if (!pop.hidden) placePop();
-      if (drag?.armed) previewDrag();
+      if (drag?.live&&!drag.dir) previewDrag();
     },
     { passive: true },
   );
