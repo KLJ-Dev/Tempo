@@ -133,6 +133,7 @@ export function mountEditor() {
     pendingChapterDelete = [];
     pop.hidden = true;
     pop.innerHTML = '';
+    delete pop.dataset.after;
     anchor = null;
   }
   let draftConnection = null;
@@ -429,7 +430,7 @@ export function mountEditor() {
   const story=()=>D.story;
   function setBody(c,value){c.text=value;}
   function itemHTML(c,row,index){
-    const tools=editing?'<button class="blockPlus" data-act="blockAdd" data-block="'+E(c.id)+'" title="아래에 블록 추가" aria-label="아래에 블록 추가">'+I('plus',16)+'</button>':'';
+    const tools=editing?'<div class="blockTools"><button class="blockPlus" data-act="blockAdd" data-block="'+E(c.id)+'" title="아래에 블록 추가" aria-label="아래에 블록 추가">'+I('plus',16)+'</button><button class="blockGrip" data-grab="'+E(c.id)+'" title="블록 이동" aria-label="'+E(label(c))+' 이동">'+I('grip',18)+'</button></div>':'';
     const divider=editing&&index<row.length-1?'<button class="blockDivider" data-block-divider="'+E(c.id)+'" title="열 너비 조절" aria-label="열 너비 조절"></button>':'';
     return '<section class="object blockItem" data-object="'+E(c.id)+'">'+tools+cardHTML(c)+divider+'</section>';
   }
@@ -537,6 +538,7 @@ export function mountEditor() {
   }
   function endEdit(save) {
     if (drag) cancelDrag();
+    cancelBlockColumn();
     commitLive();
     closePop();
     const old = prevState;
@@ -622,8 +624,9 @@ export function mountEditor() {
     return { c, j, lines, m: lineModel(c, lines[j]) };
   }
   function setCaret(id, j, n) {
-    const row = $('[data-line="' + j + '"]', getEl(id));
-    if (!row) return;
+    const el=getEl(id);if(!el)return;
+    const row = $('[data-line="' + j + '"]', el);
+    if (!row){const raw=$('.rawInput',el);if(raw){raw.focus({preventScroll:true});const pos=clamp(n,0,raw.value.length);raw.setSelectionRange(pos,pos);}return;}
     row.focus({ preventScroll: true });
     const w = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
     let t = w.nextNode();
@@ -900,8 +903,6 @@ export function mountEditor() {
     const r=q.line,el=d.targetHighlight;el.hidden=false;
     el.style.transform='translate3d('+r.left+'px,'+r.top+'px,0)';el.style.width=r.width+'px';el.style.height=r.height+'px';
   }
-  // The old warning dialog is not needed: a whole block is never split by a drop.
-  const dialog=document.createElement('dialog');
   function paintGhost(d,r,invalid=false){
     if(!d.ghost){
       const el=document.createElement('div');
@@ -952,7 +953,7 @@ export function mountEditor() {
     document.body.classList.add('dragging');
     d.el.classList.add('moving');
     function tick() {
-      if (drag !== d || d.armed || d.dir) return;
+      if (drag !== d) return;
       let dy = d.y < 95 ? -9 : d.y > innerHeight - 45 ? 9 : 0;
       if (dy) {
         window.scrollBy(0, dy);
@@ -1025,7 +1026,7 @@ export function mountEditor() {
     else if(key==='ArrowLeft'){target=row[j-1];mode='left';}
     else if(key==='ArrowRight'){target=row[j+1];mode='right';}
     if(target&&canMoveBlock(D.cards,c.id,target.id,mode)){
-      change(()=>moveBlock(D.cards,c.id,target.id,mode));$('[data-grab]',getEl(c.id))?.focus({preventScroll:true});
+      change(()=>moveBlock(D.cards,c.id,target.id,mode));$('[data-grab]',getEl(c.id)?.parentElement)?.focus({preventScroll:true});
     }
   }
   let blockColumnDrag=null;
@@ -1774,7 +1775,6 @@ export function mountEditor() {
     true,
   );
   listen(document, 'click', (e) => {
-    if (dialog.contains(e.target)) return;
     if (swallow || drag) {
       e.preventDefault();
       return;
@@ -1786,7 +1786,7 @@ export function mountEditor() {
     }
   });
   listen(document, 'keydown', (e) => {
-    if (dialog.open || chapterDialog.open || e.isComposing || e.keyCode === 229) return;
+    if (chapterDialog.open || e.isComposing || e.keyCode === 229) return;
     const el = e.target,
       ctrl = e.ctrlKey || e.metaKey;
     if (e.key === 'Escape') {
@@ -1884,7 +1884,7 @@ export function mountEditor() {
   return () => {
     lifecycle.abort();
     clearInterval(standardClock);
-    dialog.remove();
+    cancelBlockColumn();
     $('#floating').innerHTML='';
     drag = null;
     observer.disconnect();

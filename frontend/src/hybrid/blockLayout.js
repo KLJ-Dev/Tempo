@@ -71,13 +71,13 @@ export function moveBlock(cards,id,target,mode){
  if(!canMoveBlock(cards,id,target,mode))return false;
  const source=cards.find(c=>c.id===id),dest=cards.find(c=>c.id===target);
  let rows=blockRows(cards),from=rows.find(r=>r.includes(source));
- const same=from.includes(dest),originalIndex=from.indexOf(source);
+ const same=from.includes(dest),originalIndex=from.indexOf(source),oldWeight=weight(source);
  from.splice(originalIndex,1);
  if(!from.length)rows=rows.filter(r=>r!==from);
  const to=rows.find(r=>r.includes(dest));
  clearPosition(source);
  if(mode==='left'||mode==='right'){
-  if(!same||!from.length)source.blockWeight=to.reduce((s,c)=>s+weight(c),0)/to.length;
+  source.blockWeight=same?oldWeight:to.reduce((s,c)=>s+weight(c),0)/to.length;
   to.splice(to.indexOf(dest)+(mode==='right'?1:0),0,source);
  }else rows.splice(rows.indexOf(to)+(mode==='after'?1:0),0,[source]);
  for(const row of rows)groupRow(row);

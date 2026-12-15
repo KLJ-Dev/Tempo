@@ -713,3 +713,17 @@
 @container(max-width:530px){.blockRow{grid-template-columns:minmax(0,1fr)!important;gap:10px}.blockDivider{display:none}}
 @media(max-width:600px){.blockRow{grid-template-columns:minmax(0,1fr)!important;gap:10px}.blockDivider{display:none}#paper .blockStory{padding-left:16px;padding-right:5px}}
 @media(pointer:coarse){.editing #paper .plainBlock .wActions,.editing .blockPlus{opacity:1}.blockPlus{left:-19px;width:19px;min-height:30px}.editing #paper .plainBlock .blockBody{padding-right:65px}}
+
+/* Notion-like left block toolbar, separate from the template's own settings. */
+#paper .blockStory{padding-left:48px}
+#paper .blockItem .wActions .grip{display:none}
+.blockTools{position:absolute;top:2px;left:-43px;display:flex;align-items:center;gap:1px;z-index:8;opacity:0}
+.blockItem:hover>.blockTools,.blockItem:focus-within>.blockTools{opacity:1}
+.blockTools .blockPlus,.blockGrip{position:static;width:20px;height:27px;min-width:20px;min-height:27px;display:grid;place-items:center;opacity:1;padding:0;background:transparent;border:0;border-radius:4px;color:#8992a1}
+.blockGrip{cursor:grab;touch-action:none}
+.blockGrip:hover,.blockPlus:hover{background:var(--pale)}
+.blockRow.multi{gap:48px}
+.blockRow.multi .blockDivider{right:-28px}
+@container(max-width:530px){.blockRow.multi{gap:10px}.blockRow.multi .blockDivider{display:none}}
+@media(max-width:600px){.blockRow.multi{gap:10px}#paper .blockStory{padding-left:44px}}
+@media(pointer:coarse){.editing .blockTools{opacity:1}.blockTools .blockPlus,.blockGrip{height:32px;min-height:32px}}
