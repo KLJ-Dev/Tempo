@@ -39,6 +39,14 @@ export function mountEditor() {
       .join('');
   }
   const week = ['일', '월', '화', '수', '목', '금', '토'];
+  const selectedDates = new Map();
+  const selectionKey = (c) => current + ':' + c.id;
+  const selectedDay = (c) => {
+    const [y, m] = c.ym, now = new Date();
+    const chosen = selectedDates.get(selectionKey(c));
+    return chosen?.[0] === y && chosen?.[1] === m ? chosen[2] : (now.getFullYear() === y && now.getMonth() === m ? now.getDate() : 1);
+  };
+  const memoLines = (value) => String(value ?? '').split(/\r?\n/).filter(line => line.trim());
   function calHTML(c) {
     const now = new Date();
     let [y, m] = c.ym,
@@ -53,13 +61,16 @@ export function mountEditor() {
       const k = [y, m, d].join('-'),
         ev = c.events[k],
         lab = `${y}년 ${m + 1}월 ${d}일 ${ev || '일정 입력'}`;
-      h += `<button class="day ${ev ? 'event' : ''} ${k === [now.getFullYear(), now.getMonth(), now.getDate()].join('-') ? 'today' : ''}" data-act="day" data-day="${d}" title="${E(lab)}" aria-label="${E(lab)}">${d}</button>`;
+      h += `<button class="day ${c.showSelectedMemos === true && d === selectedDay(c) ? 'memoSelected' : ''} ${ev ? 'event' : ''} ${k === [now.getFullYear(), now.getMonth(), now.getDate()].join('-') ? 'today' : ''}" data-act="day" data-day="${d}" aria-pressed="${d === selectedDay(c)}" title="${E(lab)}" aria-label="${E(lab)}">${d}</button>`;
     }
-    return h + '</div>';
+    h += '</div>';
+    if (c.showSelectedMemos !== true) return h;
+    const day = selectedDay(c), memos = memoLines(c.events[[y, m, day].join('-')]);
+    return h + `<section class="calendarMemos" aria-label="선택 날짜 메모"><div class="calendarMemoHead"><b>${m + 1}월 ${day}일</b><span>메모 ${memos.length}개</span><button class="flat" data-act="dayGo" data-id="${E(c.id)}" data-day="${day}">메모 수정</button></div><div class="calendarMemoList">${memos.length ? memos.map(memo => `<div class="calendarMemoCard">${E(memo)}</div>`).join('') : '<p class="calendarMemoEmpty">등록된 메모가 없습니다.</p>'}</div></section>`;
   }
   function natural(c) {
     return c.kind === 'calendar'
-      ? 286
+      ? (c.showSelectedMemos === true ? 435 : 286)
       : c.kind === 'databox'
         ? Math.min(620, (editing ? 140 : 115) + 40 * c.rows.length)
         : 194;
@@ -125,6 +136,7 @@ export function mountEditor() {
       title + ' 설정',
       `<label>이름<input id="rename" maxlength="60" value="${E(name)}"></label>
  ${text ? textSettings(c) : ''}
+ ${c.kind === 'calendar' ? `<label class="calendarMemoOption"><input type="checkbox" id="showSelectedMemos" ${c.showSelectedMemos === true ? 'checked' : ''}> 선택 날짜 메모 표시</label>` : ''}
  <div class="popRow"><button class="flat" data-act="autoHeight">높이 맞춤</button><button data-act="applyName" class="btn primary">적용</button></div>
  <div class="popDanger"><button data-act="del" class="flat danger">${I('trash', 16)}템플릿 삭제</button></div>`,
     );
@@ -142,7 +154,7 @@ export function mountEditor() {
     showPop(
       a,
       `${y}년 ${m + 1}월 ${day}일`,
-      `<label>일정<input id="eventName" maxlength="140" placeholder="일정 입력" value="${E(c.events[k])}"></label><div class="popRow">${c.events[k] ? '<button data-act="clearDay" class="flat danger">일정 삭제</button>' : ''}<button class="btn primary" data-act="setDay">저장</button></div>`,
+      `<label>메모 (한 줄에 하나)<textarea id="eventName" maxlength="${Math.max(2000, String(c.events[k] ?? '').length)}" rows="4" placeholder="메모 입력">${E(c.events[k] ?? '')}</textarea></label><div class="popRow">${c.events[k] ? '<button data-act="clearDay" class="flat danger">일정 삭제</button>' : ''}<button class="btn primary" data-act="setDay">저장</button></div>`,
     );
     pop.dataset.id = c.id;
     pop.dataset.k = k;
@@ -1635,6 +1647,15 @@ export function mountEditor() {
         insert(a.dataset.kind);
         break;
       case 'day': {
+        selectedDates.set(selectionKey(c), [...c.ym, Number(a.dataset.day)]);
+        if (c.showSelectedMemos === true) {
+          closePop();
+          render();
+          const selected = $('[data-day="' + a.dataset.day + '"]', getEl(c.id));
+          selected?.focus({ preventScroll: true });
+          if (editing && selected) dayEdit(selected, c);
+          break;
+        }
         if (editing) {
           dayEdit(a, c);
           break;
@@ -1652,7 +1673,12 @@ export function mountEditor() {
         let k = a.dataset.id,
           day = a.dataset.day;
         startEdit({ skip: true });
-        dayEdit($('[data-day="' + day + '"]', getEl(k)), card(k));
+        const target = card(k);
+        if (target) {
+          selectedDates.set(selectionKey(target), [...target.ym, Number(day)]);
+          const button = $('[data-day="' + day + '"]', getEl(k));
+          if (button) dayEdit(button, target);
+        }
         break;
       }
       case 'tick': {
@@ -1720,10 +1746,14 @@ export function mountEditor() {
         }
         let n = $('#rename').value.trim();
         if (!n) return;
+        const showMemos = $('#showSelectedMemos')?.checked;
         closePop();
         change(() => {
           c.title = n;
           c.custom = true;
+          if (c.kind === 'calendar') {
+            c.showSelectedMemos = showMemos === true;
+          }
         });
         break;
       }

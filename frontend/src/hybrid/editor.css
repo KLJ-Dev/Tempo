@@ -3679,3 +3679,17 @@ body:not(.dragging) #paper .special .rowText {
   font-size: 0.81rem;
   padding: 0 4px;
 }
+
+/* Calendar memo cards — keep the existing calendar geometry and scroll inside the list. */
+.calendar .day.memoSelected { background: var(--accent); color: white; font-weight: 650; }
+.calendar .day.memoSelected.event:after { background: white; display: block; }
+.calendarMemos { border-top: 1px solid var(--line, #e4e7eb); margin-top: 10px; padding-top: 9px; }
+.calendarMemoHead { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; font-size: .81rem; }
+.calendarMemoHead span { color: #707990; margin-left: auto; }
+.calendarMemoHead button { font-size: .75rem; padding: 2px 4px; }
+.calendarMemoList { display: grid; gap: 6px; max-height: 144px; overflow-y: auto; scrollbar-width: thin; margin-top: 7px; }
+.calendarMemoCard { background: var(--pale, #f4f6f7); border-radius: 8px; padding: 8px 10px; font-size: .82rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+.calendarMemoEmpty { color: #707990; font-size: .8rem; text-align: center; margin: 8px 0; }
+#pop .calendarMemoOption { display: flex; align-items: center; flex-direction: row; gap: 8px; }
+#pop .calendarMemoOption input { width: auto; }
+#pop #eventName { width: 100%; resize: vertical; }
