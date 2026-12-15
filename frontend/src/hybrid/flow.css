@@ -733,7 +733,7 @@
 .canvasSurface{position:relative;width:100%;min-width:0}
 #paper .templateStory .canvasItem{position:absolute;float:none;clear:none;min-width:0;max-width:100%;margin:0;z-index:1}
 #paper.newCanvas .canvasItem>.widget{position:relative;width:100%;height:100%;margin:0;float:none;inset:auto;min-width:0}
-#paper .canvasItem .grabSize,#paper .canvasItem .wActions .grip{display:none!important}
+#paper .canvasItem .grabSize{display:none!important}
 #paper.newCanvas .canvasItem>.plainBlock{height:100%;min-height:0;border:0;background:transparent;box-shadow:none;border-radius:2px;overflow:hidden}
 #paper .canvasText .plainBlock .blockBody{padding:0 1px;margin:0;box-sizing:border-box;height:100%;min-height:0;overflow:auto;scrollbar-width:thin}
 #paper .canvasText .plainBlock .mdline{margin:0;padding:0;min-height:0;line-height:1.35;gap:4px}
@@ -745,10 +745,7 @@
 #paper .canvasItem>.widget.special:not(.plainBlock){overflow:auto}
 #paper .canvasItem .plainBlock .wActions{top:0;right:0;opacity:0}
 .editing #paper .canvasItem:hover .plainBlock .wActions,.editing #paper .canvasItem:focus-within .plainBlock .wActions{opacity:1}
-.canvasTools{position:absolute;top:-24px;left:0;display:flex;gap:1px;opacity:0;z-index:9;background:white;border-radius:4px}
-.canvasTools .blockPlus,.canvasTools .blockGrip{position:static;display:grid;place-items:center;opacity:1;width:21px;height:24px;min-width:21px;min-height:24px;padding:0}
 .editing .canvasItem:hover,.editing .canvasItem:focus-within{z-index:10}
-.editing .canvasItem:hover>.canvasTools,.editing .canvasItem:focus-within>.canvasTools{opacity:1}
 .editing #paper.guides .canvasText>.plainBlock{outline:1px dashed var(--line)}
 .editing #paper .canvasText:hover>.plainBlock,.editing #paper .canvasText:focus-within>.plainBlock{outline:1px solid var(--accent-muted)}
 .canvasItem .edge{display:block;touch-action:none}
@@ -758,13 +755,25 @@
 .canvasItem .edge.e-w,.canvasItem .edge.e-e{top:8px;bottom:8px}
 .canvasItem .edge.e-ne,.canvasItem .edge.e-se,.canvasItem .edge.e-sw,.canvasItem .edge.e-nw{width:12px;height:12px}
 .canvasItem.moving{opacity:.28}
-@media(pointer:coarse){.editing .canvasTools{opacity:1;top:0;left:0;transform:translateY(-100%)}.canvasTools .blockPlus,.canvasTools .blockGrip{height:30px;min-height:30px}.canvasItem .edge.e-se:after{opacity:1}}
+@media(pointer:coarse){.canvasItem .edge.e-se:after{opacity:1}}
 
 /* Compact text geometry keeps its content area usable even on touch devices. */
 #paper .canvasText .plainBlock .mdline:first-child{padding-right:0}
 #paper .canvasText .plainBlock .mdline.head.h1{line-height:1.25}
 #paper .canvasText .plainBlock .mdline.blank .rowText{min-height:1em}
 #paper .templateStory{padding-top:4px}
-.editing #paper .templateStory{padding-top:32px}
+.editing #paper .templateStory{padding-top:4px}
 @media(max-width:600px){#paper .templateStory{padding-left:4px;padding-right:4px}}
 @media(pointer:coarse){.canvasItem .edge.e-w,.canvasItem .edge.e-e{display:block}.canvasItem .edge.e-se{width:18px;height:18px}}
+
+/* Restore Tempo's original paired move/edit actions on each template. */
+.editing #paper .canvasItem .wActions .grip{display:inline-flex;touch-action:none;cursor:grab}
+#paper .canvasItem .wActions{align-items:center;gap:3px}
+#paper .canvasItem .special .wActions{top:3px;right:4px}
+#paper.newCanvas .canvasText>.plainBlock{overflow:visible}
+#paper .canvasText .plainBlock .wActions{top:0;right:0;z-index:9;opacity:0}
+.editing #paper .canvasText:hover .plainBlock .wActions,.editing #paper .canvasText:focus-within .plainBlock .wActions{opacity:1}
+@media(pointer:coarse){
+ .editing #paper .canvasText .plainBlock .wActions{opacity:1}
+ #paper .canvasText .plainBlock .wActions .icon{min-width:28px;min-height:28px;width:28px}
+}

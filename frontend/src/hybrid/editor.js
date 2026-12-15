@@ -134,7 +134,6 @@ export function mountEditor() {
     pendingChapterDelete = [];
     pop.hidden = true;
     pop.innerHTML = '';
-    delete pop.dataset.after;
     anchor = null;
   }
   let draftConnection = null;
@@ -424,21 +423,19 @@ export function mountEditor() {
         ? `<img class="photo" alt="${title}" src="${E(c.url)}">`
         : `<button class="photoSlot" data-act="photo">${I('image', 30)}이미지 선택</button>`;
     return `<article data-id="${c.id}" aria-label="${title}" class="widget special ${c.kind}${c.kind==='markdown'&&!c.background?' plainBlock':''} ${c.kind === 'textbox' ? 'markdown boxText' : ''} ${c.background && !raw ? 'banner' : ''} ${raw ? 'raw' : ''}">
- <div class="wActions" role="group" aria-label="블록 도구"><button class="icon grip" title="끌어서 이동" data-grab="${c.id}" aria-label="${title} 이동">${I('grip')}</button>${bIcon('edit', 'edit', title + ' 설정')}</div>
+ <div class="wActions" role="group" aria-label="템플릿 도구"><button class="icon grip" title="끌어서 이동" data-grab="${c.id}" aria-label="${title} 이동">${I('grip')}</button>${bIcon('edit', 'edit', title + ' 설정')}</div>
  ${c.background ? (raw ? `<div class="bgInfo" title="배경은 텍스트 박스의 연필 메뉴에서 변경할 수 있습니다"><img alt="" src="${E(background(c))}">텍스트 박스 · 배경 사진</div>` : `<img class="coverImg" alt="" src="${E(background(c))}">`) : ''}<div class="blockBody">${body}</div><button class="grabSize" data-resize="${c.id}" aria-label="${title} 크기 조절">${I('size')}</button></article>`;
   }
   // Each text/template owns its content and stable ID; rows only own placement.
   const story=()=>D.story;
   function setBody(c,value){c.text=value;}
   function itemHTML(c){
-    const tools=editing?'<div class="canvasTools"><button class="blockPlus" data-act="blockAdd" data-block="'+E(c.id)+'" title="아래에 템플릿 추가" aria-label="아래에 템플릿 추가">'+I('plus',16)+'</button><button class="blockGrip" data-grab="'+E(c.id)+'" title="템플릿 이동" aria-label="'+E(label(c))+' 이동">'+I('grip',18)+'</button></div>':'';
     const handles=editing?['n','ne','e','se','s','sw','w','nw'].map(dir=>'<button class="edge e-'+dir+'" data-canvas-resize="'+E(c.id)+'" data-dir="'+dir+'" title="크기 조절" aria-label="'+E(label(c))+' '+dir+' 크기 조절"></button>').join(''):'';
     const r=c.placement;
-    return '<section class="object canvasItem'+(plain(c)?' canvasText':'')+'" data-object="'+E(c.id)+'" style="left:'+r.x/COLS*100+'%;top:'+r.y*STEP+'px;width:calc('+r.w/COLS*100+'% - '+GAP+'px);height:'+(r.h*STEP-GAP)+'px">'+tools+cardHTML(c)+handles+'</section>';
+    return '<section class="object canvasItem'+(plain(c)?' canvasText':'')+'" data-object="'+E(c.id)+'" style="left:'+r.x/COLS*100+'%;top:'+r.y*STEP+'px;width:calc('+r.w/COLS*100+'% - '+GAP+'px);height:'+(r.h*STEP-GAP)+'px">' +cardHTML(c)+handles+'</section>';
   }
   function flowHTML(){
-    return '<div class="canvasSurface" style="height:'+Math.max(120,bottom(D.cards)*STEP+(editing?160:8))+'px">'+D.cards.map(itemHTML).join('')+'</div>'+
-      (editing?'<button class="addBlockBottom flat" data-act="add">'+I('plus',18)+' 템플릿 추가</button>':'');
+    return '<div class="canvasSurface" style="height:'+Math.max(120,bottom(D.cards)*STEP+(editing?160:8))+'px">'+D.cards.map(itemHTML).join('')+'</div>';
   }
   function layout(){
     if(atChapters)return;
@@ -1510,17 +1507,14 @@ export function mountEditor() {
       case 'finish':
         endEdit(true);
         break;
-      case 'blockAdd':
       case 'add':
         if(!editing)break;
         showPop(a,'템플릿 추가',palette(false));
-        pop.dataset.after=act==='blockAdd'?a.dataset.block:'';
         break;
       case 'new': {
-        const after=pop.dataset.after||null;
-        closePop();delete pop.dataset.after;
+        closePop();
         document.body.classList.remove('railOpen');
-        insert(a.dataset.kind,after);break;
+        insert(a.dataset.kind);break;
       }
       case 'day': {
         selectedDates.set(selectionKey(c), [...c.ym, Number(a.dataset.day)]);
