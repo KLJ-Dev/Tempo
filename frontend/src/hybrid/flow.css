@@ -706,3 +706,13 @@
 #pop .dbLockArea legend{font-weight:600;font-size:.9rem}
 #pop [hidden]{display:none!important}
 .standardTemplate .stdActionButton{width:100%;background:var(--accent,#527f75);color:white;font-weight:600;padding:9px 12px;border:0;border-radius:7px;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+
+/* Directional resize: responsive horizontal inset and nonnegative flow spacing. */
+.story > .object.positioned-x.left{margin-left:var(--flow-inset);margin-right:min(26px,var(--flow-right))}
+.story > .object.positioned-x.right{margin-right:var(--flow-right);margin-left:min(26px,var(--flow-inset))}
+.story > .object.positioned-x.center{margin-left:var(--flow-inset);margin-right:auto}
+.story > .object.positioned-y{margin-top:var(--flow-top)}
+@media(max-width:600px){#paper .story > .object.positioned-x{margin-left:0!important;margin-right:0!important}#paper .story > .object.positioned-y{margin-top:var(--flow-top)}}
+@container(max-width:530px){#paper .story > .object.positioned-x{margin-left:0!important;margin-right:0!important}#paper .story > .object.positioned-y{margin-top:var(--flow-top)}}
+.flowGhost{position:fixed;z-index:1;pointer-events:none;box-sizing:border-box;border:2px dashed var(--tone);border-radius:10px;background:color-mix(in srgb,var(--tone) 12%,white 65%);color:var(--tone);overflow:hidden;display:flex;flex-direction:column;gap:8px;padding:10px;box-shadow:0 3px 10px #33415518}
+.flowGhostHead{display:flex;gap:6px;align-items:center;min-width:0;border-bottom:1px solid color-mix(in srgb,var(--tone) 30%,transparent);padding-bottom:7px}.flowGhostHead b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.flowGhost>span{font-size:12px;opacity:.95}
