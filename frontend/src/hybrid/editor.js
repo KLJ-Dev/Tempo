@@ -176,7 +176,7 @@ export function mountEditor() {
       paintBg();
     }
     if (c.kind === 'databox') { draftConnection = createDraft(D.cards,c); paintConnection(c); }
-    $('#rename').select();
+    // Opening settings is not a text-input action. Let the user focus a field.
   }
   function dayEdit(a, c) {
     const day = a.dataset.day,
@@ -1702,7 +1702,8 @@ export function mountEditor() {
         break;
       }
       case 'begin':
-        startEdit();
+        // Enter edit mode without opening a mobile keyboard.
+        startEdit({ skip: true });
         break;
       case 'chapterSettings':
         showPop(a, '챕터 설정', settingsHTML(D.chapterName, zoomPercent(D.zoom)));
