@@ -85,7 +85,7 @@ function TableDataBox({template,data,onChange}:Props) {
  const resize=useRef<{key:string;pointer:number;start:number;width:number;scale:number}|null>(null);
  const cols=data.columns;
  const widthOf=(col:DataColumn)=>previewWidth?.key===col.id?previewWidth.width:colWidth(col.display?.width);
- const selectCol=(key:string)=>{setSelected(key);if(detail!==key)setDetail(null)};
+ const selectCol=(key:string)=>{setSelected(key);setDetail(v=>v===key?v:null)};
  const setWidth=(col:DataColumn,w:number)=>patchColumn(col,{display:{width:colWidth(w),align:col.display?.align??'left',wrap:col.display?.wrap===true}});
  const hasBlank=data.rows.some(row=>isBlankRow(row,cols));
  const rows=data.rows.filter(row=>!filter.trim()||cols.some(c=>String(row.values[c.id]??'').toLowerCase().includes(filter.trim().toLowerCase())));
