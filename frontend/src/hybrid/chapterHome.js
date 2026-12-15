@@ -1,6 +1,7 @@
 import { $, $$, E, I } from './dom.js';
 import { forms, formDoc, toFlow } from './documents.js';
 import { migrateBlocks, blockRows } from './blockLayout.js';
+import { migrateCanvas } from './templateCanvas.js';
 
 function excerpt(text) {
   return E(
@@ -122,7 +123,7 @@ export function initChapterDialog(dialog, listen, onCreate) {
     const doc = toFlow(formDoc(name, i, title));
     // Keep the right-hand work table beside the decisions in the compact sample.
     if (i === 3) doc.cards[0].at = doc.story.text.split('\n').indexOf('## 결정 사항');
-    return preview(migrateBlocks(doc), true);
+    return preview(migrateCanvas(doc), true);
   };
   dialog.innerHTML = `<form>
     <div class="chapterHeading"><h2 id="newTitle">새 챕터</h2><button type="button" class="icon" aria-label="닫기">${I('close', 22)}</button></div>

@@ -727,3 +727,35 @@
 @container(max-width:530px){.blockRow.multi{gap:10px}.blockRow.multi .blockDivider{display:none}}
 @media(max-width:600px){.blockRow.multi{gap:10px}#paper .blockStory{padding-left:44px}}
 @media(pointer:coarse){.editing .blockTools{opacity:1}.blockTools .blockPlus,.blockGrip{height:32px;min-height:32px}}
+
+/* Tempo canvas: all templates share the same responsive coordinate geometry. */
+#paper .templateStory{display:block;padding:3px 6px 16px 6px;min-height:0}
+.canvasSurface{position:relative;width:100%;min-width:0}
+#paper .templateStory .canvasItem{position:absolute;float:none;clear:none;min-width:0;max-width:100%;margin:0;z-index:1}
+#paper.newCanvas .canvasItem>.widget{position:relative;width:100%;height:100%;margin:0;float:none;inset:auto;min-width:0}
+#paper .canvasItem .grabSize,#paper .canvasItem .wActions .grip{display:none!important}
+#paper.newCanvas .canvasItem>.plainBlock{height:100%;min-height:0;border:0;background:transparent;box-shadow:none;border-radius:2px;overflow:hidden}
+#paper .canvasText .plainBlock .blockBody{padding:0 1px;margin:0;box-sizing:border-box;height:100%;min-height:0;overflow:auto;scrollbar-width:thin}
+#paper .canvasText .plainBlock .mdline{margin:0;padding:0;min-height:0;line-height:1.35;gap:4px}
+#paper .canvasText .plainBlock .mdline .rowText{min-height:1.35em;line-height:inherit}
+#paper .canvasText .plainBlock .mdline.head{margin:0}
+#paper .canvasText .plainBlock .mdline.blank{min-height:1em}
+#paper .canvasText .plainBlock .protected{margin:0}
+#paper .canvasText .plainBlock .rawInput{height:100%;min-height:0;box-sizing:border-box;padding:0 1px;margin:0;resize:none}
+#paper .canvasItem>.widget.special:not(.plainBlock){overflow:auto}
+#paper .canvasItem .plainBlock .wActions{top:0;right:0;opacity:0}
+.editing #paper .canvasItem:hover .plainBlock .wActions,.editing #paper .canvasItem:focus-within .plainBlock .wActions{opacity:1}
+.canvasTools{position:absolute;top:-24px;left:0;display:flex;gap:1px;opacity:0;z-index:9;background:white;border-radius:4px}
+.canvasTools .blockPlus,.canvasTools .blockGrip{position:static;display:grid;place-items:center;opacity:1;width:21px;height:24px;min-width:21px;min-height:24px;padding:0}
+.editing .canvasItem:hover,.editing .canvasItem:focus-within{z-index:10}
+.editing .canvasItem:hover>.canvasTools,.editing .canvasItem:focus-within>.canvasTools{opacity:1}
+.editing #paper.guides .canvasText>.plainBlock{outline:1px dashed var(--line)}
+.editing #paper .canvasText:hover>.plainBlock,.editing #paper .canvasText:focus-within>.plainBlock{outline:1px solid var(--accent-muted)}
+.canvasItem .edge{display:block;touch-action:none}
+.canvasItem .edge:after{opacity:0}
+.canvasItem:hover .edge:after,.canvasItem:focus-within .edge:after{opacity:1}
+.canvasItem .edge.e-n,.canvasItem .edge.e-s{left:8px;right:8px}
+.canvasItem .edge.e-w,.canvasItem .edge.e-e{top:8px;bottom:8px}
+.canvasItem .edge.e-ne,.canvasItem .edge.e-se,.canvasItem .edge.e-sw,.canvasItem .edge.e-nw{width:12px;height:12px}
+.canvasItem.moving{opacity:.28}
+@media(pointer:coarse){.editing .canvasTools{opacity:1;top:0;left:0;transform:translateY(-100%)}.canvasTools .blockPlus,.canvasTools .blockGrip{height:30px;min-height:30px}.canvasItem .edge.e-se:after{opacity:1}}
