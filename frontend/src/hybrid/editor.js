@@ -1094,7 +1094,6 @@ export function mountEditor() {
     }
     const shadow=d.probe,ghost=d.probeObject;
     if(!ghost)return null;
-    const sameAnchor=!point&&candidate.at===d.c.at;
     const presentation=flowPresentation(candidate);
     ghost.className='object '+(candidate.side||'center')+presentation.classes;
     ghost.style.cssText=presentation.style+'height:'+candidate.h+'px';
@@ -1189,10 +1188,13 @@ export function mountEditor() {
     f.innerHTML=(q.type?'<i class="flowArea" style="top:'+q.top+'px;left:'+p.left+'px;width:'+p.width+'px;height:'+(q.bottom-q.top)+'px"></i>':'')+
       (r?ghostHTML(r,c,color,q.type?'서식 유지 위치':'여기에 배치'):'');
   }
+  let dragPreviewFrame=0;
+  function queueDragPreview(){if(dragPreviewFrame)return;dragPreviewFrame=requestAnimationFrame(()=>{dragPreviewFrame=0;previewDrag();});}
   function finishDrag(cancel = false) {
     const d = drag;
     if (!d) return;
     drag = null;
+    cancelAnimationFrame(dragPreviewFrame);dragPreviewFrame=0;
     $('#floating').innerHTML = '';
     d.el.classList.remove('moving');
     document.body.classList.remove('dragging');
@@ -1228,7 +1230,7 @@ export function mountEditor() {
       let dy = d.y < 95 ? -9 : d.y > innerHeight - 45 ? 9 : 0;
       if (dy) {
         window.scrollBy(0, dy);
-        previewDrag();
+        queueDragPreview();
       }
       requestAnimationFrame(tick);
     }
@@ -1275,7 +1277,7 @@ export function mountEditor() {
     d.y = e.clientY;
     if (!d.live && Math.hypot(d.x - d.sx, d.y - d.sy) < 4) return;
     if (!d.live) beginDrag(d);
-    previewDrag();
+    queueDragPreview();
   });
   listen(document, 'pointerup', (e) => {
     const d = drag;
@@ -1299,7 +1301,6 @@ export function mountEditor() {
       dy = (key === 'ArrowDown') - (key === 'ArrowUp');
     if(el.dataset.resize){const object=el.closest('.object'),r=rect(object),dir=el.dataset.dir||'se',scale=zoomPercent(D.zoom)/100;const d={c,el:object,r,dir,sx:0,sy:0,x:dx*20*scale,y:dy*20*scale};const result=resizeCandidate(d);if(result){const v=result.candidate;change(()=>{Object.assign(c,{w:v.w,h:v.h,at:v.at,flowTop:v.flowTop});if(Number.isFinite(v.flowInset))c.flowInset=v.flowInset;});$$('[data-resize]',getEl(c.id)?.parentElement||paper).find(x=>x.dataset.resize===c.id&&x.dataset.dir===el.dataset.dir)?.focus({preventScroll:true});}return;}
     change(() => {
-      {
         let gs = groups(story().text.split('\n'));
         c.at = clamp(
           dy < 0 ? (gs[c.at - 1]?.a ?? 0) : dy > 0 ? (gs[c.at]?.z ?? gs.length - 1) + 1 : c.at,
@@ -1308,7 +1309,6 @@ export function mountEditor() {
         );
         if (dx) c.side = dx < 0 ? 'left' : 'right';
         clearFlowPosition(c);
-      }
     });
   }
   function prefs(a) {
@@ -2123,7 +2123,7 @@ export function mountEditor() {
     'scroll',
     () => {
       if (!pop.hidden) placePop();
-      if (drag?.live&&!drag.dir) previewDrag();
+      if (drag?.live&&!drag.dir) queueDragPreview();
     },
     { passive: true },
   );
@@ -2143,6 +2143,7 @@ export function mountEditor() {
     drag = null;
     observer.disconnect();
     cancelAnimationFrame(resizeFrame);
+    cancelAnimationFrame(dragPreviewFrame);
     clearTimeout(liveTimer);
     clearTimeout(toastTimer);
     $('#upload').onchange = null;
