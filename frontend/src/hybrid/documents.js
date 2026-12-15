@@ -2,7 +2,7 @@ import { standardDefs, isStandard, defaultStandard } from './standardTemplates.j
 const defs = {
   title: ['제목', 'Heading', 'note'],
   cover: ['사진 표지', 'TextBox', 'image'],
-  markdown: ['글', 'Markdown', 'code'],
+  markdown: ['글', 'Text', 'code'],
   image: ['이미지', 'Image', 'image'],
   databox: ['표', 'DataBox', 'table'],
   ai: ['AI', '프롬프트', 'ai'],

@@ -1,6 +1,7 @@
 import { $, $$, E, I } from './dom.js';
 import { forms, formDoc, toFlow } from './documents.js';
 import { migrateBlocks, blockRows } from './blockLayout.js';
+import { migrateCanvas, COLS, bottom, plain } from './templateCanvas.js';
 
 function excerpt(text) {
   return E(
@@ -62,8 +63,10 @@ function preview(doc, sample = false) {
         '</span>',
     };
   });
-  const content=doc.blockVersion===1
-    ?blockRows(doc.cards).slice(0,8).map(row=>'<span class="snapshotRow">'+row.map(c=>blocks[doc.cards.indexOf(c)].html).join('')+'</span>').join('')
+  const total=Math.max(1,bottom(doc.cards));
+  const content=doc.canvasVersion===1
+    ?'<span class="snapshotCanvas">'+doc.cards.slice(0,24).map((c,i)=>{const r=c.placement;return '<span class="snapshotPlace'+(plain(c)?' snapshotText':'')+'" style="left:'+r.x/COLS*100+'%;top:'+r.y/total*100+'%;width:'+r.w/COLS*100+'%;height:'+r.h/total*100+'%">'+blocks[i].html+'</span>';}).join('')+'</span>'
+    :doc.blockVersion===1?blockRows(doc.cards).slice(0,8).map(row=>'<span class="snapshotRow">'+row.map(c=>blocks[doc.cards.indexOf(c)].html).join('')+'</span>').join('')
     :[...blocks,...parts].sort((a,b)=>a.at-b.at).slice(0,12).map(v=>v.html).join('');
   return (
     '<span class="snapshot" aria-hidden="true">' +
@@ -122,7 +125,7 @@ export function initChapterDialog(dialog, listen, onCreate) {
     const doc = toFlow(formDoc(name, i, title));
     // Keep the right-hand work table beside the decisions in the compact sample.
     if (i === 3) doc.cards[0].at = doc.story.text.split('\n').indexOf('## 결정 사항');
-    return preview(migrateBlocks(doc), true);
+    return preview(migrateCanvas(doc), true);
   };
   dialog.innerHTML = `<form>
     <div class="chapterHeading"><h2 id="newTitle">새 챕터</h2><button type="button" class="icon" aria-label="닫기">${I('close', 22)}</button></div>
