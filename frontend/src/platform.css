@@ -261,3 +261,12 @@
 .tempo-workspace .tp-table .tp-edge-add {display:inline-grid;place-items:center;width:28px;height:28px;padding:0;font-size:18px;line-height:1;color:var(--tw-muted);border:1px solid var(--tw-line);border-radius:6px;background:transparent}
 .tempo-workspace .tp-table .tp-edge-add:disabled {opacity:.4;cursor:not-allowed}
 .tempo-workspace .tp-table .tp-hidden-column-labels {background:transparent;border:0}
+
+.tp-calendar-memos {border-top:1px solid var(--tw-line);margin-top:10px;padding-top:8px;font-size:11px}
+.tp-memo-head {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tp-memo-head span {color:var(--tw-muted);margin-left:auto}
+.tp-memo-edit {border:0;background:transparent;color:var(--tw-ink);font-size:11px;padding:3px;cursor:pointer}
+.tp-memo-list {display:grid;gap:6px;max-height:144px;overflow-y:auto;scrollbar-width:thin;margin-top:7px}
+.tp-memo-card {background:var(--tw-soft);border-radius:7px;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.tp-memo-dot {width:4px;height:4px;border-radius:50%;background:var(--tp-accent)}
+.tp-day.selected .tp-memo-dot {background:white}

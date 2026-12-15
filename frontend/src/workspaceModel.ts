@@ -12,7 +12,7 @@ export const chapterMomentView = (chapter?:Chapter):MomentViewMode => chapter?.m
 export type Moment = { momentId: string; chapterId: string; name: string; sortOrder: number; gridColumns: number; gridRows?: number; gridScale?: number; style: Record<string, unknown> };
 export const chapterGrid = (c: Chapter): GridSettings => c.grid??DEFAULT_GRID;
 export const momentGrid = (m: Moment): GridSettings => ({columns:m.gridColumns,rows:m.gridRows??DEFAULT_GRID.rows,scale:m.gridScale??DEFAULT_GRID.scale});
-export type TemplateInstance = { templateId: string; momentId: string; templateType: TemplateType; name: string; x: number; y: number; width: number; height: number; style: { accent?: string; radius?: number; proportionalContent?: boolean }; settings: { weekStart?: 'MONDAY' | 'SUNDAY'; showHeader?: boolean } };
+export type TemplateInstance = { templateId: string; momentId: string; templateType: TemplateType; name: string; x: number; y: number; width: number; height: number; style: { accent?: string; radius?: number; proportionalContent?: boolean }; settings: { weekStart?: 'MONDAY' | 'SUNDAY'; showSelectedMemos?: boolean; showHeader?: boolean } };
 // Local preview content is intentionally separate from layout settings and the future DataSource contract.
 export type CalendarItem = { id: string; date: string; text: string };
 export type DataColumn = { id: string; name: string; type: 'TEXT' | 'NUMBER' | 'DATE' | 'BOOLEAN' };

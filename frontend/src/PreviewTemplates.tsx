@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ChangeEvent } from 'react';
 import { id, isBlankRow, dataBoxFormat, selectDataBoxFormat, IMAGE_MIME, MAX_IMAGE_BYTES, validImage, type PreviewContent, type TemplateInstance, type DataColumn, type DataRow } from './workspaceModel';
+import { AnchoredPopover } from './AnchoredPopover';
 type Props = { template: TemplateInstance; data: PreviewContent; onChange: (next: PreviewContent) => void };
 const dateKey=(d:Date)=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 export function PreviewCalendar({template,data,onChange}:Props) {
@@ -7,15 +8,27 @@ export function PreviewCalendar({template,data,onChange}:Props) {
  const [selected,setSelected]=useState(()=>dateKey(new Date()));
  const [text,setText]=useState('');
  const [editing,setEditing]=useState<string|null>(null);
+ const [manage,setManage]=useState(false);
+ const showMemos=template.settings.showSelectedMemos!==false;
+ const selectedMemos=data.events.filter(v=>v.date===selected);
  const offset=template.settings.weekStart==='SUNDAY'?0:1;
  const labels=offset===0?['일','월','화','수','목','금','토']:['월','화','수','목','금','토','일'];
  const start=(month.getDay()-offset+7)%7;
  const days=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
  const cells=Array.from({length:Math.ceil((start+days)/7)*7},(_,i)=>new Date(month.getFullYear(),month.getMonth(),i-start+1));
- const move=(delta:number)=>setMonth(m=>new Date(m.getFullYear(),m.getMonth()+delta,1));
+ const move=(delta:number)=>{const next=new Date(month.getFullYear(),month.getMonth()+delta,1);choose(next);setManage(false)};
  const choose=(date:Date)=>{setSelected(dateKey(date));setEditing(null);setText('');if(date.getMonth()!==month.getMonth()||date.getFullYear()!==month.getFullYear())setMonth(new Date(date.getFullYear(),date.getMonth(),1))};
  const save=(e:FormEvent)=>{e.preventDefault();const value=text.trim();if(!value)return;onChange({...data,events:editing?data.events.map(v=>v.id===editing?{...v,text:value,date:selected}:v):[...data.events,{id:id(),date:selected,text:value}]});setText('');setEditing(null)};
- return <div className="tp-calendar"><div className="tp-calendar-head"><button type="button" aria-label="이전 달" onClick={()=>move(-1)}>‹</button><strong>{month.getFullYear()}년 {month.getMonth()+1}월</strong><button type="button" aria-label="다음 달" onClick={()=>move(1)}>›</button><button type="button" onClick={()=>choose(new Date())}>오늘</button></div><div className="tp-calendar-grid">{labels.map(d=><span className="tp-weekday" key={d}>{d}</span>)}{cells.map(d=>{const key=dateKey(d),events=data.events.filter(v=>v.date===key);return <button type="button" className={'tp-day'+(d.getMonth()!==month.getMonth()?' outside':'')+(key===selected?' selected':'')+(key===dateKey(new Date())?' today':'')} key={key} aria-label={key+' 일정 '+events.length+'개'} aria-pressed={key===selected} onClick={()=>choose(d)}><span>{d.getDate()}</span>{events.length>0&&<small>{events.length}개</small>}</button>})}</div><div className="tp-event-list"><strong>{selected}</strong>{data.events.filter(v=>v.date===selected).map(v=><div className="tp-event" key={v.id}><span>{v.text}</span><button type="button" onClick={()=>{setEditing(v.id);setText(v.text)}} aria-label="일정 수정" title="수정">✎</button><button type="button" aria-label="일정 삭제" onClick={()=>{onChange({...data,events:data.events.filter(e=>e.id!==v.id)});if(editing===v.id){setEditing(null);setText('')}}} title="삭제">−</button></div>)}<form className="tp-inline" onSubmit={save}><input aria-label="일정 내용" maxLength={250} value={text} placeholder="일정 또는 메모" onChange={e=>setText(e.target.value)}/><button className="tp-primary" type="submit" disabled={!text.trim()}>{editing?'저장':'추가'}</button>{editing&&<button type="button" onClick={()=>{setEditing(null);setText('')}}>취소</button>}</form></div></div>;
+ const editor=<div className="tp-event-list"><strong>{selected}</strong>{selectedMemos.map(v=><div className="tp-event" key={v.id}><span>{v.text}</span><button type="button" onClick={()=>{setEditing(v.id);setText(v.text)}}>수정</button><button type="button" onClick={()=>{onChange({...data,events:data.events.filter(e=>e.id!==v.id)});if(editing===v.id){setEditing(null);setText('')}}}>삭제</button></div>)}<form className="tp-inline" onSubmit={save}><input aria-label="일정 내용" maxLength={250} value={text} placeholder="일정 또는 메모" onChange={e=>setText(e.target.value)}/><button className="tp-primary" type="submit" disabled={!text.trim()}>{editing?'저장':'추가'}</button>{editing&&<button type="button" onClick={()=>{setEditing(null);setText('')}}>취소</button>}</form></div>;
+ return <div className="tp-calendar">
+  <div className="tp-calendar-head"><button type="button" aria-label="이전 달" onClick={()=>move(-1)}>‹</button><strong>{month.getFullYear()}년 {month.getMonth()+1}월</strong><button type="button" aria-label="다음 달" onClick={()=>move(1)}>›</button><button type="button" onClick={()=>{choose(new Date());setManage(false)}}>오늘</button></div>
+  <div className="tp-calendar-grid">{labels.map(d=><span className="tp-weekday" key={d}>{d}</span>)}{cells.map(d=>{
+    const key=dateKey(d),events=data.events.filter(v=>v.date===key), cls='tp-day'+(d.getMonth()!==month.getMonth()?' outside':'')+(key===selected?' selected':'')+(key===dateKey(new Date())?' today':'');
+    const label=key+' 일정 '+events.length+'개', content=<><span>{d.getDate()}</span>{events.length>0&&<span className="tp-memo-dot" aria-hidden="true"/>}</>;
+    return showMemos?<button type="button" className={cls} key={key} aria-label={label} aria-pressed={key===selected} onClick={()=>{choose(d);setManage(false)}}>{content}</button>:<AnchoredPopover key={key} triggerClassName={cls} label={label} icon={content} open={manage&&key===selected} onToggle={()=>{choose(d);setManage(!(manage&&key===selected))}} onClose={()=>setManage(false)} title="날짜 메모">{editor}</AnchoredPopover>
+  })}</div>
+  {showMemos&&<section className="tp-calendar-memos" aria-label="선택 날짜 메모"><div className="tp-memo-head"><strong>{Number(selected.slice(5,7))}월 {Number(selected.slice(8))}일</strong><span>메모 {selectedMemos.length}개</span><AnchoredPopover triggerClassName="tp-memo-edit" label="메모 수정" icon="메모 수정" open={manage} onToggle={()=>setManage(!manage)} onClose={()=>setManage(false)} title="날짜 메모">{editor}</AnchoredPopover></div><div className="tp-memo-list">{selectedMemos.length?selectedMemos.map(v=><div className="tp-memo-card" key={v.id}>{v.text}</div>):<p className="tp-muted">등록된 메모가 없습니다.</p>}</div></section>}
+ </div>;
 }
 function emptyValue():string {return ''}
 export function PreviewDataBox(props:Props) {
