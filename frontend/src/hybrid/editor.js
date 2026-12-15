@@ -15,7 +15,7 @@ import { info, printChars, sourceLine, sourceHasFormat } from './markdown.js';
 import { defs, clamp, copy, make, formDoc, toFlow } from './documents.js';
 import { exampleChapters, loadExampleWorkspace, EXAMPLE_REVISION } from './exampleChapters.js';
 import { updateStory, groups } from './flow.js';
-import { resizeEdges, horizontalGeometry, flowPresentation, clearFlowPosition, pointerGhostRect } from './dragGeometry.js';
+import { resizeEdges, horizontalGeometry, flowPresentation, clearFlowPosition, pointerGhostRect, dropTargetKey, relativeTargetRect, viewportTargetRect } from './dragGeometry.js';
 import { homeHTML, initChapterDialog, removeChapters } from './chapterHome.js';
 import scene from './cover.svg';
 
@@ -1180,6 +1180,32 @@ export function mountEditor() {
     if(d.ghostW!==r.width){el.style.width=r.width+'px';d.ghostW=r.width;}
     if(d.ghostH!==r.height){el.style.height=r.height+'px';d.ghostH=r.height;}
   }
+  function paintDropTarget(d,r){
+    if(!r){if(d.targetHighlight)d.targetHighlight.hidden=true;return;}
+    if(!d.targetHighlight){
+      const el=document.createElement('div');
+      el.className='flowTarget';
+      el.setAttribute('aria-hidden','true');
+      $('#floating').prepend(el);
+      d.targetHighlight=el;
+    }
+    const el=d.targetHighlight;
+    el.hidden=false;
+    el.style.transform='translate3d('+r.left+'px,'+r.top+'px,0)';
+    if(d.targetW!==r.width){el.style.width=r.width+'px';d.targetW=r.width;}
+    if(d.targetH!==r.height){el.style.height=r.height+'px';d.targetH=r.height;}
+  }
+  function dropTargetRect(d,q){
+    const base=rect(d.el.parentElement),key=dropTargetKey(q);
+    if(d.targetKey!==key||!d.targetRect){
+      const candidate={...d.c,at:q.type?q.safe:q.at,side:q.type?'center':q.side,h:d.r.height/(zoomPercent(D.zoom)/100)};
+      clearFlowPosition(candidate);
+      const r=probe(d,candidate,q);
+      d.targetKey=key;
+      d.targetRect=r?relativeTargetRect(r,base):null;
+    }
+    return d.targetRect?viewportTargetRect(d.targetRect,base):null;
+  }
   function previewDrag(){
     const d=drag;if(!d||!d.live)return;
     const c=d.c;
@@ -1190,10 +1216,24 @@ export function mountEditor() {
       paintGhost(d,d.resize.actual);
       return;
     }
-    // The visual card follows the exact grab offset in viewport coordinates.
-    // Document snapping is a drop decision, never a visual position.
+    // Keep the grabbed point under the pointer. A separate background shows
+    // the document's actual candidate geometry without moving the grabbed card.
     const q=(d.point=locate(d.x,d.y,c));
-    paintGhost(d,pointerGhostRect(d.r,d.x,d.y,d.sx,d.sy),!!q.bad);
+    const pointer=pointerGhostRect(d.r,d.x,d.y,d.sx,d.sy);
+    if(q.bad){
+      paintDropTarget(d,null);
+      paintGhost(d,pointer,true);
+      return;
+    }
+    const target=dropTargetRect(d,q);
+    if(!target){
+      d.point={bad:'배치 위치를 계산하지 못했습니다.'};
+      paintDropTarget(d,null);
+      paintGhost(d,pointer,true);
+      return;
+    }
+    paintDropTarget(d,target);
+    paintGhost(d,pointer);
   }
   let dragPreviewFrame=0;
   function queueDragPreview(){if(dragPreviewFrame)return;dragPreviewFrame=requestAnimationFrame(()=>{dragPreviewFrame=0;previewDrag();});}
