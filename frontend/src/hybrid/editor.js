@@ -15,7 +15,7 @@ import { info, printChars, sourceLine, sourceHasFormat } from './markdown.js';
 import { defs, clamp, copy, make, formDoc, toFlow } from './documents.js';
 import { exampleChapters, loadExampleWorkspace, EXAMPLE_REVISION } from './exampleChapters.js';
 import { updateStory, groups } from './flow.js';
-import { resizeEdges, horizontalGeometry, flowPresentation, clearFlowPosition } from './dragGeometry.js';
+import { resizeEdges, horizontalGeometry, flowPresentation, clearFlowPosition, dropPreviewKey, pointerGhostRect, relativeGhostRect, rebaseGhostRect } from './dragGeometry.js';
 import { homeHTML, initChapterDialog, removeChapters } from './chapterHome.js';
 import scene from './cover.svg';
 
@@ -1164,29 +1164,52 @@ export function mountEditor() {
     }
     return best;
   }
-  function ghostHTML(r,c,color,caption){
-    return '<div class="flowGhost" style="--tone:'+color+';left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px"><div class="flowGhostHead">'+I(defs[c.kind]?.[2]||'note',16)+'<b>'+E(label(c))+'</b></div><span>'+E(caption)+'</span></div>';
+  function paintGhost(d,r,invalid=false){
+    if(!d.ghost){
+      const el=document.createElement('div');
+      el.className='flowGhost'+(d.dir?' resizing':'');
+      el.setAttribute('aria-hidden','true');
+      el.innerHTML='<div class="flowGhostHead">'+I(defs[d.c.kind]?.[2]||'note',16)+'<b>'+E(label(d.c))+'</b></div>';
+      $('#floating').append(el);
+      d.ghost=el;
+    }
+    const el=d.ghost;
+    // Keep a single node; move on the compositor instead of rebuilding HTML.
+    el.classList.toggle('invalid',invalid);
+    el.style.transform='translate3d('+r.left+'px,'+r.top+'px,0)';
+    if(d.ghostW!==r.width){el.style.width=r.width+'px';d.ghostW=r.width;}
+    if(d.ghostH!==r.height){el.style.height=r.height+'px';d.ghostH=r.height;}
   }
-  function previewDrag() {
+  function previewDrag(){
     const d=drag;if(!d||!d.live)return;
-    const f=$('#floating'),p=rect(paper),c=d.c;
+    const c=d.c;
     if(d.dir){
-      d.resize=resizeCandidate(d);
-      if(!d.resize){f.innerHTML='';return;}
-      const r=d.resize.actual,scale=zoomPercent(D.zoom)/100;
-      f.innerHTML=ghostHTML(r,c,'#10866d',Math.round(r.width/scale)+' × '+Math.round(r.height/scale));
+      const key=d.x+','+d.y;
+      if(d.resizeKey!==key){d.resizeKey=key;d.resize=resizeCandidate(d);}
+      if(!d.resize){paintGhost(d,d.r,true);return;}
+      paintGhost(d,d.resize.actual);
       return;
     }
-    const q=(d.point=locate(d.x,d.y,c)),color=q.bad?'#ce515b':q.type?'#b97014':'#10866d';
+    const q=(d.point=locate(d.x,d.y,c));
     if(q.bad){
-      f.innerHTML='<i class="invalidDrop" style="left:'+d.x+'px;top:'+d.y+'px"></i>';
+      paintGhost(d,pointerGhostRect(d.r,d.x,d.y,d.sx,d.sy),true);
       return;
     }
-    const candidate={...c,at:q.type?q.safe:q.at,side:q.type?'center':q.side,h:d.r.height/(zoomPercent(D.zoom)/100)};
-    clearFlowPosition(candidate);
-    const r=probe(d,candidate,q);
-    f.innerHTML=(q.type?'<i class="flowArea" style="top:'+q.top+'px;left:'+p.left+'px;width:'+p.width+'px;height:'+(q.bottom-q.top)+'px"></i>':'')+
-      (r?ghostHTML(r,c,color,q.type?'서식 유지 위치':'여기에 배치'):'');
+    const base=rect(d.el.parentElement),key=dropPreviewKey(q);
+    // Do not recalculate the entire cloned document every pointer event.
+    // Rebase the cached rectangle on scroll, and measure only a changed target.
+    if(d.dropKey!==key||!d.dropRect){
+      const candidate={...c,at:q.type?q.safe:q.at,side:q.type?'center':q.side,h:d.r.height/(zoomPercent(D.zoom)/100)};
+      clearFlowPosition(candidate);
+      const r=probe(d,candidate,q);
+      d.dropKey=key;d.dropRect=r?relativeGhostRect(r,base):null;
+    }
+    if(!d.dropRect){
+      d.point={bad:'배치 위치를 계산하지 못했습니다.'};
+      paintGhost(d,pointerGhostRect(d.r,d.x,d.y,d.sx,d.sy),true);
+      return;
+    }
+    paintGhost(d,rebaseGhostRect(d.dropRect,base));
   }
   let dragPreviewFrame=0;
   function queueDragPreview(){if(dragPreviewFrame)return;dragPreviewFrame=requestAnimationFrame(()=>{dragPreviewFrame=0;previewDrag();});}
