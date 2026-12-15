@@ -70,3 +70,59 @@ export function viewportRect(p,base,scale){
  const cell=base.width/COLS;
  return {left:base.left+p.x*cell,top:base.top+p.y*STEP*scale,width:Math.max(1,p.w*cell-GAP*scale),height:Math.max(1,(p.h*STEP-GAP)*scale)};
 }
+
+/** Build a complete, immutable drop plan from the original template positions. */
+export function planInsertion(cards,source,proposed,pointer){
+ const others=cards.filter(c=>c.id!==source.id&&c.placement);
+ if(!Number.isFinite(pointer.x)||!Number.isFinite(pointer.y)||pointer.x<0||pointer.x>COLS||pointer.y<0)return null;
+ const free=canPlace(cards,source,proposed);
+ const unchanged=['x','y','w','h'].every(k=>source.placement[k]===proposed[k]);
+ const near=others.map(c=>{
+  const r=c.placement,insideY=pointer.y>=r.y&&pointer.y<=r.y+r.h;
+  const dx=Math.max(r.x-pointer.x,0,pointer.x-r.x-r.w);
+  const dy=Math.max(r.y-pointer.y,0,pointer.y-r.y-r.h);
+  const area=Math.max(0,Math.min(proposed.x+proposed.w,r.x+r.w)-Math.max(proposed.x,r.x))*Math.max(0,Math.min(proposed.y+proposed.h,r.y+r.h)-Math.max(proposed.y,r.y));
+  const edge=Math.min(2,Math.max(.5,r.w*.22));
+  const middle=insideY&&pointer.y>r.y+Math.min(3,r.h*.2)&&pointer.y<r.y+r.h-Math.min(3,r.h*.2);
+  const left=middle&&Math.abs(pointer.x-r.x)<=edge;
+  const right=middle&&Math.abs(pointer.x-r.x-r.w)<=edge;
+  return {c,r,area,dx,dy,side:left?'left':right?'right':null,inside:dx===0&&dy===0};
+ }).filter(h=>h.area>0||h.side||h.inside);
+ // A genuinely empty location stays free, except for explicit edge insertion.
+ const ranked=near.sort((a,b)=>Number(b.inside)-Number(a.inside)||Number(!!b.side)-Number(!!a.side)||(a.dx+a.dy)-(b.dx+b.dy)||b.area-a.area);
+ const hit=unchanged&&free?null:ranked.find(h=>h.side&&(h.r.w>=minW(source)+minW(h.c)))||(!free?ranked[0]:null);
+ if(!hit){
+  if(!free)return null;
+  return {mode:'free',p:{...proposed},positions:new Map([[source.id,{...proposed}]])};
+ }
+ const target=hit.c,r=hit.r;
+ const mode=hit.side&&r.w>=minW(source)+minW(target)?hit.side:(pointer.y<r.y+r.h/2?'before':'after');
+ const positions=new Map();
+ let dest;
+ if(mode==='left'||mode==='right'){
+  const w=clamp(proposed.w,minW(source),Math.max(minW(source),Math.min(r.w-minW(target),Math.ceil(r.w/2))));
+  dest={x:mode==='left'?r.x:r.x+r.w-w,y:r.y,w,h:proposed.h};
+  const tw=r.w-w,tx=mode==='left'?r.x+w:r.x;
+  positions.set(target.id,{...r,x:tx,w:tw});
+ }else{
+  const w=proposed.w;
+  const x=clamp(proposed.x,Math.max(0,r.x-w+1),Math.min(COLS-w,r.x+r.w-1));
+  dest={x,y:mode==='before'?r.y:r.y+r.h,w,h:proposed.h};
+  if(mode==='after')positions.set(target.id,{...r});
+ }
+ positions.set(source.id,dest);
+ // Stable top-to-bottom packing: only colliding templates move, always down.
+ const order=others.filter(c=>!positions.has(c.id)).sort((a,b)=>a.placement.y-b.placement.y||a.placement.x-b.placement.x);
+ for(const c of order){
+  let q={...c.placement};
+  while(true){
+   const collisions=[...positions.values()].filter(p=>intersects(p,q));
+   if(!collisions.length)break;
+   q={...q,y:Math.max(...collisions.map(p=>p.y+p.h))};
+  }
+  positions.set(c.id,q);
+ }
+ const planned=cards.map(c=>({...c,placement:positions.get(c.id)||c.placement}));
+ if(!planned.every(c=>!c.placement||canPlace(planned,c,c.placement)))return null;
+ return {mode,p:dest,positions};
+}

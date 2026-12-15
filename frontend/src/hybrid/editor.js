@@ -16,7 +16,7 @@ import { defs, clamp, copy, make, formDoc, toFlow } from './documents.js';
 import { exampleChapters, loadExampleWorkspace, EXAMPLE_REVISION } from './exampleChapters.js';
 import { groups } from './flow.js';
 import { newTextBlock, removeBlock } from './blockLayout.js';
-import { CANVAS_VERSION, COLS, STEP, GAP, plain, initialHeight, migrateCanvas, insertTemplate, bottom, canPlace, moveRect, resizeRect, viewportRect } from './templateCanvas.js';
+import { CANVAS_VERSION, COLS, STEP, GAP, plain, initialHeight, migrateCanvas, insertTemplate, bottom, canPlace, moveRect, resizeRect, viewportRect, planInsertion } from './templateCanvas.js';
 import { pointerGhostRect } from './dragGeometry.js';
 import { homeHTML, initChapterDialog, removeChapters } from './chapterHome.js';
 import scene from './cover.svg';
@@ -868,7 +868,12 @@ export function mountEditor() {
     const base=canvasBase(),scale=zoomPercent(D.zoom)/100;if(!base||!base.width||!d.base)return null;
     const dx=(d.x-d.sx)/ (base.width/COLS),dy=(d.y-d.sy+ d.base.top-base.top)/(STEP*scale);
     const p=d.dir?resizeRect(d.c,d.start,d.dir,dx,dy):moveRect(d.c,d.start,dx,dy);
-    return {p,r:viewportRect(p,base,scale),valid:canPlace(D.cards,d.c,p)&&d.y>=rect($('#bar')).bottom&&d.x>=base.left-20&&d.x<=base.right+20};
+    const inside=d.y>=rect($('#bar')).bottom&&d.x>=base.left&&d.x<=base.right&&d.y>=base.top;
+    if(d.dir)return {p,r:viewportRect(p,base,scale),valid:inside&&canPlace(D.cards,d.c,p)};
+    if(!inside)return {p,r:viewportRect(p,base,scale),valid:false};
+    const pointer={x:(d.x-base.left)/(base.width/COLS),y:(d.y-base.top)/(STEP*scale)};
+    const plan=planInsertion(D.cards,d.c,p,pointer);
+    return plan?{...plan,r:viewportRect(plan.p,base,scale),valid:true}:{p,r:viewportRect(p,base,scale),valid:false};
   }
   function paintCanvasTarget(d,q){
     if(!q?.valid||d.dir){if(d.targetHighlight)d.targetHighlight.hidden=true;return;}
@@ -891,9 +896,30 @@ export function mountEditor() {
     if(d.ghostW!==r.width){el.style.width=r.width+'px';d.ghostW=r.width;}
     if(d.ghostH!==r.height){el.style.height=r.height+'px';d.ghostH=r.height;}
   }
+  function previewNeighbors(d,q){
+    const surface=$('.canvasSurface',paper);if(!surface||d.dir)return;
+    let max=bottom(D.cards);
+    for(const c of D.cards){
+      if(c===d.c)continue;
+      const p=q?.valid&&q.positions?.get(c.id)||c.placement;
+      const el=d.previewNodes?.get(c.id);if(!el||!p)continue;
+      const key=[p.x,p.y,p.w,p.h].join(':');
+      if(d.previewKeys.get(c.id)!==key){
+        el.style.left=p.x/COLS*100+'%';el.style.top=p.y*STEP+'px';
+        el.style.width='calc('+p.w/COLS*100+'% - '+GAP+'px)';el.style.height=(p.h*STEP-GAP)+'px';
+        d.previewKeys.set(c.id,key);
+      }
+      max=Math.max(max,p.y+p.h);
+    }
+    if(q?.valid)max=Math.max(max,q.p.y+q.p.h);
+    // Keep scroll height stable while previewing, especially during auto-scroll.
+    d.previewBottom=Math.max(d.previewBottom||0,max);
+    surface.style.height=Math.max(120,d.previewBottom*STEP+160)+'px';
+  }
   function previewDrag(){
     const d=drag;if(!d||!d.live)return;
     d.point=dragCandidate(d);
+    previewNeighbors(d,d.point);
     paintCanvasTarget(d,d.point);
     paintGhost(d,d.dir&&d.point?d.point.r:pointerGhostRect(d.r,d.x,d.y,d.sx,d.sy),!d.point?.valid);
   }
@@ -906,7 +932,7 @@ export function mountEditor() {
     cancelAnimationFrame(dragPreviewFrame);dragPreviewFrame=0;
     $('#floating').innerHTML = '';
     d.el.classList.remove('moving');
-    document.body.classList.remove('dragging');
+    document.body.classList.remove('dragging','inserting');
     if (!d.live) return;
     swallow = true;
     setTimeout(() => (swallow = false), 60);
@@ -914,8 +940,8 @@ export function mountEditor() {
       render();
       return;
     }
-    if(!d.point?.valid){toast('원래 위치를 유지했습니다.');return;}
-    change(()=>{d.c.placement=d.point.p;});
+    if(!d.point?.valid){render();toast('원래 위치를 유지했습니다.');return;}
+    change(()=>{for(const c of D.cards){const p=d.point.positions?.get(c.id);if(p)c.placement={...p};}if(!d.point.positions)d.c.placement={...d.point.p};});
   }
   function cancelDrag() {
     finishDrag(true);
@@ -924,6 +950,9 @@ export function mountEditor() {
     d.live = true;
     document.body.classList.add('dragging');
     d.el.classList.add('moving');
+    d.previewNodes=new Map($$('.canvasItem',paper).map(el=>[el.dataset.object,el]));
+    d.previewKeys=new Map(D.cards.map(c=>[c.id,[c.placement.x,c.placement.y,c.placement.w,c.placement.h].join(':')]));
+    if(!d.dir)document.body.classList.add('inserting');
     function tick() {
       if (drag !== d||d.dir) return;
       let dy = d.y < 95 ? -9 : d.y > innerHeight - 45 ? 9 : 0;
@@ -1014,7 +1043,7 @@ export function mountEditor() {
     showPop(
       a,
       '문서 편집',
-      `<p>글을 더블클릭하면 편집을 시작합니다. 표와 코드 블록은 더블클릭하면 원문이 열립니다.</p><p>여섯 점을 끌어 원하는 위치에 템플릿을 놓습니다. 텍스트도 같은 방식으로 배치합니다.</p><p>배치 후보는 반투명 배경으로 표시하며 겹치는 경우 빨간 가상 카드가 나타납니다. Esc로 취소합니다.</p><p>테두리와 모서리를 끌어 크기를 조절합니다. 본문 폭에 맞춰 가로 좌표가 조정됩니다.</p><p>수정 중 톱니바퀴를 누르면 챕터 이름과 본문 배율을 바꾸거나 수정을 취소할 수 있습니다.</p>`,
+      `<p>글을 더블클릭하면 편집을 시작합니다. 표와 코드 블록은 더블클릭하면 원문이 열립니다.</p><p>여섯 점을 끌어 원하는 위치에 템플릿을 놓습니다. 텍스트도 같은 방식으로 배치합니다.</p><p>빈 공간은 자유 배치하고, 템플릿 위아래에 끼워 넣으면 주변 템플릿이 아래로 이동합니다. 좌우 가장자리에는 너비를 나눠 배치합니다. 이동 중 배치 후보와 주변 이동을 미리 보여주며 불가능한 배치는 빨간색입니다. Esc로 취소합니다.</p><p>테두리와 모서리를 끌어 크기를 조절합니다. 본문 폭에 맞춰 가로 좌표가 조정됩니다.</p><p>수정 중 톱니바퀴를 누르면 챕터 이름과 본문 배율을 바꾸거나 수정을 취소할 수 있습니다.</p>`,
     );
   }
   let photoId;
