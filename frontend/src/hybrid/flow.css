@@ -628,3 +628,22 @@
 .dataGrid .edgeRowAdd { display: flex; justify-content: center; padding-top: 3px; }
 .dataGrid .edgeRowAdd .rowAdd { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; }
 .dataGridEditing .tableRow:not(.top) .delRow { right: 0; }
+
+/* Inbound/Outbound unified local binding */
+#pop .connectionSettings { border-top: 1px solid #e4e7ec; margin-top: 12px; padding-top: 8px; }
+#pop .connectionSettings h4 { margin: 0 0 8px; font-size: .9rem; }
+#pop .connectionSettings .linkKeep { display: flex; flex-direction: row; align-items: center; justify-content: flex-end; gap: 6px; margin: 8px 0; }
+#pop .connectionSettings input[type=checkbox] { width: auto; min-height: 0; }
+#pop .connectionSettings select { width:100%; min-width:0; }
+.connectionScroll { overflow:auto; scrollbar-width:thin; }
+.connectionTable { border-collapse:collapse; width:100%; font-size:.82rem; text-align:left; }
+.connectionTable th,.connectionTable td { padding:5px; border-bottom:1px solid #e4e7ec; vertical-align:middle; }
+.connectionTable th { font-weight:600; white-space:nowrap; }
+.connectionTable td { overflow-wrap:anywhere; }
+#pop .connectionTable input:not([type=checkbox]) { min-width:65px; width:100%; padding:5px; }
+#pop .connectionTable button { padding:3px; min-width:22px; }
+#pop .connectionSettings details { border-top:1px solid #e4e7ec; margin-top:8px; padding-top:8px; }
+#pop .connectionSettings summary { cursor:pointer; font-size:.85rem; font-weight:600; }
+#pop .connectionSettings details p,.linkEmpty { font-size:.8rem; color:#778097; }
+.linkedTable input { width:100%; min-width:70px; font-size:inherit; }
+.linkedTable td { white-space:pre-wrap; }
