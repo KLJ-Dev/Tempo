@@ -8,6 +8,7 @@ import {
   zoomPercent,
 } from './templateTools.js';
 import { $, $, E, I, bIcon } from './dom.js';
+import { isStandard, standardHTML, updateStandard, standardAction, output as standardOutput, timerText } from './standardTemplates.js';
 import { ensureIdentity, dataset, validSource, createDraft, chooseSource, saveConnection, connectionHTML, connectionPreview, linkedHTML } from './dataConnection.js';
 import { info, printChars, sourceLine, sourceHasFormat } from './markdown.js';
 import { defs, clamp, copy, make, formDoc, defaultDoc, toFlow } from './documents.js';
@@ -76,7 +77,7 @@ export function mountEditor() {
  ${t ? '<span class="count">' + (c.connection ? dataset(D.cards,c).rows.length + '개 연결' : c.rows.filter((r) => r[0]).length + ' / ' + c.rows.length) + '</span>' : ''}
  <span class="spacer"></span>${isCal ? '<div class="navMonth">' + bIcon('prevMonth', 'prev', '이전 달') + bIcon('nextMonth', 'next', '다음 달') + '</div>' : ''}
  <div class="wActions" role="group" aria-label="템플릿 도구"><button class="icon grip" data-grab="${c.id}" title="드래그하여 이동 · 방향키로 한 단계 이동" aria-label="${E(head)} 이동">${I('grip', 21)}</button>${bIcon('edit', 'edit', head + ' 설정')}</div></div>
- <div class="wBody">${isCal ? calHTML(c) : t ? (c.connection ? linkedHTML(D.cards,c,editing) : dataBoxHTML(c, editing)) : aiHTML(c, editing)}</div>
+ <div class="wBody">${isCal ? calHTML(c) : t ? (c.connection ? linkedHTML(D.cards,c,editing) : dataBoxHTML(c, editing)) : isStandard(c.kind) ? standardHTML(c,D.cards,editing) : aiHTML(c, editing)}</div>
  <button data-resize="${c.id}" class="grabSize" aria-label="${E(head)} 크기 조절" title="끌거나 방향키로 크기 조절">${I('size', 17)}</button>
  </article>`;
   }
@@ -492,7 +493,7 @@ export function mountEditor() {
       0,
       0,
       cover ? 100 : 45,
-      { textbox: cover ? 154 : 130, calendar: 290, databox: 254, ai: 240, image: 225 }[kind],
+      { textbox: cover ? 154 : 130, calendar: 290, databox: 254, ai: 240, image: 225 }[kind] ?? 240,
     );
     c.at = cover ? 0 : story().text.split('\n').length;
     c.side = cover ? 'center' : 'right';
@@ -825,6 +826,12 @@ export function mountEditor() {
       updateRow(t.closest('.rowText'));
       return;
     }
+    if (t.matches('[data-standard-upload]')) return;
+    if (t.dataset.standardField !== undefined && c.standard) {
+      live(); const rebuild=updateStandard(c,D.cards,t);
+      if(rebuild){commitLive();render();}else { const out=getEl(c.id)?.querySelector('.stdOutput'); if(out)out.innerHTML=standardOutput(c,D.cards); layout(); }
+      return;
+    }
     live();
     if (t.matches('.aiPrompt')) c.text = t.value;
     else if (t.dataset.column !== undefined) {
@@ -839,7 +846,20 @@ export function mountEditor() {
       const body = getEl(linked.id)?.querySelector('.wBody');
       if (body) body.innerHTML = linkedHTML(D.cards,linked,editing);
     }
+    for(const widget of D.cards.filter(x=>x.standard?.sourceUid)) {const out=getEl(widget.id)?.querySelector('.stdOutput');if(out)out.innerHTML=standardOutput(widget,D.cards);}
     layout();
+  });
+  listen(paper,'change',(e)=>{
+    const t=e.target;if(!editing||!t.matches('[data-standard-upload]'))return;
+    const c=card(t.closest('article')?.dataset.id), file=t.files?.[0];t.value='';
+    if(!c?.standard||c.kind!=='gallery'||!file)return;
+    if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>250*1024||!file.size){toast('PNG, JPEG, WebP 250KB 이하만 추가할 수 있습니다.');return;}
+    if(c.standard.items.length>=5){toast('최대 5장까지 추가할 수 있습니다.');return;}
+    const reader=new FileReader();reader.onload=()=>{
+      if(!editing||card(c.id)!==c||c.standard.items.length>=5)return;
+      const src=String(reader.result);if(!/^data:image\\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(src))return;
+      const img=new Image();img.onload=()=>{if(editing&&card(c.id)===c&&c.standard.items.length<5)change(()=>c.standard.items.push({src,label:file.name.slice(0,120)}));};img.onerror=()=>toast('이미지를 읽을 수 없습니다.');img.src=src;
+    };reader.onerror=()=>toast('파일을 읽을 수 없습니다.');reader.readAsDataURL(file);
   });
   listen(pop, 'change', (e) => {
     if (!draftConnection) return;
@@ -1292,6 +1312,13 @@ export function mountEditor() {
       return;
     }
     if (!inside) closePop();
+    if (act.startsWith('standard') && c?.standard) {
+      const editable=['standardAdd','standardRemove'];
+      if(!editing&&editable.includes(act))return;
+      if(!editing&&!quick&&['standardToggle','standardHabit'].includes(act)){toast('읽기 전용입니다. 수정 버튼을 눌러 주세요.');return;}
+      if(act==='standardRemove'&&!window.confirm('이 항목을 삭제할까요?'))return;
+      change(()=>standardAction(c,a));return;
+    }
     if (
       !editing &&
       [
@@ -1928,6 +1955,7 @@ export function mountEditor() {
   );
 
   render();
+  const standardClock=setInterval(()=>{if(atChapters)return;for(const c of D.cards.filter(x=>x.kind==='timer'&&x.standard)){const el=getEl(c.id)?.querySelector('[data-timer-display]');if(el)el.textContent=timerText(c.standard);}},250);
   listen(window, 'beforeunload', (event) => {
     if (editing || !lastSaved) {
       event.preventDefault();
@@ -1936,6 +1964,7 @@ export function mountEditor() {
   });
   return () => {
     lifecycle.abort();
+    clearInterval(standardClock);
     dialog.remove();
     drag = null;
     observer.disconnect();
