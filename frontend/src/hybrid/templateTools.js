@@ -6,6 +6,7 @@ export function fields(c) {
   return c.columns ?? ['할 일', '분류'];
 }
 export function appendColumn(c) {
+  if(c.columnsLocked===true)return;
   c.columns = [...fields(c), '열 ' + (fields(c).length + 1)];
   for (const row of c.rows) row.push('');
 }
@@ -17,11 +18,12 @@ export function addOrFindRow(c) {
 export function dataBoxHTML(c, editing) {
   const columns = fields(c);
   const locked = editing ? '' : 'readonly';
+  const structureEditing=editing&&c.columnsLocked!==true;
   const headers = columns
     .map(
       (name, j) =>
         columnHeader('col:'+j,`<input class="columnName" data-column="${j}" aria-label="${j + 1}열 이름"
-      maxlength="80" placeholder="열 ${j + 1}" value="${E(name)}" ${locked}>`,editing),
+      maxlength="80" placeholder="열 ${j + 1}" value="${E(name)}" ${structureEditing ? '' : 'readonly'}>`,structureEditing),
     )
     .join('');
   const body = c.rows
@@ -43,7 +45,7 @@ export function dataBoxHTML(c, editing) {
     .join('');
   const layout=hybridTracks(c,columns,editing);
   return `<div class="dataScroll"><div class="dataGrid ${editing ? 'dataGridEditing' : ''}" style="--more:${columns.length - 2};--tracks:${layout.tracks};min-width:${layout.min}px">
-    <div class="tableRow top"><span></span>${headers}${editing ? '<button type="button" class="rowAdd edgeColumnAdd" data-act="addColumn" aria-label="열 추가" title="열 추가">' + I('plus', 16) + '</button>' : ''}</div>${body}
+    <div class="tableRow top"><span></span>${headers}${structureEditing ? '<button type="button" class="rowAdd edgeColumnAdd" data-act="addColumn" aria-label="열 추가" title="열 추가">' + I('plus', 16) + '</button>' : ''}</div>${body}
     ${editing ? '<div class="edgeRowAdd"><button type="button" class="rowAdd" data-act="addRow" aria-label="행 추가" title="행 추가">' + I('plus', 16) + '</button></div>' : ''}
     </div></div>`;
 }

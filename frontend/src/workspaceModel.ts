@@ -20,7 +20,7 @@ export type DataColumn = { id: string; name: string; type: 'TEXT' | 'NUMBER' | '
 export type DataRow = { id: string; values: Record<string, string | number | boolean> };
 export type DataBoxFormat = 'EMPTY' | 'TABLE' | 'IMAGE';
 export type DataBoxImage = { name: string; src: string };
-export type PreviewContent = { events: CalendarItem[]; columns: DataColumn[]; rows: DataRow[]; format?: DataBoxFormat; image?: DataBoxImage; text?: string };
+export type PreviewContent = { events: CalendarItem[]; columns: DataColumn[]; rows: DataRow[]; format?: DataBoxFormat; image?: DataBoxImage; text?: string; columnsLocked?:boolean };
 // Legacy DataBoxes without format were tables, even if all their columns were removed.
 export const dataBoxFormat = (data: PreviewContent): DataBoxFormat => data.format??'TABLE';
 export const MAX_IMAGE_BYTES = 1024*1024;

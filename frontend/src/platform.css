@@ -282,3 +282,5 @@
 .tempo-workspace .tp-col-design-controls{display:flex;justify-content:flex-end}
 .tempo-workspace .tp-sized-table .tp-column-menu{padding:2px 6px;font-size:16px}
 .tempo-workspace .tp-sized-table .tp-column-handle{position:absolute;z-index:3;right:-3px;top:0;bottom:0;width:7px;min-width:0;padding:0;border:0;border-radius:4px;background:#558bd6;cursor:col-resize;touch-action:none}
+
+.tempo-workspace .tp-column-lock{display:inline-flex;gap:4px;align-items:center;font-size:11px;white-space:nowrap}.tempo-workspace .tp-column-lock input{width:auto}.tempo-workspace .tp-lock-icon{color:var(--tw-muted);flex:none;font-size:13px}

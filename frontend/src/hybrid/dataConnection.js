@@ -42,7 +42,9 @@ export function dataset(cards, c, seen = new Set()) {
   const link = c.connection;
   const upstream = dataset(cards, sourceOf(cards, link), new Set([...seen,c]));
   if (upstream.error) return upstream;
-  return project(upstream, link);
+  const result=project(upstream, link);
+  if(c.columnsLocked!==true||!Array.isArray(c.lockedFields))return result;
+  return {fields:c.lockedFields,rows:result.rows.map(r=>({id:r.id,values:Object.fromEntries(c.lockedFields.map(field=>[field.id,r.values[field.id]??'']))}))};
 }
 export function project(upstream, link) {
   const columns = upstream.fields.filter(field => link.fields[field.id]?.visible).map(field => ({
@@ -114,14 +116,15 @@ export function connectionHTML(cards,c,draft) {
 export function linkedHTML(cards,c,editing) {
   const data=dataset(cards,c);
   if (data.error) return '<p class="linkEmpty">'+esc(data.error)+'</p>';
+  const structureEditing=editing&&c.columnsLocked!==true;
   const extraIds = new Set(c.connection.extra.map(x=>'extra:'+x.id));
   const widths=data.fields.map(f=>columnDesign(c,f.id).width??120);
-  const total=widths.reduce((a,b)=>a+b,0)+(editing?32:0);
-  const cols='<colgroup>'+data.fields.map((f,i)=>'<col data-db-track="'+esc(f.id)+'" style="width:'+widths[i]+'px">').join('')+(editing?'<col style="width:32px">':'')+'</colgroup>';
-  const head=data.fields.map(f=>'<th>'+columnHeader(f.id,'<span class="dbColTitle">'+esc(f.name)+'</span>',editing)+'</th>').join('');
+  const total=widths.reduce((a,b)=>a+b,0)+(structureEditing?32:0);
+  const cols='<colgroup>'+data.fields.map((f,i)=>'<col data-db-track="'+esc(f.id)+'" style="width:'+widths[i]+'px">').join('')+(structureEditing?'<col style="width:32px">':'')+'</colgroup>';
+  const head=data.fields.map(f=>'<th>'+columnHeader(f.id,'<span class="dbColTitle">'+esc(f.name)+'</span>',structureEditing)+'</th>').join('');
   const body=data.rows.map(row=>'<tr>'+data.fields.map(f=>{
     const s=columnDesign(c,f.id),value=esc(row.values[f.id]),attrs='maxlength="200" aria-label="'+esc(f.name)+'" data-link-cell="'+esc(f.id.slice(6))+'" data-link-row="'+esc(row.id)+'" style="text-align:'+s.align+'"';
     return '<td '+cellAttrs(f.id,s)+'>'+(extraIds.has(f.id)&&editing?(s.wrap?'<textarea rows="2" '+attrs+'>'+value+'</textarea>':'<input '+attrs+' value="'+value+'">'):'<span>'+value+'</span>')+'</td>';
-  }).join('')+(editing?'<td></td>':'')+'</tr>').join('');
-  return '<div class="connectionScroll"><table class="connectionTable linkedTable dbSizedTable" style="width:'+total+'px;min-width:'+total+'px">'+cols+'<thead><tr>'+head+(editing?'<th><button class="rowAdd" data-act="edit" aria-label="열 설정 및 추가" title="열 설정 및 추가">'+I('plus',16)+'</button></th>':'')+'</tr></thead><tbody>'+body+'</tbody></table></div>'+(data.fields.length&&data.rows.length?'':'<p class="linkEmpty">'+(data.fields.length?'표시할 행이 없습니다.':'출력할 열을 선택하세요.')+'</p>');
+  }).join('')+(structureEditing?'<td></td>':'')+'</tr>').join('');
+  return '<div class="connectionScroll"><table class="connectionTable linkedTable dbSizedTable" style="width:'+total+'px;min-width:'+total+'px">'+cols+'<thead><tr>'+head+(structureEditing?'<th><button class="rowAdd" data-act="edit" aria-label="열 설정 및 추가" title="열 설정 및 추가">'+I('plus',16)+'</button></th>':'')+'</tr></thead><tbody>'+body+'</tbody></table></div>'+(data.fields.length&&data.rows.length?'':'<p class="linkEmpty">'+(data.fields.length?'표시할 행이 없습니다.':'출력할 열을 선택하세요.')+'</p>');
 }
