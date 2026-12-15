@@ -15,7 +15,7 @@ import { info, printChars, sourceLine, sourceHasFormat } from './markdown.js';
 import { defs, clamp, copy, make, formDoc, toFlow } from './documents.js';
 import { exampleChapters, loadExampleWorkspace, EXAMPLE_REVISION } from './exampleChapters.js';
 import { updateStory, groups } from './flow.js';
-import { resizeEdges, horizontalGeometry, flowPresentation, clearFlowPosition, dropPreviewKey, pointerGhostRect, relativeGhostRect, rebaseGhostRect } from './dragGeometry.js';
+import { resizeEdges, horizontalGeometry, flowPresentation, clearFlowPosition, pointerGhostRect } from './dragGeometry.js';
 import { homeHTML, initChapterDialog, removeChapters } from './chapterHome.js';
 import scene from './cover.svg';
 
@@ -1190,26 +1190,10 @@ export function mountEditor() {
       paintGhost(d,d.resize.actual);
       return;
     }
+    // The visual card follows the exact grab offset in viewport coordinates.
+    // Document snapping is a drop decision, never a visual position.
     const q=(d.point=locate(d.x,d.y,c));
-    if(q.bad){
-      paintGhost(d,pointerGhostRect(d.r,d.x,d.y,d.sx,d.sy),true);
-      return;
-    }
-    const base=rect(d.el.parentElement),key=dropPreviewKey(q);
-    // Do not recalculate the entire cloned document every pointer event.
-    // Rebase the cached rectangle on scroll, and measure only a changed target.
-    if(d.dropKey!==key||!d.dropRect){
-      const candidate={...c,at:q.type?q.safe:q.at,side:q.type?'center':q.side,h:d.r.height/(zoomPercent(D.zoom)/100)};
-      clearFlowPosition(candidate);
-      const r=probe(d,candidate,q);
-      d.dropKey=key;d.dropRect=r?relativeGhostRect(r,base):null;
-    }
-    if(!d.dropRect){
-      d.point={bad:'배치 위치를 계산하지 못했습니다.'};
-      paintGhost(d,pointerGhostRect(d.r,d.x,d.y,d.sx,d.sy),true);
-      return;
-    }
-    paintGhost(d,rebaseGhostRect(d.dropRect,base));
+    paintGhost(d,pointerGhostRect(d.r,d.x,d.y,d.sx,d.sy),!!q.bad);
   }
   let dragPreviewFrame=0;
   function queueDragPreview(){if(dragPreviewFrame)return;dragPreviewFrame=requestAnimationFrame(()=>{dragPreviewFrame=0;previewDrag();});}
@@ -1238,8 +1222,12 @@ export function mountEditor() {
       toast('원래 위치를 유지했습니다.');
       return;
     }
-    if (d.point.type) ask(d.c, d.point);
-    else place(d.c, d.point, false);
+    const q=d.point;
+    const candidate={...d.c,at:q.type?q.safe:q.at,side:q.type?'center':q.side,h:d.r.height/(zoomPercent(D.zoom)/100)};
+    clearFlowPosition(candidate);
+    if(!probe(d,candidate,q)){toast('원래 위치를 유지했습니다.');return;}
+    if (q.type) ask(d.c, q);
+    else place(d.c, q, false);
   }
   function cancelDrag() {
     finishDrag(true);

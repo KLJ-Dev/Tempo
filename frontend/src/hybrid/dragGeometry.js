@@ -25,16 +25,7 @@ export function flowPresentation(c){
 }
 export function clearFlowPosition(c){delete c.flowInset;delete c.flowTop;}
 
-/** Same semantic drop target => same document layout while the source is unchanged. */
-export function dropPreviewKey(q){
- return JSON.stringify([q.type?q.safe:q.at,q.type?'center':q.side,q.relative??null,!!q.after]);
-}
+/** Keep the originally grabbed point under the pointer, including during scroll. */
 export function pointerGhostRect(start,x,y,sx,sy){
- return {left:start.left+x-sx,top:start.top+y-sy,width:start.width,height:start.height};
-}
-export function relativeGhostRect(r,base){
- return {left:r.left-base.left,top:r.top-base.top,width:r.width,height:r.height};
-}
-export function rebaseGhostRect(r,base){
- return {left:r.left+base.left,top:r.top+base.top,width:r.width,height:r.height};
+ return {left:start.left+(x-sx),top:start.top+(y-sy),width:start.width,height:start.height};
 }
