@@ -40,14 +40,10 @@ export function dataBoxHTML(c, editing) {
       ${cells}<button class="delRow" data-act="delRow" aria-label="${i + 1}행 삭제" title="행 삭제">${I('minus', 14)}</button></div>`;
     })
     .join('');
-  return `<div class="dataScroll"><div class="dataGrid" style="--more:${columns.length - 2};--tracks:26px minmax(80px,1fr) 65px ${'minmax(100px,1fr) '.repeat(columns.length - 2)}">
-    <div class="tableRow top"><span></span>${headers}</div>${body}</div></div>
-    ${
-      editing
-        ? `<div class="dataTools"><button class="rowAdd" data-act="addRow">${I('plus')}행 추가</button>
-    <button class="rowAdd" data-act="addColumn">${I('plus')}열 추가</button></div>`
-        : ''
-    }`;
+  return `<div class="dataScroll"><div class="dataGrid ${editing ? 'dataGridEditing' : ''}" style="--more:${columns.length - 2};--tracks:26px minmax(80px,1fr) 65px ${'minmax(100px,1fr) '.repeat(columns.length - 2)}${editing ? ' 30px' : ''}">
+    <div class="tableRow top"><span></span>${headers}${editing ? '<button type="button" class="rowAdd edgeColumnAdd" data-act="addColumn" aria-label="열 추가" title="열 추가">' + I('plus', 16) + '</button>' : ''}</div>${body}
+    ${editing ? '<div class="edgeRowAdd"><button type="button" class="rowAdd" data-act="addRow" aria-label="행 추가" title="행 추가">' + I('plus', 16) + '</button></div>' : ''}
+    </div></div>`;
 }
 
 export function aiHTML(c, editing) {

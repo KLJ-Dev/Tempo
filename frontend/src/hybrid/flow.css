@@ -621,3 +621,10 @@
   #bar #viewActions .primary { min-width: 0; padding: 0 10px; }
   #workspace { padding-top: 16px; }
 }
+
+/* DataBox: add controls follow the table edges rather than a detached toolbar. */
+.dataGridEditing { min-width: calc(210px + var(--more) * 100px); }
+.dataGrid .tableRow.top .edgeColumnAdd { display: grid; place-items: center; padding: 0; width: 28px; height: 28px; justify-self: center; }
+.dataGrid .edgeRowAdd { display: flex; justify-content: center; padding-top: 3px; }
+.dataGrid .edgeRowAdd .rowAdd { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; }
+.dataGridEditing .tableRow:not(.top) .delRow { right: 0; }
