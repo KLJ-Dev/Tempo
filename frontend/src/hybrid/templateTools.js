@@ -1,4 +1,5 @@
 import { E, I } from './dom.js';
+import { columnDesign, columnHeader, hybridTracks } from './columnDesign.js';
 
 // Keep the original row layout: completion flag first, then one value per visible field.
 export function fields(c) {
@@ -19,8 +20,8 @@ export function dataBoxHTML(c, editing) {
   const headers = columns
     .map(
       (name, j) =>
-        `<input class="columnName" data-column="${j}" aria-label="${j + 1}열 이름"
-      maxlength="40" placeholder="열 ${j + 1}" value="${E(name)}" ${locked}>`,
+        columnHeader('col:'+j,`<input class="columnName" data-column="${j}" aria-label="${j + 1}열 이름"
+      maxlength="80" placeholder="열 ${j + 1}" value="${E(name)}" ${locked}>`,editing),
     )
     .join('');
   const body = c.rows
@@ -29,9 +30,9 @@ export function dataBoxHTML(c, editing) {
         .map((name, j) => {
           const value = row[j + 1] ?? '';
           const tag = j === 1 && ['개발', '운동', '일상'].includes(value) ? value : '';
-          return `<input class="${j === 1 ? 'tagInp ' + tag : 'cell'}" data-field="${j + 1}"
-        aria-label="${i + 1}행 ${E(name || '열 ' + (j + 1))}" value="${E(value)}" ${locked}
-        maxlength="${j === 1 ? 12 : 200}" placeholder="${E(name)}" autocomplete="off">`;
+          const s=columnDesign(c,'col:'+j), attrs=`data-db-col="col:${j}" data-field="${j+1}" aria-label="${i+1}행 ${E(name||'열 '+(j+1))}" style="text-align:${s.align}" ${locked} maxlength="${j===1?12:200}" placeholder="${E(name)}" autocomplete="off"`;
+          const cls=(j===1?'tagInp '+tag:'cell')+(s.wrap?' dbWrap':'')+' dbValue';
+          return s.wrap?`<textarea class="${cls}" rows="2" ${attrs}>${E(value)}</textarea>`:`<input class="${cls}" ${attrs} value="${E(value)}">`;
         })
         .join('');
       return `<div class="tableRow ${row[0] ? 'done' : ''}" data-row="${i}">
@@ -40,7 +41,8 @@ export function dataBoxHTML(c, editing) {
       ${cells}<button class="delRow" data-act="delRow" aria-label="${i + 1}행 삭제" title="행 삭제">${I('minus', 14)}</button></div>`;
     })
     .join('');
-  return `<div class="dataScroll"><div class="dataGrid ${editing ? 'dataGridEditing' : ''}" style="--more:${columns.length - 2};--tracks:26px minmax(80px,1fr) 65px ${'minmax(100px,1fr) '.repeat(columns.length - 2)}${editing ? ' 30px' : ''}">
+  const layout=hybridTracks(c,columns,editing);
+  return `<div class="dataScroll"><div class="dataGrid ${editing ? 'dataGridEditing' : ''}" style="--more:${columns.length - 2};--tracks:${layout.tracks};min-width:${layout.min}px">
     <div class="tableRow top"><span></span>${headers}${editing ? '<button type="button" class="rowAdd edgeColumnAdd" data-act="addColumn" aria-label="열 추가" title="열 추가">' + I('plus', 16) + '</button>' : ''}</div>${body}
     ${editing ? '<div class="edgeRowAdd"><button type="button" class="rowAdd" data-act="addRow" aria-label="행 추가" title="행 추가">' + I('plus', 16) + '</button></div>' : ''}
     </div></div>`;

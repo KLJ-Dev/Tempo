@@ -8,6 +8,7 @@ import {
   zoomPercent,
 } from './templateTools.js';
 import { $, $$, E, I, bIcon } from './dom.js';
+import { columnDesign, setColumnDesign, clampWidth, fitWidth, hybridTracks, designForm } from './columnDesign.js';
 import { isStandard, standardHTML, updateStandard, standardAction, output as standardOutput, timerText } from './standardTemplates.js';
 import { ensureIdentity, dataset, validSource, createDraft, chooseSource, saveConnection, connectionHTML, connectionPreview, linkedHTML } from './dataConnection.js';
 import { info, printChars, sourceLine, sourceHasFormat } from './markdown.js';
@@ -125,12 +126,32 @@ export function mountEditor() {
     setRailPopup(anchor, false);
     draftBox = null;
     draftConnection = null;
+    draftColumn = null;
     pendingChapterDelete = [];
     pop.hidden = true;
     pop.innerHTML = '';
     anchor = null;
   }
   let draftConnection = null;
+  let selectedColumn=null, columnDrag=null, draftColumn=null;
+  function columnInfo(c,key) {
+    if(c.connection){const d=dataset(D.cards,c),f=d.fields.find(x=>x.id===key);return f?{name:f.name,values:d.rows.map(r=>r.values[key])}:null;}
+    const i=Number(key.slice(4));return /^col:\d+$/.test(key)&&i<fields(c).length?{name:fields(c)[i],values:c.rows.map(r=>r[i+1])}:null;
+  }
+  function paintColumnSelection(){
+    for(const el of $$('[data-db-col]',paper))el.classList.toggle('dbSelected',editing&&selectedColumn?.chapter===current&&el.closest('.widget')?.dataset.id===selectedColumn.id&&el.dataset.dbCol===selectedColumn.key);
+  }
+  function selectColumn(c,key){if(!c||!columnInfo(c,key))return;selectedColumn={chapter:current,id:c.id,key};paintColumnSelection();}
+  function columnWidth(c,key){const el=$$('.dbColumnHead',getEl(c.id)).find(x=>x.dataset.dbCol===key);return el?.offsetWidth||columnDesign(c,key).width||120;}
+  function fitColumn(c,key,name){const info=columnInfo(c,key);if(!info)return 120;const ctx=document.createElement('canvas').getContext('2d'),header=$$('.dbColumnHead',getEl(c.id)).find(x=>x.dataset.dbCol===key);if(ctx&&header){const css=getComputedStyle(header);ctx.font=css.font||'14px sans-serif';}return fitWidth(name??info.name,info.values,v=>ctx?ctx.measureText(v).width:v.length*12);}
+  function renameColumn(c,key,name){
+    if(!c.connection){c.columns??=[...fields(c)];c.columns[Number(key.slice(4))]=name;return;}
+    const extra=c.connection.extra.find(x=>'extra:'+x.id===key);if(extra){extra.name=name;return;}
+    const link=c.connection;if(link.keepNames){for(const field of dataset(D.cards,c).fields){if(link.fields[field.id])link.fields[field.id].alias=field.name;}link.keepNames=false;}
+    if(link.fields[key])link.fields[key].alias=name;
+  }
+  function previewColumnWidth(c,key,width){const root=getEl(c.id);if(!root)return;if(!c.connection){const grid=$('.dataGrid',root),s=hybridTracks(c,fields(c),editing,key,width);if(grid){grid.style.setProperty('--tracks',s.tracks);grid.style.minWidth=s.min+'px';}}else{const table=$('.dbSizedTable',root),track=table&&$$('[data-db-track]',table).find(x=>x.dataset.dbTrack===key);if(track){track.style.width=width+'px';const total=dataset(D.cards,c).fields.reduce((n,f)=>n+(f.id===key?width:columnDesign(c,f.id).width??120),0)+(editing?32:0);table.style.width=table.style.minWidth=total+'px';}}}
+
   function paintConnection(c) {
     const panel = $('#connectionSettings', pop);
     if (panel && draftConnection) { panel.innerHTML = connectionHTML(D.cards,c,draftConnection); placePop(); }
@@ -561,6 +582,7 @@ export function mountEditor() {
     $('#viewActions').hidden = false;
     paper.className = 'newCanvas ' + (showGuides ? 'guides' : '');
     paper.innerHTML = '<article data-id="story" class="story">' + flowHTML() + '</article>';
+    paintColumnSelection();
     if (editing && !rawOpen && D.cards.length && $('.protected table', paper))
       $('#addSpace').insertAdjacentHTML(
         'afterbegin',
@@ -858,6 +880,7 @@ export function mountEditor() {
       const body = getEl(linked.id)?.querySelector('.wBody');
       if (body) body.innerHTML = linkedHTML(D.cards,linked,editing);
     }
+    paintColumnSelection();
     for(const widget of D.cards.filter(x=>x.standard?.sourceUid)) {const out=getEl(widget.id)?.querySelector('.stdOutput');if(out)out.innerHTML=standardOutput(widget,D.cards);}
     layout();
   });
@@ -1123,6 +1146,12 @@ export function mountEditor() {
     }
     tick();
   }
+  listen(paper,'focusin',e=>{if(!editing)return;const el=e.target.closest('[data-db-col]');if(el)selectColumn(card(el.closest('.widget')?.dataset.id),el.dataset.dbCol);});
+  listen(paper,'pointerdown',e=>{if(!editing||e.button!==0)return;const el=e.target.closest('[data-db-col]');if(!el)return;const c=card(el.closest('.widget')?.dataset.id),key=el.dataset.dbCol;selectColumn(c,key);const handle=e.target.closest('[data-db-resize]');if(!handle||!c)return;e.preventDefault();e.stopPropagation();commitLive();const width=columnWidth(c,key);columnDrag={c,key,start:e.clientX,width,final:width,pointer:e.pointerId,scale:zoomPercent(D.zoom)/100};handle.setPointerCapture(e.pointerId);});
+  listen(paper,'pointermove',e=>{const d=columnDrag;if(!d||e.pointerId!==d.pointer)return;d.final=clampWidth(d.width+(e.clientX-d.start)/d.scale);previewColumnWidth(d.c,d.key,d.final);});
+  listen(paper,'pointerup',e=>{const d=columnDrag;if(!d||e.pointerId!==d.pointer)return;columnDrag=null;if(d.width!==d.final)change(()=>setColumnDesign(d.c,d.key,{...columnDesign(d.c,d.key),width:d.final}));else render();});
+  listen(paper,'pointercancel',e=>{if(columnDrag?.pointer===e.pointerId){columnDrag=null;render();}});
+  listen(paper,'keydown',e=>{const handle=e.target.closest('[data-db-resize]');if(!editing||!handle||!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();e.stopPropagation();const c=card(handle.closest('.widget')?.dataset.id),key=handle.dataset.dbResize;if(!c)return;change(()=>setColumnDesign(c,key,{...columnDesign(c,key),width:clampWidth(columnWidth(c,key)+(e.key==='ArrowLeft'?-10:10))}));$$('[data-db-resize]',getEl(c.id)).find(x=>x.dataset.dbResize===key)?.focus();});
   listen(document, 'pointerdown', (e) => {
     if (drag?.armed) {
       e.preventDefault();
@@ -1324,6 +1353,14 @@ export function mountEditor() {
       return;
     }
     if (!inside) closePop();
+    if (act.startsWith('column') && c?.kind==='databox') {
+      if(!editing)return;
+      if(act==='columnSettings'){const key=a.dataset.dbKey,info=columnInfo(c,key);if(!info)return;selectColumn(c,key);showPop(a,'열 상세 설정',designForm(info.name,columnDesign(c,key),columnWidth(c,key)));pop.dataset.id=c.id;draftColumn={key};return;}
+      if(!draftColumn)return;const key=draftColumn.key;
+      if(act==='columnFit'){ $('#dbColumnWidth').value=fitColumn(c,key,$('#dbColumnName').value);return; }
+      if(act==='columnReset'){closePop();change(()=>setColumnDesign(c,key,null));return;}
+      if(act==='columnApply'){const name=$('#dbColumnName').value.trim();if(!name){toast('열 이름을 입력하세요.');return;}const s={width:clampWidth($('#dbColumnWidth').value),align:$('#dbColumnAlign').value,wrap:$('#dbColumnWrap').checked};const info=columnInfo(c,key);if(!info)return;closePop();change(()=>{if(name!==info.name)renameColumn(c,key,name);setColumnDesign(c,key,s);});return;}
+    }
     if (act.startsWith('standard') && c?.standard) {
       const editable=['standardAdd','standardRemove'];
       if(!editing&&editable.includes(act))return;
