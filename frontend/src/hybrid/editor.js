@@ -7,7 +7,7 @@ import {
   settingsHTML,
   zoomPercent,
 } from './templateTools.js';
-import { $, $, E, I, bIcon } from './dom.js';
+import { $, $$, E, I, bIcon } from './dom.js';
 import { isStandard, standardHTML, updateStandard, standardAction, output as standardOutput, timerText } from './standardTemplates.js';
 import { ensureIdentity, dataset, validSource, createDraft, chooseSource, saveConnection, connectionHTML, connectionPreview, linkedHTML } from './dataConnection.js';
 import { info, printChars, sourceLine, sourceHasFormat } from './markdown.js';
@@ -857,7 +857,7 @@ export function mountEditor() {
     if(c.standard.items.length>=5){toast('최대 5장까지 추가할 수 있습니다.');return;}
     const reader=new FileReader();reader.onload=()=>{
       if(!editing||card(c.id)!==c||c.standard.items.length>=5)return;
-      const src=String(reader.result);if(!/^data:image\\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(src))return;
+      const src=String(reader.result);if(!src.startsWith('data:'+file.type+';base64,'))return;
       const img=new Image();img.onload=()=>{if(editing&&card(c.id)===c&&c.standard.items.length<5)change(()=>c.standard.items.push({src,label:file.name.slice(0,120)}));};img.onerror=()=>toast('이미지를 읽을 수 없습니다.');img.src=src;
     };reader.onerror=()=>toast('파일을 읽을 수 없습니다.');reader.readAsDataURL(file);
   });
