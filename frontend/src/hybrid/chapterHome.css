@@ -510,3 +510,5 @@ body:has(#chapterDialog[open]) {
   .chapterCards.list .chapterCard { gap: 4px; padding: 5px 8px; }
   .chapterCards.list .chapterOpen { padding: 6px 2px; }
 }
+
+.snapshotRow{display:flex;gap:3px;width:100%;min-width:0}.snapshotRow>.snapshotBlock{float:none!important;flex:1;min-width:0;width:auto!important;margin:0!important}

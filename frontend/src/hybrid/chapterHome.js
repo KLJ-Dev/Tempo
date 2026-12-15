@@ -1,5 +1,6 @@
 import { $, $$, E, I } from './dom.js';
 import { forms, formDoc, toFlow } from './documents.js';
+import { migrateBlocks, blockRows } from './blockLayout.js';
 
 function excerpt(text) {
   return E(
@@ -13,7 +14,7 @@ function excerpt(text) {
 
 // A read-only projection. Never mount editor controls or duplicate IDs in the overview.
 function preview(doc, sample = false) {
-  const parts = doc.story.text
+  const parts = (doc.story?.text||'')
     .split('\n')
     .map((line, i) =>
       line.trim()
@@ -61,11 +62,9 @@ function preview(doc, sample = false) {
         '</span>',
     };
   });
-  const content = [...blocks, ...parts]
-    .sort((a, b) => a.at - b.at)
-    .slice(0, 12)
-    .map((v) => v.html)
-    .join('');
+  const content=doc.blockVersion===1
+    ?blockRows(doc.cards).slice(0,8).map(row=>'<span class="snapshotRow">'+row.map(c=>blocks[doc.cards.indexOf(c)].html).join('')+'</span>').join('')
+    :[...blocks,...parts].sort((a,b)=>a.at-b.at).slice(0,12).map(v=>v.html).join('');
   return (
     '<span class="snapshot" aria-hidden="true">' +
     (content || (sample ? I('plus', 24) : '빈 페이지')) +
@@ -123,7 +122,7 @@ export function initChapterDialog(dialog, listen, onCreate) {
     const doc = toFlow(formDoc(name, i, title));
     // Keep the right-hand work table beside the decisions in the compact sample.
     if (i === 3) doc.cards[0].at = doc.story.text.split('\n').indexOf('## 결정 사항');
-    return preview(doc, true);
+    return preview(migrateBlocks(doc), true);
   };
   dialog.innerHTML = `<form>
     <div class="chapterHeading"><h2 id="newTitle">새 챕터</h2><button type="button" class="icon" aria-label="닫기">${I('close', 22)}</button></div>

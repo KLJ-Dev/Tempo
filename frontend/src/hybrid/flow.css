@@ -688,3 +688,42 @@
 /* Drop target is a background only, underneath the pointer-following ghost. */
 .flowTarget{position:fixed;left:0;top:0;z-index:0;pointer-events:none;box-sizing:border-box;border:0;border-radius:10px;background:rgba(104,151,132,.24);will-change:transform;transition:none}
 .flowTarget[hidden]{display:none!important}
+
+/* Block editor v1: independent text/template blocks, no text wrapping floats. */
+#paper .blockStory{display:flex;flex-direction:column;gap:10px;padding:5px 10px 80px}
+.blockRow{display:grid;grid-template-columns:var(--block-tracks);align-items:start;gap:18px;min-width:0;position:relative}
+#paper .blockStory .blockItem{position:relative;width:100%;min-width:0;max-width:100%;margin:0;float:none;clear:none;z-index:1}
+#paper.newCanvas .blockItem>.widget{position:relative;width:100%;height:100%;margin:0;float:none;inset:auto;min-width:0}
+#paper.newCanvas .blockItem>.plainBlock{height:auto;min-height:28px;border:1px solid transparent;background:transparent;border-radius:5px}
+#paper .plainBlock .blockBody{padding:3px 4px;min-width:0}
+#paper .plainBlock .mdline:first-child:not(:only-child){padding-right:0}
+#paper .plainBlock .protected{margin:0}
+#paper .plainBlock .wActions{top:0;right:0;opacity:0;transition:opacity .1s}
+.editing #paper .plainBlock:hover .wActions,.editing #paper .plainBlock:focus-within .wActions{opacity:1}
+#paper.guides .plainBlock:hover,#paper.guides .plainBlock:focus-within{border-color:var(--line)}
+.blockPlus{position:absolute;top:2px;left:-22px;z-index:8;width:22px;height:26px;display:grid;place-items:center;color:#8992a1;border:0;background:transparent;border-radius:4px;opacity:0}
+.blockItem:hover>.blockPlus,.blockItem:focus-within>.blockPlus{opacity:1}
+.blockDivider{position:absolute;right:-15px;top:0;bottom:0;width:12px;border:0;background:transparent;cursor:col-resize;touch-action:none;z-index:8}
+.blockDivider:after{content:'';position:absolute;top:0;bottom:0;left:5px;width:3px;border-radius:3px;background:transparent}
+.blockDivider:hover:after,.blockDivider:focus-visible:after,.blockDivider:active:after{background:var(--accent-muted,#96aea6)}
+.blockInsertMark{position:fixed;left:0;top:0;z-index:0;pointer-events:none;border-radius:2px;background:#74998e;will-change:transform}
+.addBlockBottom{align-self:flex-start;color:var(--grey);padding:6px 8px;min-height:34px}
+.dragging #paper.newCanvas{background-image:none}
+#paper .blockItem .grabSize{display:none!important}
+@container(max-width:530px){.blockRow{grid-template-columns:minmax(0,1fr)!important;gap:10px}.blockDivider{display:none}}
+@media(max-width:600px){.blockRow{grid-template-columns:minmax(0,1fr)!important;gap:10px}.blockDivider{display:none}#paper .blockStory{padding-left:16px;padding-right:5px}}
+@media(pointer:coarse){.editing #paper .plainBlock .wActions,.editing .blockPlus{opacity:1}.blockPlus{left:-19px;width:19px;min-height:30px}.editing #paper .plainBlock .blockBody{padding-right:65px}}
+
+/* Notion-like left block toolbar, separate from the template's own settings. */
+#paper .blockStory{padding-left:48px}
+#paper .blockItem .wActions .grip{display:none}
+.blockTools{position:absolute;top:2px;left:-43px;display:flex;align-items:center;gap:1px;z-index:8;opacity:0}
+.blockItem:hover>.blockTools,.blockItem:focus-within>.blockTools{opacity:1}
+.blockTools .blockPlus,.blockGrip{position:static;width:20px;height:27px;min-width:20px;min-height:27px;display:grid;place-items:center;opacity:1;padding:0;background:transparent;border:0;border-radius:4px;color:#8992a1}
+.blockGrip{cursor:grab;touch-action:none}
+.blockGrip:hover,.blockPlus:hover{background:var(--pale)}
+.blockRow.multi{gap:48px}
+.blockRow.multi .blockDivider{right:-28px}
+@container(max-width:530px){.blockRow.multi{gap:10px}.blockRow.multi .blockDivider{display:none}}
+@media(max-width:600px){.blockRow.multi{gap:10px}#paper .blockStory{padding-left:44px}}
+@media(pointer:coarse){.editing .blockTools{opacity:1}.blockTools .blockPlus,.blockGrip{height:32px;min-height:32px}}
