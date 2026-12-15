@@ -781,7 +781,7 @@
 /* Compact existing boxes retain room for a single line without moving neighbors. */
 #paper .canvasText.compactText .plainBlock .blockBody{padding-block:1px}
 
-/* Reflow only during a move gesture; the pointer ghost itself never lags. */
+/* Reflow during move and resize gestures; the pointer ghost itself never lags. */
 body.inserting #paper .canvasItem.moving{opacity:0}
 body.inserting #paper .canvasItem:not(.moving){transition:left .13s ease-out,top .13s ease-out,width .13s ease-out,height .13s ease-out}
 @media(prefers-reduced-motion:reduce){body.inserting #paper .canvasItem{transition:none!important}}

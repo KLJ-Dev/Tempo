@@ -16,7 +16,7 @@ import { defs, clamp, copy, make, formDoc, toFlow } from './documents.js';
 import { exampleChapters, loadExampleWorkspace, EXAMPLE_REVISION } from './exampleChapters.js';
 import { groups } from './flow.js';
 import { newTextBlock, removeBlock } from './blockLayout.js';
-import { CANVAS_VERSION, COLS, STEP, GAP, plain, initialHeight, migrateCanvas, insertTemplate, bottom, canPlace, moveRect, resizeRect, viewportRect, planInsertion } from './templateCanvas.js';
+import { CANVAS_VERSION, COLS, STEP, GAP, plain, initialHeight, migrateCanvas, insertTemplate, bottom, canPlace, moveRect, resizeRect, viewportRect, planInsertion, planResize } from './templateCanvas.js';
 import { pointerGhostRect } from './dragGeometry.js';
 import { homeHTML, initChapterDialog, removeChapters } from './chapterHome.js';
 import scene from './cover.svg';
@@ -450,8 +450,9 @@ export function mountEditor() {
     const contentHeight=body.children.length?Math.max(...[...body.children].map(child=>(rect(child).bottom-top)/scale+(parseFloat(getComputedStyle(child).marginBottom)||0)))+padding:body.scrollHeight;
     const height=Math.max(initialHeight(c,c.placement.w),Math.ceil((Math.max(contentHeight,body.scrollHeight>body.clientHeight?body.scrollHeight:0)+header+GAP+2)/STEP));
     const desired={...c.placement,h:height};
-    if(canPlace(D.cards,c,desired))c.placement=desired;
-    else toast('주변 템플릿과 겹쳐 높이를 맞출 수 없습니다.');
+    const plan=planResize(D.cards,c,desired);
+    if(plan){for(const other of D.cards){const p=plan.positions.get(other.id);if(p)other.placement={...p};}}
+    else toast('높이를 맞출 수 없습니다.');
   }
   function insert(kind,afterId=null){
     if(!editing)startEdit({skip:true});
@@ -869,7 +870,11 @@ export function mountEditor() {
     const dx=(d.x-d.sx)/ (base.width/COLS),dy=(d.y-d.sy+ d.base.top-base.top)/(STEP*scale);
     const p=d.dir?resizeRect(d.c,d.start,d.dir,dx,dy):moveRect(d.c,d.start,dx,dy);
     const inside=d.y>=rect($('#bar')).bottom&&d.x>=base.left&&d.x<=base.right&&d.y>=base.top;
-    if(d.dir)return {p,r:viewportRect(p,base,scale),valid:canPlace(D.cards,d.c,p)&&d.y>=rect($('#bar')).bottom&&d.x>=base.left-20&&d.x<=base.right+20};
+    if(d.dir){
+      const allowed=d.y>=rect($('#bar')).bottom&&d.x>=base.left-20&&d.x<=base.right+20;
+      const plan=allowed?planResize(D.cards,d.c,p):null;
+      return plan?{...plan,r:viewportRect(plan.p,base,scale),valid:true}:{p,r:viewportRect(p,base,scale),valid:false};
+    }
     if(!inside)return {p,r:viewportRect(p,base,scale),valid:false};
     const pointer={x:(d.x-base.left)/(base.width/COLS),y:(d.y-base.top)/(STEP*scale)};
     const plan=planInsertion(D.cards,d.c,p,pointer);
@@ -897,7 +902,7 @@ export function mountEditor() {
     if(d.ghostH!==r.height){el.style.height=r.height+'px';d.ghostH=r.height;}
   }
   function previewNeighbors(d,q){
-    const surface=$('.canvasSurface',paper);if(!surface||d.dir)return;
+    const surface=$('.canvasSurface',paper);if(!surface)return;
     let max=bottom(D.cards);
     for(const c of D.cards){
       if(c===d.c)continue;
@@ -952,9 +957,9 @@ export function mountEditor() {
     d.el.classList.add('moving');
     d.previewNodes=new Map($$('.canvasItem',paper).map(el=>[el.dataset.object,el]));
     d.previewKeys=new Map(D.cards.map(c=>[c.id,[c.placement.x,c.placement.y,c.placement.w,c.placement.h].join(':')]));
-    if(!d.dir)document.body.classList.add('inserting');
+    document.body.classList.add('inserting');
     function tick() {
-      if (drag !== d||d.dir) return;
+      if (drag !== d) return;
       let dy = d.y < 95 ? -9 : d.y > innerHeight - 45 ? 9 : 0;
       if (dy) {
         window.scrollBy(0, dy);
@@ -1023,7 +1028,8 @@ export function mountEditor() {
   function keyMove(el,key){
     const c=card(el.closest('.object').dataset.object),dx=(key==='ArrowRight'?1:key==='ArrowLeft'?-1:0),dy=(key==='ArrowDown'?1:key==='ArrowUp'?-1:0),dir=el.dataset.dir;
     const p=dir?resizeRect(c,c.placement,dir,dx,dy):moveRect(c,c.placement,dx,dy);
-    if(canPlace(D.cards,c,p)){change(()=>{c.placement=p;});const node=getEl(c.id)?.parentElement; if(node)(dir?$$('[data-canvas-resize]',node).find(h=>h.dataset.dir===dir):$('[data-grab]',node))?.focus({preventScroll:true});}
+    const plan=dir?planResize(D.cards,c,p):canPlace(D.cards,c,p)?{positions:new Map([[c.id,p]])}:null;
+    if(plan){change(()=>{for(const other of D.cards){const r=plan.positions.get(other.id);if(r)other.placement={...r};}});const node=getEl(c.id)?.parentElement; if(node)(dir?$$('[data-canvas-resize]',node).find(h=>h.dataset.dir===dir):$('[data-grab]',node))?.focus({preventScroll:true});}
   }
   function prefs(a) {
     const opt = (k, label, v, exp) =>
@@ -1043,7 +1049,7 @@ export function mountEditor() {
     showPop(
       a,
       '문서 편집',
-      `<p>글을 더블클릭하면 편집을 시작합니다. 표와 코드 블록은 더블클릭하면 원문이 열립니다.</p><p>여섯 점을 끌어 원하는 위치에 템플릿을 놓습니다. 텍스트도 같은 방식으로 배치합니다.</p><p>빈 공간은 자유 배치하고, 템플릿 위아래에 끼워 넣으면 주변 템플릿이 아래로 이동합니다. 좌우 가장자리에는 너비를 나눠 배치합니다. 이동 중 배치 후보와 주변 이동을 미리 보여주며 불가능한 배치는 빨간색입니다. Esc로 취소합니다.</p><p>테두리와 모서리를 끌어 크기를 조절합니다. 본문 폭에 맞춰 가로 좌표가 조정됩니다.</p><p>수정 중 톱니바퀴를 누르면 챕터 이름과 본문 배율을 바꾸거나 수정을 취소할 수 있습니다.</p>`,
+      `<p>글을 더블클릭하면 편집을 시작합니다. 표와 코드 블록은 더블클릭하면 원문이 열립니다.</p><p>여섯 점을 끌어 원하는 위치에 템플릿을 놓습니다. 텍스트도 같은 방식으로 배치합니다.</p><p>빈 공간은 자유 배치하고, 템플릿 위아래에 끼워 넣으면 주변 템플릿이 아래로 이동합니다. 좌우 가장자리에는 너비를 나눠 배치합니다. 이동 중 배치 후보와 주변 이동을 미리 보여주며 불가능한 배치는 빨간색입니다. Esc로 취소합니다.</p><p>테두리와 모서리를 끌어 크기를 조절합니다. 확대하면 주변 템플릿도 같은 방향으로 밀려나며, 상단·좌우 공간이 부족하면 아래로 이동합니다. 축소할 때는 주변 위치를 유지합니다.</p><p>수정 중 톱니바퀴를 누르면 챕터 이름과 본문 배율을 바꾸거나 수정을 취소할 수 있습니다.</p>`,
     );
   }
   let photoId;
