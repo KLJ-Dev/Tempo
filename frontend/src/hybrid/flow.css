@@ -684,3 +684,7 @@
 .flowGhost.invalid{border-color:#dc4651;background:rgba(255,225,226,.78);color:#b4232a}
 .flowGhostHead{display:flex;gap:6px;align-items:center;min-width:0}.flowGhostHead b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
+
+/* Drop target is a background only, underneath the pointer-following ghost. */
+.flowTarget{position:fixed;left:0;top:0;z-index:0;pointer-events:none;box-sizing:border-box;border:0;border-radius:10px;background:rgba(104,151,132,.24);will-change:transform;transition:none}
+.flowTarget[hidden]{display:none!important}

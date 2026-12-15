@@ -29,3 +29,14 @@ export function clearFlowPosition(c){delete c.flowInset;delete c.flowTop;}
 export function pointerGhostRect(start,x,y,sx,sy){
  return {left:start.left+(x-sx),top:start.top+(y-sy),width:start.width,height:start.height};
 }
+
+// Cache only semantic candidate geometry, never the pointer-following card.
+export function dropTargetKey(q){
+ return JSON.stringify([q.type?q.safe:q.at,q.type?'center':q.side,q.relative??null,!!q.after]);
+}
+export function relativeTargetRect(r,base){
+ return {left:r.left-base.left,top:r.top-base.top,width:r.width,height:r.height};
+}
+export function viewportTargetRect(r,base){
+ return {left:r.left+base.left,top:r.top+base.top,width:r.width,height:r.height};
+}
