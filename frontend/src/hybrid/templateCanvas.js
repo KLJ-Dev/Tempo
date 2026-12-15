@@ -126,3 +126,47 @@ export function planInsertion(cards,source,proposed,pointer){
  if(!planned.every(c=>!c.placement||canPlace(planned,c,c.placement)))return null;
  return {mode,p:dest,positions};
 }
+
+/** Resize without changing any neighbor's size. Try the expanding edge first. */
+export function planResize(cards,source,proposed){
+ if(!canPlace([source],source,proposed))return null;
+ const original=source.placement;
+ if(canPlace(cards,source,proposed))return {p:{...proposed},positions:new Map([[source.id,{...proposed}]])};
+ const directions=[];
+ if(proposed.x<original.x)directions.push('w');
+ if(proposed.x+proposed.w>original.x+original.w)directions.push('e');
+ if(proposed.y<original.y)directions.push('n');
+ if(proposed.y+proposed.h>original.y+original.h)directions.push('s');
+ if(!directions.length)return null;
+ const others=cards.filter(c=>c.id!==source.id&&c.placement);
+ function pack(dir){
+  const positions=new Map([[source.id,{...proposed}]]);
+  const horizontal=dir==='e'||dir==='w',negative=dir==='w'||dir==='n';
+  const axis=horizontal?'x':'y',size=horizontal?'w':'h';
+  const order=[...others].sort((a,b)=>{
+   const ar=a.placement,br=b.placement;
+   return (negative?br[axis]+br[size]-ar[axis]-ar[size]:ar[axis]-br[axis])||ar.y-br.y||ar.x-br.x||a.id.localeCompare(b.id);
+  });
+  let count=0,cost=0;
+  for(const c of order){
+   let q={...c.placement};
+   while(true){
+    const hits=[...positions.values()].filter(r=>intersects(r,q));
+    if(!hits.length)break;
+    q[axis]=negative?Math.min(...hits.map(r=>r[axis]))-q[size]:Math.max(...hits.map(r=>r[axis]+r[size]));
+    if(q.x<0||q.x+q.w>COLS||q.y<0)return null;
+   }
+   if(q[axis]!==c.placement[axis]){count++;cost+=Math.abs(q[axis]-c.placement[axis])*(horizontal?8:1);}
+   positions.set(c.id,q);
+  }
+  const planned=cards.map(c=>({...c,placement:positions.get(c.id)||c.placement}));
+  if(!planned.every(c=>!c.placement||canPlace(planned,c,c.placement)))return null;
+  return {p:{...proposed},positions,count,cost,dir};
+ }
+ // Corner handles can expand both axes. Prefer fewer displaced neighbors,
+ // then the smaller approximate pixel displacement; keep the source fixed.
+ const plans=directions.map(pack).filter(Boolean).sort((a,b)=>a.count-b.count||a.cost-b.cost);
+ if(plans.length)return plans[0];
+ // Canvas is bounded on top and sides but can grow downwards.
+ return directions.includes('s')?null:pack('s');
+}
