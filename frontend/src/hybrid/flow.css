@@ -647,3 +647,33 @@
 #pop .connectionSettings details p,.linkEmpty { font-size:.8rem; color:#778097; }
 .linkedTable input { width:100%; min-width:70px; font-size:inherit; }
 .linkedTable td { white-space:pre-wrap; }
+
+/* Standard template primitives share the card/resize/edit lifecycle. */
+.standardTemplate{display:grid;gap:8px;padding:5px;min-width:0;overflow:auto;font-size:.85rem}
+.standardTemplate .stdOutput{display:grid;gap:7px;justify-items:center;min-width:0}
+.standardTemplate .stdNumber{font-size:clamp(1.25rem,3vw,2.2rem);font-weight:650;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.standardTemplate .stdRow{display:flex;align-items:center;gap:5px;min-width:0}
+.standardTemplate .stdRow span{flex:1;overflow-wrap:anywhere}
+.standardTemplate button,.standardTemplate .stdUpload{border:1px solid #e1e5ea;border-radius:6px;padding:5px 8px;white-space:nowrap}
+.standardTemplate button[aria-pressed=true]{background:#dcebe5;color:#386d5d}
+.standardTemplate input:not([type=file]),.standardTemplate select{width:100%;min-width:0;border:1px solid #e1e5ea;border-radius:6px;padding:5px;font:inherit;color:inherit;background:transparent}
+.standardTemplate .stdRow input{flex:1;width:0}
+.standardTemplate .stdLabel{display:grid;grid-template-columns:minmax(52px,auto) minmax(0,1fr);gap:6px;align-items:center}
+.standardTemplate .stdItem{display:grid;gap:5px}
+.standardTemplate .stdDone{text-decoration:line-through;opacity:.6}
+.standardTemplate progress{width:100%;height:10px;accent-color:#638e83}
+.standardTemplate .stdBars,.standardTemplate .stdTimeline{width:100%;display:grid;gap:4px}
+.standardTemplate .stdBars>div{display:grid;grid-template-columns:minmax(38px,1fr) 2fr auto;align-items:center;gap:5px}
+.standardTemplate .stdTrack{height:9px;background:#e8eceb;border-radius:8px;overflow:hidden;width:100%}
+.standardTemplate .stdTrack i{display:block;height:100%;background:#638e83;border-radius:8px}
+.standardTemplate svg{max-width:100%;width:100%;color:#638e83}
+.standardTemplate .stdPie{display:flex;align-items:center;gap:8px;width:100%}.stdPie svg{width:45%;flex:none}.stdPie i{display:inline-block;width:9px;height:9px;margin-right:4px;border-radius:2px}
+.standardTemplate .stdLegend{display:flex;flex-wrap:wrap;gap:5px;font-size:.75rem}
+.standardTemplate .stdHabit{overflow-x:auto;display:grid;gap:4px}
+.standardTemplate .stdHabitRow{display:grid;grid-template-columns:minmax(65px,1fr) repeat(7,24px) auto;gap:2px;align-items:center;text-align:center}
+.standardTemplate .stdHabitRow button{padding:2px;min-height:23px}
+.standardTemplate .stdGallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));gap:6px}
+.standardTemplate figure{margin:0;display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.standardTemplate figure img{width:100%;height:85px;object-fit:cover;border-radius:5px}
+.standardTemplate .stdUpload{display:grid;gap:4px;cursor:pointer}
+.standardTemplate .stdUpload input{max-width:100%;font-size:.72rem}

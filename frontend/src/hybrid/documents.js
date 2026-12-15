@@ -1,3 +1,4 @@
+import { standardDefs, isStandard, defaultStandard } from './standardTemplates.js';
 const defs = {
   title: ['제목', 'Heading', 'note'],
   cover: ['사진 표지', 'TextBox', 'image'],
@@ -7,6 +8,7 @@ const defs = {
   ai: ['AI', '프롬프트', 'ai'],
   calendar: ['캘린더', 'Calendar', 'calendar'],
   textbox: ['텍스트 박스', 'Markdown', 'note'],
+  ...standardDefs,
 };
 const clamp = (n, l, h) => Math.min(Math.max(n, l), h),
   copy = (x) => JSON.parse(JSON.stringify(x));
@@ -24,7 +26,7 @@ function widget(kind, n = 1, seed = false) {
   return {
     kind,
     id: kind + '-' + n,
-    title: seed ? titles[kind] : { ai: 'AI', databox: '새로운 표', calendar: '나의 일정', textbox: '짧은 메모' }[kind],
+    title: isStandard(kind) ? standardDefs[kind][1] : seed ? titles[kind] : { ai: 'AI', databox: '새로운 표', calendar: '나의 일정', textbox: '짧은 메모' }[kind],
     at: 0,
     side: 'right',
     w: 44,
@@ -59,6 +61,7 @@ function widget(kind, n = 1, seed = false) {
         }
       : {}),
     ...(kind === 'textbox' ? { text: '' } : {}),
+    ...(isStandard(kind) ? { standard:defaultStandard(kind) } : {}),
   };
 }
 const forms = [
