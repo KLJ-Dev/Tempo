@@ -77,7 +77,7 @@ export function mountEditor() {
       ? (c.showSelectedMemos === true ? 435 : 286)
       : c.kind === 'databox'
         ? Math.min(620, (editing ? 140 : 115) + 40 * (c.connection ? dataset(D.cards,c).rows.length : c.rows.length))
-        : 194;
+        : c.kind==='button'?100:194;
   }
   function cardHTML(c, side = '', style = '') {
     if (['markdown', 'textbox', 'image'].includes(c.kind)) return special(c);
@@ -88,7 +88,7 @@ export function mountEditor() {
  <div class="wHead">
  <span class="swatch">${I(defs[c.kind][2])}</span><b>${E(head)}</b>
  ${t ? '<span class="count">' + (c.connection ? dataset(D.cards,c).rows.length + '개 연결' : c.rows.filter((r) => r[0]).length + ' / ' + c.rows.length) + '</span>' : ''}
- <span class="spacer"></span>${isCal ? '<div class="navMonth">' + bIcon('prevMonth', 'prev', '이전 달') + bIcon('nextMonth', 'next', '다음 달') + '</div>' : ''}
+ <span class="spacer"></span>${t && c.columnsLocked===true ? '<span class="dbLockIcon" role="img" aria-label="열 구조 잠김" title="열 구조 잠김">'+I('lock',16)+'</span>' : ''}${isCal ? '<div class="navMonth">' + bIcon('prevMonth', 'prev', '이전 달') + bIcon('nextMonth', 'next', '다음 달') + '</div>' : ''}
  <div class="wActions" role="group" aria-label="템플릿 도구"><button class="icon grip" data-grab="${c.id}" title="드래그하여 이동 · 방향키로 한 단계 이동" aria-label="${E(head)} 이동">${I('grip', 21)}</button>${bIcon('edit', 'edit', head + ' 설정')}</div></div>
  <div class="wBody">${isCal ? calHTML(c) : t ? (c.connection ? linkedHTML(D.cards,c,editing) : dataBoxHTML(c, editing)) : isStandard(c.kind) ? standardHTML(c,D.cards,editing) : aiHTML(c, editing)}</div>
  <button data-resize="${c.id}" class="grabSize" aria-label="${E(head)} 크기 조절" title="끌거나 방향키로 크기 조절">${I('size', 17)}</button>
@@ -140,9 +140,9 @@ export function mountEditor() {
     const i=Number(key.slice(4));return /^col:\d+$/.test(key)&&i<fields(c).length?{name:fields(c)[i],values:c.rows.map(r=>r[i+1])}:null;
   }
   function paintColumnSelection(){
-    for(const el of $$('[data-db-col]',paper))el.classList.toggle('dbSelected',editing&&selectedColumn?.chapter===current&&el.closest('.widget')?.dataset.id===selectedColumn.id&&el.dataset.dbCol===selectedColumn.key);
+    for(const el of $$('[data-db-col]',paper))el.classList.toggle('dbSelected',editing&&card(el.closest('.widget')?.dataset.id)?.columnsLocked!==true&&selectedColumn?.chapter===current&&el.closest('.widget')?.dataset.id===selectedColumn.id&&el.dataset.dbCol===selectedColumn.key);
   }
-  function selectColumn(c,key){if(!c||!columnInfo(c,key))return;selectedColumn={chapter:current,id:c.id,key};paintColumnSelection();}
+  function selectColumn(c,key){if(!c||c.columnsLocked===true||!columnInfo(c,key))return;selectedColumn={chapter:current,id:c.id,key};paintColumnSelection();}
   function columnWidth(c,key){const el=$$('.dbColumnHead',getEl(c.id)).find(x=>x.dataset.dbCol===key);return el?.offsetWidth||columnDesign(c,key).width||120;}
   function fitColumn(c,key,name){const info=columnInfo(c,key);if(!info)return 120;const ctx=document.createElement('canvas').getContext('2d'),header=$$('.dbColumnHead',getEl(c.id)).find(x=>x.dataset.dbCol===key);if(ctx&&header){const css=getComputedStyle(header);ctx.font=css.font||'14px sans-serif';}return fitWidth(name??info.name,info.values,v=>ctx?ctx.measureText(v).width:v.length*12);}
   function renameColumn(c,key,name){
@@ -157,6 +157,11 @@ export function mountEditor() {
     const panel = $('#connectionSettings', pop);
     if (panel && draftConnection) { panel.innerHTML = connectionHTML(D.cards,c,draftConnection); placePop(); }
   }
+  function buttonSettings(c){
+    const s=c.standard, target=D.cards.find(x=>x.dataUid&&x.dataUid===s.targetUid);
+    const options=D.cards.filter(x=>x!==c).map(x=>'<option value="'+E(x.id)+'" '+(x===target?'selected':'')+'>'+E(label(x))+'</option>').join('');
+    return '<label>실행 동작<select id="buttonAction"><option value="message" '+(s.action==='message'?'selected':'')+'>안내 메시지</option><option value="navigate" '+(s.action==='navigate'?'selected':'')+'>이 챕터의 템플릿으로 이동</option></select></label><label id="buttonMessageField" '+(s.action==='navigate'?'hidden':'')+'>메시지<input id="buttonMessage" maxlength="160" value="'+E(s.message??'')+'"></label><label id="buttonTargetField" '+(s.action==='navigate'?'':'hidden')+'>이동 대상<select id="buttonTarget"><option value="">선택</option>'+options+'</select></label>';
+  }
   function editCard(a, c) {
     const text = isText(c),
       title = text ? (c.kind === 'textbox' ? '텍스트 박스' : 'Markdown') : defs[c.kind][1];
@@ -167,7 +172,8 @@ export function mountEditor() {
       `<label>이름<input id="rename" maxlength="60" value="${E(name)}"></label>
  ${text ? textSettings(c) : ''}
  ${c.kind === 'calendar' ? `<label class="calendarMemoOption"><input type="checkbox" id="showSelectedMemos" ${c.showSelectedMemos === true ? 'checked' : ''}> 선택 날짜 메모 표시</label>` : ''}
- ${c.kind === 'databox' ? '<section class="connectionSettings"><h4>데이터 연결</h4><div id="connectionSettings"></div></section>' : ''}
+ ${c.kind === 'databox' ? `<label class="dbWrapOption"><input type="checkbox" id="columnLock" ${c.columnsLocked===true?'checked':''}> 열 구조 잠금</label><small>잠금 중에도 행과 셀은 편집할 수 있습니다.</small><fieldset id="connectionLockArea" class="connectionSettings dbLockArea" ${c.columnsLocked===true?'disabled':''}><legend>데이터 연결</legend><div id="connectionSettings"></div></fieldset>` : ''}
+ ${c.kind === 'button' ? buttonSettings(c) : ''}
  <div class="popRow"><button class="flat" data-act="autoHeight">높이 맞춤</button><button data-act="applyName" class="btn primary">적용</button></div>
  <div class="popDanger"><button data-act="del" class="flat danger">${I('trash', 16)}템플릿 삭제</button></div>`,
     );
@@ -527,7 +533,7 @@ export function mountEditor() {
       0,
       0,
       cover ? 100 : 45,
-      { textbox: cover ? 154 : 130, calendar: 290, databox: 254, ai: 240, image: 225 }[kind] ?? 240,
+      { textbox: cover ? 154 : 130, calendar: 290, databox: 254, ai: 240, image: 225, button:100 }[kind] ?? 240,
     );
     c.at = cover ? 0 : story().text.split('\n').length;
     c.side = cover ? 'center' : 'right';
@@ -871,6 +877,7 @@ export function mountEditor() {
     live();
     if (t.matches('.aiPrompt')) c.text = t.value;
     else if (t.dataset.column !== undefined) {
+      if(c.columnsLocked===true)return;
       c.columns ??= [...fields(c)];
       c.columns[Number(t.dataset.column)] = t.value;
     } else if (t.matches('.rawInput')) setBody(c, t.value);
@@ -899,7 +906,9 @@ export function mountEditor() {
     };reader.onerror=()=>toast('파일을 읽을 수 없습니다.');reader.readAsDataURL(file);
   });
   listen(pop, 'change', (e) => {
-    if (!draftConnection) return;
+    if(e.target.id==='columnLock'){const area=$('#connectionLockArea',pop);if(area)area.disabled=e.target.checked;return;}
+    if(e.target.id==='buttonAction'){const navigate=e.target.value==='navigate';$('#buttonMessageField',pop).hidden=navigate;$('#buttonTargetField',pop).hidden=!navigate;placePop();return;}
+    if (!draftConnection||$('#columnLock',pop)?.checked) return;
     const t=e.target, c=card(pop.dataset.id);
     if (!c) return;
     const source=D.cards.find(x=>x.id===draftConnection.sourceId), columns=dataset(D.cards,source).fields;
@@ -916,7 +925,7 @@ export function mountEditor() {
     paintConnection(c);
   });
   listen(pop, 'input', (e) => {
-    if(!draftConnection)return;
+    if(!draftConnection||$('#columnLock',pop)?.checked)return;
     const t=e.target, source=D.cards.find(x=>x.id===draftConnection.sourceId);
     if(t.dataset.linkAlias!==undefined) { const field=dataset(D.cards,source).fields[Number(t.dataset.linkAlias)]; if(field&&draftConnection.fields[field.id])draftConnection.fields[field.id].alias=t.value; }
     else if(t.dataset.linkExtra!==undefined) { const extra=draftConnection.extra[Number(t.dataset.linkExtra)]; if(extra)extra.name=t.value; }
@@ -1149,11 +1158,11 @@ export function mountEditor() {
     tick();
   }
   listen(paper,'focusin',e=>{if(!editing)return;const el=e.target.closest('[data-db-col]');if(el)selectColumn(card(el.closest('.widget')?.dataset.id),el.dataset.dbCol);});
-  listen(paper,'pointerdown',e=>{if(!editing||e.button!==0)return;const el=e.target.closest('[data-db-col]');if(!el)return;const c=card(el.closest('.widget')?.dataset.id),key=el.dataset.dbCol;selectColumn(c,key);const handle=e.target.closest('[data-db-resize]');if(!handle||!c)return;e.preventDefault();e.stopPropagation();commitLive();const width=columnWidth(c,key);columnDrag={c,key,start:e.clientX,width,final:width,pointer:e.pointerId,scale:zoomPercent(D.zoom)/100};handle.setPointerCapture(e.pointerId);});
+  listen(paper,'pointerdown',e=>{if(!editing||e.button!==0)return;const el=e.target.closest('[data-db-col]');if(!el)return;const c=card(el.closest('.widget')?.dataset.id),key=el.dataset.dbCol;selectColumn(c,key);const handle=e.target.closest('[data-db-resize]');if(!handle||!c||c.columnsLocked===true)return;e.preventDefault();e.stopPropagation();commitLive();const width=columnWidth(c,key);columnDrag={c,key,start:e.clientX,width,final:width,pointer:e.pointerId,scale:zoomPercent(D.zoom)/100};handle.setPointerCapture(e.pointerId);});
   listen(paper,'pointermove',e=>{const d=columnDrag;if(!d||e.pointerId!==d.pointer)return;d.final=clampWidth(d.width+(e.clientX-d.start)/d.scale);previewColumnWidth(d.c,d.key,d.final);});
   listen(paper,'pointerup',e=>{const d=columnDrag;if(!d||e.pointerId!==d.pointer)return;columnDrag=null;if(d.width!==d.final)change(()=>setColumnDesign(d.c,d.key,{...columnDesign(d.c,d.key),width:d.final}));else render();});
   listen(paper,'pointercancel',e=>{if(columnDrag?.pointer===e.pointerId){columnDrag=null;render();}});
-  listen(paper,'keydown',e=>{const handle=e.target.closest('[data-db-resize]');if(!editing||!handle||!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();e.stopPropagation();const c=card(handle.closest('.widget')?.dataset.id),key=handle.dataset.dbResize;if(!c)return;change(()=>setColumnDesign(c,key,{...columnDesign(c,key),width:clampWidth(columnWidth(c,key)+(e.key==='ArrowLeft'?-10:10))}));$$('[data-db-resize]',getEl(c.id)).find(x=>x.dataset.dbResize===key)?.focus();});
+  listen(paper,'keydown',e=>{const handle=e.target.closest('[data-db-resize]');if(!editing||!handle||!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();e.stopPropagation();const c=card(handle.closest('.widget')?.dataset.id),key=handle.dataset.dbResize;if(!c||c.columnsLocked===true)return;change(()=>setColumnDesign(c,key,{...columnDesign(c,key),width:clampWidth(columnWidth(c,key)+(e.key==='ArrowLeft'?-10:10))}));$$('[data-db-resize]',getEl(c.id)).find(x=>x.dataset.dbResize===key)?.focus();});
   listen(document, 'pointerdown', (e) => {
     if (drag?.armed) {
       e.preventDefault();
@@ -1356,12 +1365,18 @@ export function mountEditor() {
     }
     if (!inside) closePop();
     if (act.startsWith('column') && c?.kind==='databox') {
-      if(!editing)return;
+      if(!editing||c.columnsLocked===true)return;
       if(act==='columnSettings'){const key=a.dataset.dbKey,info=columnInfo(c,key);if(!info)return;selectColumn(c,key);showPop(a,'열 상세 설정',designForm(info.name,columnDesign(c,key),columnWidth(c,key)));pop.dataset.id=c.id;draftColumn={key};return;}
       if(!draftColumn)return;const key=draftColumn.key;
       if(act==='columnFit'){ $('#dbColumnWidth').value=fitColumn(c,key,$('#dbColumnName').value);return; }
       if(act==='columnReset'){closePop();change(()=>setColumnDesign(c,key,null));return;}
       if(act==='columnApply'){const name=$('#dbColumnName').value.trim();if(!name){toast('열 이름을 입력하세요.');return;}const s={width:clampWidth($('#dbColumnWidth').value),align:$('#dbColumnAlign').value,wrap:$('#dbColumnWrap').checked};const info=columnInfo(c,key);if(!info)return;closePop();change(()=>{if(name!==info.name)renameColumn(c,key,name);setColumnDesign(c,key,s);});return;}
+    }
+    if(act==='runButton'&&c?.kind==='button'){
+      const s=c.standard;
+      if(s.action==='navigate'){const target=D.cards.find(x=>x!==c&&x.dataUid&&x.dataUid===s.targetUid);const el=target&&getEl(target.id);if(el)navigate(el);else toast('이동 대상이 없습니다. 버튼 설정을 확인하세요.');}
+      else toast(s.message||'버튼을 실행했습니다.');
+      return;
     }
     if (act.startsWith('standard') && c?.standard) {
       const editable=['standardAdd','standardRemove'];
@@ -1803,19 +1818,20 @@ export function mountEditor() {
         change(() => (c.rows[rid][0] = !c.rows[rid][0]));
         break;
       case 'linkAddColumn': {
-        if (!draftConnection || !draftConnection.sourceId || draftConnection.sourceId==='missing') break;
+        if ($('#columnLock',pop)?.checked || !draftConnection || !draftConnection.sourceId || draftConnection.sourceId==='missing') break;
         let n=1; while(draftConnection.extra.some(x=>x.name==='Column'+n))n++;
         draftConnection.extra.push({id:crypto.randomUUID(),name:'Column'+n,values:{}});
         paintConnection(c); break;
       }
       case 'linkRemoveColumn': {
+        if($('#columnLock',pop)?.checked)break;
         const index=Number(a.dataset.index), extra=draftConnection?.extra[index];
         if(!extra)break;
         if(Object.values(extra.values??{}).some(v=>v!=='')&&!window.confirm('추가 열 및 값을 삭제할까요?'))break;
         draftConnection.extra.splice(index,1); paintConnection(c); break;
       }
       case 'addColumn': {
-        if(c.connection)break;
+        if(c.connection||c.columnsLocked===true)break;
         change(() => appendColumn(c));
         const header = $$('.columnName', getEl(id)).at(-1);
         header.focus({ preventScroll: true });
@@ -1872,7 +1888,12 @@ export function mountEditor() {
         let n = $('#rename').value.trim();
         if (!n) return;
         const showMemos = $('#showSelectedMemos')?.checked;
-        const pending = draftConnection;
+        const lock=$('#columnLock',pop)?.checked===true, wasLocked=c.columnsLocked===true;
+        const pending=wasLocked&&lock?null:draftConnection;
+        const buttonAction=c.kind==='button'?$('#buttonAction',pop)?.value:null;
+        const message=c.kind==='button'?$('#buttonMessage',pop)?.value.trim():'';
+        const target=buttonAction==='navigate'?D.cards.find(x=>x!==c&&x.id===$('#buttonTarget',pop)?.value):null;
+        if(buttonAction==='navigate'&&!target){toast('이동 대상을 선택하세요.');break;}
         if(pending?.sourceId && pending.sourceId!=='missing' && !validSource(D.cards,c,D.cards.find(x=>x.id===pending.sourceId))) { toast('연결할 수 없는 원본입니다.'); break; }
         if(pending && !pending.sourceId && c.connection && !window.confirm('연결을 해제할까요? 연결 전 데이터는 유지되며 연결 추가 열은 삭제됩니다.'))break;
         closePop();
@@ -1881,6 +1902,15 @@ export function mountEditor() {
           c.custom = true;
           if(c.kind === 'calendar') c.showSelectedMemos = showMemos === true;
           if(pending)saveConnection(D.cards,c,pending);
+          if(c.kind==='databox'){
+            if(lock&&!wasLocked&&c.connection){const data=dataset(D.cards,c);if(!data.error)c.lockedFields=data.fields.map(field=>({...field}));}
+            if(!lock)delete c.lockedFields;
+            c.columnsLocked=lock;
+          }
+          if(c.kind==='button'){
+            if(target)ensureIdentity(target);
+            c.standard={...c.standard,action:buttonAction==='navigate'?'navigate':'message',message:message||'',targetUid:target?.dataUid??''};
+          }
         });
         break;
       }

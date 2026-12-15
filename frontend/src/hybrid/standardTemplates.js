@@ -11,6 +11,7 @@ export const standardDefs = {
   dday:['D-Day','D-Day','calendar'],
   timer:['타이머','Timer','calendar'],
   gallery:['갤러리','Gallery','image'],
+  button:['버튼','Button','next'],
 };
 export const isStandard = kind => Object.hasOwn(standardDefs,kind);
 export const defaultStandard = kind => ({
@@ -18,7 +19,7 @@ export const defaultStandard = kind => ({
   metric:{value:'0',unit:'',aggregate:'sum',sourceUid:'',valueField:''},
   progress:{value:'0',goal:'100',unit:'',sourceUid:'',valueField:''},
   habit:{items:[],weekOffset:0}, dday:{date:''}, timer:{minutes:'25',mode:'countdown',elapsed:0,started:null},
-  gallery:{items:[]},
+  gallery:{items:[]}, button:{action:'message',message:'버튼을 실행했습니다.',targetUid:''},
 }[kind]);
 const num = v => String(v??'').trim()!=='' && Number.isFinite(Number(v)) ? Number(v) : null;
 const fmt = n => Number(n).toLocaleString('ko-KR',{maximumFractionDigits:2});
@@ -108,6 +109,7 @@ export function standardHTML(c,cards,editing) {
   const out='<div class="stdOutput">'+output(c,cards)+'</div>';
   let main='';
   switch(c.kind) {
+    case 'button':main='<button type="button" class="stdActionButton" data-act="runButton">'+E(c.title||'버튼')+'</button>';break;
     case 'checklist':
       main=items.map((x,i)=>'<div class="stdRow">'+btn('standardToggle',x.done?'✓':'○',x.done?'완료 해제':'완료',i,'aria-pressed="'+!!x.done+'"')+(editing?input('label',x.label,'할 일','text',i):'<span class="'+(x.done?'stdDone':'')+'">'+E(x.label||'할 일')+'</span>')+del(i)+'</div>').join('')+add('할 일 추가')+out;break;
     case 'timeline':

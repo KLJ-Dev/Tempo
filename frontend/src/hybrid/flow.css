@@ -698,3 +698,11 @@
 .linkedTable.dbSizedTable input{min-width:0;max-width:100%}
 #pop .dbWrapOption{display:flex;flex-direction:row;align-items:center;gap:8px}
 #pop .dbWrapOption input{width:auto}
+
+/* DataBox schema lock and simple Button action template. */
+.dbLockIcon{display:inline-flex;align-items:center;flex:none;color:#64748b;margin-right:4px}
+#pop .dbLockArea{min-width:0;border:0;border-top:1px solid #e4e7ec;padding:8px 0 0;margin:10px 0 0}
+#pop .dbLockArea:disabled{opacity:.65}
+#pop .dbLockArea legend{font-weight:600;font-size:.9rem}
+#pop [hidden]{display:none!important}
+.standardTemplate .stdActionButton{width:100%;background:var(--accent,#527f75);color:white;font-weight:600;padding:9px 12px;border:0;border-radius:7px;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
