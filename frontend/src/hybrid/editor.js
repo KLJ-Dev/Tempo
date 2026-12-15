@@ -8,6 +8,8 @@ import {
   zoomPercent,
 } from './templateTools.js';
 import { $, $$, E, I, bIcon } from './dom.js';
+import { isStandard, standardHTML, updateStandard, standardAction, output as standardOutput, timerText } from './standardTemplates.js';
+import { ensureIdentity, dataset, validSource, createDraft, chooseSource, saveConnection, connectionHTML, connectionPreview, linkedHTML } from './dataConnection.js';
 import { info, printChars, sourceLine, sourceHasFormat } from './markdown.js';
 import { defs, clamp, copy, make, formDoc, defaultDoc, toFlow } from './documents.js';
 import { updateStory, groups } from './flow.js';
@@ -72,7 +74,7 @@ export function mountEditor() {
     return c.kind === 'calendar'
       ? (c.showSelectedMemos === true ? 435 : 286)
       : c.kind === 'databox'
-        ? Math.min(620, (editing ? 140 : 115) + 40 * c.rows.length)
+        ? Math.min(620, (editing ? 140 : 115) + 40 * (c.connection ? dataset(D.cards,c).rows.length : c.rows.length))
         : 194;
   }
   function cardHTML(c, side = '', style = '') {
@@ -83,10 +85,10 @@ export function mountEditor() {
     return `<article class="widget ${c.kind}" data-id="${c.id}" ${side ? 'data-side="' + side + '"' : ''} style="${style}" aria-label="${E(head)}">
  <div class="wHead">
  <span class="swatch">${I(defs[c.kind][2])}</span><b>${E(head)}</b>
- ${t ? '<span class="count">' + c.rows.filter((r) => r[0]).length + ' / ' + c.rows.length + '</span>' : ''}
+ ${t ? '<span class="count">' + (c.connection ? dataset(D.cards,c).rows.length + '개 연결' : c.rows.filter((r) => r[0]).length + ' / ' + c.rows.length) + '</span>' : ''}
  <span class="spacer"></span>${isCal ? '<div class="navMonth">' + bIcon('prevMonth', 'prev', '이전 달') + bIcon('nextMonth', 'next', '다음 달') + '</div>' : ''}
  <div class="wActions" role="group" aria-label="템플릿 도구"><button class="icon grip" data-grab="${c.id}" title="드래그하여 이동 · 방향키로 한 단계 이동" aria-label="${E(head)} 이동">${I('grip', 21)}</button>${bIcon('edit', 'edit', head + ' 설정')}</div></div>
- <div class="wBody">${isCal ? calHTML(c) : t ? dataBoxHTML(c, editing) : aiHTML(c, editing)}</div>
+ <div class="wBody">${isCal ? calHTML(c) : t ? (c.connection ? linkedHTML(D.cards,c,editing) : dataBoxHTML(c, editing)) : isStandard(c.kind) ? standardHTML(c,D.cards,editing) : aiHTML(c, editing)}</div>
  <button data-resize="${c.id}" class="grabSize" aria-label="${E(head)} 크기 조절" title="끌거나 방향키로 크기 조절">${I('size', 17)}</button>
  </article>`;
   }
@@ -122,10 +124,16 @@ export function mountEditor() {
   function closePop() {
     setRailPopup(anchor, false);
     draftBox = null;
+    draftConnection = null;
     pendingChapterDelete = [];
     pop.hidden = true;
     pop.innerHTML = '';
     anchor = null;
+  }
+  let draftConnection = null;
+  function paintConnection(c) {
+    const panel = $('#connectionSettings', pop);
+    if (panel && draftConnection) { panel.innerHTML = connectionHTML(D.cards,c,draftConnection); placePop(); }
   }
   function editCard(a, c) {
     const text = isText(c),
@@ -137,6 +145,7 @@ export function mountEditor() {
       `<label>이름<input id="rename" maxlength="60" value="${E(name)}"></label>
  ${text ? textSettings(c) : ''}
  ${c.kind === 'calendar' ? `<label class="calendarMemoOption"><input type="checkbox" id="showSelectedMemos" ${c.showSelectedMemos === true ? 'checked' : ''}> 선택 날짜 메모 표시</label>` : ''}
+ ${c.kind === 'databox' ? '<section class="connectionSettings"><h4>데이터 연결</h4><div id="connectionSettings"></div></section>' : ''}
  <div class="popRow"><button class="flat" data-act="autoHeight">높이 맞춤</button><button data-act="applyName" class="btn primary">적용</button></div>
  <div class="popDanger"><button data-act="del" class="flat danger">${I('trash', 16)}템플릿 삭제</button></div>`,
     );
@@ -145,6 +154,7 @@ export function mountEditor() {
       draftBox = { id: c.id, bg: c.background || '', name };
       paintBg();
     }
+    if (c.kind === 'databox') { draftConnection = createDraft(D.cards,c); paintConnection(c); }
     $('#rename').select();
   }
   function dayEdit(a, c) {
@@ -495,7 +505,7 @@ export function mountEditor() {
       0,
       0,
       cover ? 100 : 45,
-      { textbox: cover ? 154 : 130, calendar: 290, databox: 254, ai: 240, image: 225 }[kind],
+      { textbox: cover ? 154 : 130, calendar: 290, databox: 254, ai: 240, image: 225 }[kind] ?? 240,
     );
     c.at = cover ? 0 : story().text.split('\n').length;
     c.side = cover ? 'center' : 'right';
@@ -828,14 +838,65 @@ export function mountEditor() {
       updateRow(t.closest('.rowText'));
       return;
     }
+    if (t.matches('[data-standard-upload]')) return;
+    if (t.dataset.standardField !== undefined && c.standard) {
+      live(); const rebuild=updateStandard(c,D.cards,t);
+      if(rebuild){commitLive();render();}else { const out=getEl(c.id)?.querySelector('.stdOutput'); if(out)out.innerHTML=standardOutput(c,D.cards); layout(); }
+      return;
+    }
     live();
     if (t.matches('.aiPrompt')) c.text = t.value;
     else if (t.dataset.column !== undefined) {
       c.columns ??= [...fields(c)];
       c.columns[Number(t.dataset.column)] = t.value;
     } else if (t.matches('.rawInput')) setBody(c, t.value);
-    else if (t.dataset.field) c.rows[+t.closest('[data-row]').dataset.row][+t.dataset.field] = t.value;
+    else if (t.dataset.linkCell !== undefined && c.connection) {
+      const col = c.connection.extra.find(x=>x.id===t.dataset.linkCell);
+      if (col) { col.values ??= {}; col.values[t.dataset.linkRow] = t.value; }
+    } else if (t.dataset.field && !c.connection) c.rows[+t.closest('[data-row]').dataset.row][+t.dataset.field] = t.value;
+    for (const linked of D.cards.filter(x=>x.connection && x!==c)) {
+      const body = getEl(linked.id)?.querySelector('.wBody');
+      if (body) body.innerHTML = linkedHTML(D.cards,linked,editing);
+    }
+    for(const widget of D.cards.filter(x=>x.standard?.sourceUid)) {const out=getEl(widget.id)?.querySelector('.stdOutput');if(out)out.innerHTML=standardOutput(widget,D.cards);}
     layout();
+  });
+  listen(paper,'change',(e)=>{
+    const t=e.target;if(!editing||!t.matches('[data-standard-upload]'))return;
+    const c=card(t.closest('article')?.dataset.id), file=t.files?.[0];t.value='';
+    if(!c?.standard||c.kind!=='gallery'||!file)return;
+    if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>250*1024||!file.size){toast('PNG, JPEG, WebP 250KB 이하만 추가할 수 있습니다.');return;}
+    if(c.standard.items.length>=5){toast('최대 5장까지 추가할 수 있습니다.');return;}
+    const reader=new FileReader();reader.onload=()=>{
+      if(!editing||card(c.id)!==c||c.standard.items.length>=5)return;
+      const src=String(reader.result);if(!src.startsWith('data:'+file.type+';base64,'))return;
+      const img=new Image();img.onload=()=>{if(editing&&card(c.id)===c&&c.standard.items.length<5)change(()=>c.standard.items.push({src,label:file.name.slice(0,120)}));};img.onerror=()=>toast('이미지를 읽을 수 없습니다.');img.src=src;
+    };reader.onerror=()=>toast('파일을 읽을 수 없습니다.');reader.readAsDataURL(file);
+  });
+  listen(pop, 'change', (e) => {
+    if (!draftConnection) return;
+    const t=e.target, c=card(pop.dataset.id);
+    if (!c) return;
+    const source=D.cards.find(x=>x.id===draftConnection.sourceId), columns=dataset(D.cards,source).fields;
+    if (t.id==='linkSource') {
+      if (draftConnection.extra.some(x=>Object.values(x.values??{}).some(v=>v!=='')) && !window.confirm('원본을 변경하면 연결된 추가 열의 값이 삭제됩니다. 계속하시겠습니까?')) { paintConnection(c); return; }
+      draftConnection=chooseSource(D.cards,c,draftConnection,t.value);
+    } else if (t.id==='linkKeepNames') {
+      draftConnection.keepNames=t.checked;
+      if(t.checked) for(const field of columns) { const rule=draftConnection.fields[field.id]??{visible:false}; draftConnection.fields[field.id]={...rule,alias:field.name}; }
+    } else if (t.dataset.linkVisible!==undefined) {
+      const field=columns[Number(t.dataset.linkVisible)]; if(!field)return;
+      draftConnection.fields[field.id]={...(draftConnection.fields[field.id]??{alias:field.name}),visible:t.checked};
+    } else return;
+    paintConnection(c);
+  });
+  listen(pop, 'input', (e) => {
+    if(!draftConnection)return;
+    const t=e.target, source=D.cards.find(x=>x.id===draftConnection.sourceId);
+    if(t.dataset.linkAlias!==undefined) { const field=dataset(D.cards,source).fields[Number(t.dataset.linkAlias)]; if(field&&draftConnection.fields[field.id])draftConnection.fields[field.id].alias=t.value; }
+    else if(t.dataset.linkExtra!==undefined) { const extra=draftConnection.extra[Number(t.dataset.linkExtra)]; if(extra)extra.name=t.value; }
+    else return;
+    const preview=$('#linkPreview',pop); if(preview)preview.innerHTML=connectionPreview(D.cards,draftConnection);
   });
   listen(document, 'selectionchange', () => {
     const r = document.activeElement.closest('.rowText');
@@ -1263,6 +1324,13 @@ export function mountEditor() {
       return;
     }
     if (!inside) closePop();
+    if (act.startsWith('standard') && c?.standard) {
+      const editable=['standardAdd','standardRemove'];
+      if(!editing&&editable.includes(act))return;
+      if(!editing&&!quick&&['standardToggle','standardHabit'].includes(act)){toast('읽기 전용입니다. 수정 버튼을 눌러 주세요.');return;}
+      if(act==='standardRemove'&&!window.confirm('이 항목을 삭제할까요?'))return;
+      change(()=>standardAction(c,a));return;
+    }
     if (
       !editing &&
       [
@@ -1273,6 +1341,8 @@ export function mountEditor() {
         'applyName',
         'addRow',
         'addColumn',
+        'linkAddColumn',
+        'linkRemoveColumn',
         'delRow',
         'setDay',
         'clearDay',
@@ -1692,7 +1762,20 @@ export function mountEditor() {
       case 'done':
         change(() => (c.rows[rid][0] = !c.rows[rid][0]));
         break;
+      case 'linkAddColumn': {
+        if (!draftConnection || !draftConnection.sourceId || draftConnection.sourceId==='missing') break;
+        let n=1; while(draftConnection.extra.some(x=>x.name==='Column'+n))n++;
+        draftConnection.extra.push({id:crypto.randomUUID(),name:'Column'+n,values:{}});
+        paintConnection(c); break;
+      }
+      case 'linkRemoveColumn': {
+        const index=Number(a.dataset.index), extra=draftConnection?.extra[index];
+        if(!extra)break;
+        if(Object.values(extra.values??{}).some(v=>v!=='')&&!window.confirm('추가 열 및 값을 삭제할까요?'))break;
+        draftConnection.extra.splice(index,1); paintConnection(c); break;
+      }
       case 'addColumn': {
+        if(c.connection)break;
         change(() => appendColumn(c));
         const header = $$('.columnName', getEl(id)).at(-1);
         header.focus({ preventScroll: true });
@@ -1702,8 +1785,10 @@ export function mountEditor() {
       }
       case 'addRow': {
         let i;
+        if(c.connection)break;
         change(() => {
           i = addOrFindRow(c);
+          if(c.dataUid)ensureIdentity(c);
         });
         const field = $('.tableRow[data-row="' + i + '"] .cell', getEl(c.id));
         field.focus({ preventScroll: true });
@@ -1711,7 +1796,7 @@ export function mountEditor() {
         break;
       }
       case 'delRow':
-        change(() => c.rows.splice(rid, 1));
+        if(!c.connection)change(() => { c.rows.splice(rid,1); c.rowIds?.splice(rid,1); });
         break;
       case 'prevMonth':
       case 'nextMonth':
@@ -1727,8 +1812,8 @@ export function mountEditor() {
           v = $('#eventName').value.trim();
         closePop();
         change(() => {
-          if (!v || act === 'clearDay') delete c.events[k];
-          else c.events[k] = v;
+          if (!v || act === 'clearDay') { delete c.events[k]; if(c.eventIds)delete c.eventIds[k]; }
+          else { c.events[k] = v; if(c.dataUid)ensureIdentity(c); }
         });
         break;
       }
@@ -1747,13 +1832,15 @@ export function mountEditor() {
         let n = $('#rename').value.trim();
         if (!n) return;
         const showMemos = $('#showSelectedMemos')?.checked;
+        const pending = draftConnection;
+        if(pending?.sourceId && pending.sourceId!=='missing' && !validSource(D.cards,c,D.cards.find(x=>x.id===pending.sourceId))) { toast('연결할 수 없는 원본입니다.'); break; }
+        if(pending && !pending.sourceId && c.connection && !window.confirm('연결을 해제할까요? 연결 전 데이터는 유지되며 연결 추가 열은 삭제됩니다.'))break;
         closePop();
         change(() => {
           c.title = n;
           c.custom = true;
-          if (c.kind === 'calendar') {
-            c.showSelectedMemos = showMemos === true;
-          }
+          if(c.kind === 'calendar') c.showSelectedMemos = showMemos === true;
+          if(pending)saveConnection(D.cards,c,pending);
         });
         break;
       }
@@ -1896,6 +1983,7 @@ export function mountEditor() {
   );
 
   render();
+  const standardClock=setInterval(()=>{if(atChapters)return;for(const c of D.cards.filter(x=>x.kind==='timer'&&x.standard)){const el=getEl(c.id)?.querySelector('[data-timer-display]');if(el)el.textContent=timerText(c.standard);}},250);
   listen(window, 'beforeunload', (event) => {
     if (editing || !lastSaved) {
       event.preventDefault();
@@ -1904,6 +1992,7 @@ export function mountEditor() {
   });
   return () => {
     lifecycle.abort();
+    clearInterval(standardClock);
     dialog.remove();
     drag = null;
     observer.disconnect();

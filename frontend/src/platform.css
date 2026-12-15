@@ -256,6 +256,12 @@
 @media(pointer:coarse){.tempo-workspace .tp-template-head .tp-template-controls button{min-height:28px}.tempo-workspace .tp-template .tp-resize{width:26px;height:26px}}
 @container (max-width: 76px){.tempo-workspace .tp-template-head .tp-template-controls button{min-width:0;min-height:0;height:clamp(8px,35cqh,24px);padding:0;font-size:clamp(8px,30cqw,13px);line-height:1}.tempo-workspace .tp-template .tp-resize{width:clamp(6px,42cqw,20px);height:clamp(6px,40cqh,20px);font-size:clamp(7px,30cqw,12px)}}
 
+/* DataBox edge controls */
+.tempo-workspace .tp-table .tp-edge-column,.tempo-workspace .tp-table .tp-edge-row {text-align:center;padding:3px;background:transparent;border:0}
+.tempo-workspace .tp-table .tp-edge-add {display:inline-grid;place-items:center;width:28px;height:28px;padding:0;font-size:18px;line-height:1;color:var(--tw-muted);border:1px solid var(--tw-line);border-radius:6px;background:transparent}
+.tempo-workspace .tp-table .tp-edge-add:disabled {opacity:.4;cursor:not-allowed}
+.tempo-workspace .tp-table .tp-hidden-column-labels {background:transparent;border:0}
+
 .tp-calendar-memos {border-top:1px solid var(--tw-line);margin-top:10px;padding-top:8px;font-size:11px}
 .tp-memo-head {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .tp-memo-head span {color:var(--tw-muted);margin-left:auto}
