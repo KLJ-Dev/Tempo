@@ -270,3 +270,15 @@
 .tp-memo-card {background:var(--tw-soft);border-radius:7px;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
 .tp-memo-dot {width:4px;height:4px;border-radius:50%;background:var(--tp-accent)}
 .tp-day.selected .tp-memo-dot {background:white}
+
+/* Selected column design controls in the legacy grid. */
+.tempo-workspace .tp-table.tp-sized-table{table-layout:fixed}
+.tempo-workspace .tp-sized-table :is(th,td){min-width:0;overflow:hidden;box-sizing:border-box}
+.tempo-workspace .tp-sized-table th{position:relative;overflow:visible}
+.tempo-workspace .tp-sized-table .tp-col-edit{min-width:0}
+.tempo-workspace .tp-sized-table .tp-col-selected{background:#558bd614;box-shadow:inset 1px 0 #558bd650,inset -1px 0 #558bd650}
+.tempo-workspace .tp-sized-table :is(input:not([type=checkbox]),select,textarea){min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+.tempo-workspace .tp-sized-table .tp-column-wrap{resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere;field-sizing:content;min-height:2em}
+.tempo-workspace .tp-col-design-controls{display:flex;justify-content:flex-end}
+.tempo-workspace .tp-sized-table .tp-column-menu{padding:2px 6px;font-size:16px}
+.tempo-workspace .tp-sized-table .tp-column-handle{position:absolute;z-index:3;right:-3px;top:0;bottom:0;width:7px;min-width:0;padding:0;border:0;border-radius:4px;background:#558bd6;cursor:col-resize;touch-action:none}
