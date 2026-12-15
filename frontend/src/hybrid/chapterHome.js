@@ -92,7 +92,7 @@ export function homeHTML(chapters, pinned, managing, selected) {
   const all = chapters.length > 0 && selected.size === chapters.length;
   return `<div class="homeTools"><h1>Chapters</h1>
     <div class="chapterCommands"><button class="flat" data-act="chapterManage" aria-pressed="${managing}" ${!chapters.length && !managing ? 'disabled' : ''}>${managing ? I('check', 17) + '완료' : I('edit', 17) + '수정'}</button>
-    ${!managing ? `<button class="flat" data-act="addExamples" title="편집 가능한 예시 챕터 추가">${I('book',17)}예시 추가</button>` : ''}<button class="btn" data-act="make">${I('plus', 18)}생성</button></div></div>
+    <button class="btn" data-act="make">${I('plus', 18)}생성</button></div></div>
     <div class="chapterListTools">${managing && chapters.length ? `<button class="selectAll" data-act="chapterSelectAll" role="checkbox" aria-checked="${all ? 'true' : selected.size ? 'mixed' : 'false'}"><span class="chapterSelect">${all ? I('check', 16) : selected.size ? I('minus', 16) : ''}</span>전체 선택</button>
       ${selected.size ? `<button class="flat danger" data-act="chapterDeleteSelected">선택 삭제 (${selected.size})</button>` : ''}` : `<small>전체 ${chapters.length}개 챕터</small>`}</div>
     <div class="chapterCards list">${cards || '<div class="chapterEmpty">등록된 챕터가 없습니다.<button class="btn" data-act="make">새 챕터 만들기</button></div>'}</div>`;

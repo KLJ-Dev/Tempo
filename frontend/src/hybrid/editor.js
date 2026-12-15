@@ -13,7 +13,7 @@ import { isStandard, standardHTML, updateStandard, standardAction, output as sta
 import { ensureIdentity, dataset, validSource, createDraft, chooseSource, saveConnection, connectionHTML, connectionPreview, linkedHTML } from './dataConnection.js';
 import { info, printChars, sourceLine, sourceHasFormat } from './markdown.js';
 import { defs, clamp, copy, make, formDoc, toFlow } from './documents.js';
-import { exampleChapters, missingExamples } from './exampleChapters.js';
+import { exampleChapters, loadExampleWorkspace, EXAMPLE_REVISION } from './exampleChapters.js';
 import { updateStory, groups } from './flow.js';
 import { homeHTML, initChapterDialog, removeChapters } from './chapterHome.js';
 import scene from './cover.svg';
@@ -229,14 +229,14 @@ export function mountEditor() {
     swallow = false;
   let storageReadable = true;
   try {
-    const local = JSON.parse(localStorage.getItem(KEY) ?? localStorage.getItem('tempo:workspace:hybrid:v1'));
+    const {local,replaced}=loadExampleWorkspace(localStorage,KEY);
     if (local && (!Array.isArray(local.chapters) || !local.chapters.every(ch => typeof ch?.name === 'string' && Array.isArray(ch?.doc?.cards)) || !Array.isArray(local.links)))
       throw new Error('Invalid workspace');
     if (local) {
       chapters = local.chapters.map((ch) => ({ ...ch, doc: toFlow(ch.doc) }));
       if (Number.isInteger(local.pinned) && chapters[local.pinned]) pinned = local.pinned;
       current = chapters.length ? (pinned ?? 0) : -1;
-      atChapters = !chapters.length;
+      atChapters = replaced || !chapters.length;
       D = chapters.length ? openDoc(chapters[current]) : emptyDoc();
       links = local.links;
       quick = local.quick ?? true;
@@ -264,7 +264,7 @@ export function mountEditor() {
     try {
       localStorage.setItem(
         KEY,
-        JSON.stringify({ chapters, current, links, quick, showGuides, pinned, homeView }),
+        JSON.stringify({ exampleRevision: EXAMPLE_REVISION, chapters, current, links, quick, showGuides, pinned, homeView }),
       );
       lastSaved = true;
     } catch {
@@ -1413,17 +1413,6 @@ export function mountEditor() {
       case 'create':
         showPop(a, '새로 만들기', navItem('make', 'book', 'Chapter'));
         break;
-      case 'addExamples': {
-        if(editing||!atChapters)break;
-        const additions=missingExamples(chapters);
-        if(!additions.length){toast('예시 챕터 5종이 이미 있습니다.');break;}
-        if(!window.confirm('예시 챕터 '+additions.length+'개를 추가할까요? 기존 챕터는 유지됩니다.'))break;
-        if(chapters[current])persist();
-        const first=chapters.length;
-        chapters.push(...additions);
-        if(current<0){current=first;D=openDoc(chapters[current]);}
-        persist();render();toast('예시 챕터 '+additions.length+'개를 추가했습니다.');break;
-      }
       case 'make':
         if (editing) {
           toast('편집을 완료하거나 취소한 뒤 만들어 주세요.');

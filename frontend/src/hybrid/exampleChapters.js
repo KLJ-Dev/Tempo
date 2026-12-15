@@ -60,7 +60,18 @@ export function exampleChapters(base=new Date()){
  life.add('textbox','짧은 회고','## 한 주 돌아보기',{text:'## 오늘의 한 문장\n작은 일도 기록하면 오래 기억할 수 있다.'});
  return [schedule,study,finance,project,life].map(x=>x.finish());
 }
-export function missingExamples(chapters,base=new Date()){
- const ids=new Set(chapters.map(c=>c.exampleId).filter(Boolean));
- return exampleChapters(base).filter(c=>!ids.has(c.exampleId));
+// One-time versioned replacement of the local demo workspace.
+export const EXAMPLE_REVISION=1;
+export function loadExampleWorkspace(storage,key,base=new Date()){
+ const raw=storage.getItem(key)??storage.getItem('tempo:workspace:hybrid:v1');
+ let previous=null;
+ if(raw!==null){try{previous=JSON.parse(raw)}catch{/* preserve raw backup */}}
+ if(previous?.exampleRevision===EXAMPLE_REVISION)return {local:previous,replaced:false};
+ const local={exampleRevision:EXAMPLE_REVISION,chapters:exampleChapters(base),current:0,pinned:null,homeView:0,
+  links:Array.isArray(previous?.links)?previous.links.filter(k=>typeof k==='string'&&!/^c\d+$/.test(k)):['records','calendar','databox'],
+  quick:previous?.quick??true,showGuides:previous?.showGuides??true};
+ // If backup fails, do not overwrite the active workspace.
+ if(raw!==null)storage.setItem(key+':before-example-revision-1',raw);
+ storage.setItem(key,JSON.stringify(local));
+ return {local,replaced:true};
 }
