@@ -7,7 +7,8 @@ import {
   settingsHTML,
   zoomPercent,
 } from './templateTools.js';
-import { $, $$, E, I, bIcon } from './dom.js';
+import { $, $, E, I, bIcon } from './dom.js';
+import { ensureIdentity, dataset, validSource, createDraft, chooseSource, saveConnection, connectionHTML, connectionPreview, linkedHTML } from './dataConnection.js';
 import { info, printChars, sourceLine, sourceHasFormat } from './markdown.js';
 import { defs, clamp, copy, make, formDoc, defaultDoc, toFlow } from './documents.js';
 import { updateStory, groups } from './flow.js';
@@ -61,7 +62,7 @@ export function mountEditor() {
     return c.kind === 'calendar'
       ? 286
       : c.kind === 'databox'
-        ? Math.min(620, (editing ? 140 : 115) + 40 * c.rows.length)
+        ? Math.min(620, (editing ? 140 : 115) + 40 * (c.connection ? dataset(D.cards,c).rows.length : c.rows.length))
         : 194;
   }
   function cardHTML(c, side = '', style = '') {
@@ -72,10 +73,10 @@ export function mountEditor() {
     return `<article class="widget ${c.kind}" data-id="${c.id}" ${side ? 'data-side="' + side + '"' : ''} style="${style}" aria-label="${E(head)}">
  <div class="wHead">
  <span class="swatch">${I(defs[c.kind][2])}</span><b>${E(head)}</b>
- ${t ? '<span class="count">' + c.rows.filter((r) => r[0]).length + ' / ' + c.rows.length + '</span>' : ''}
+ ${t ? '<span class="count">' + (c.connection ? dataset(D.cards,c).rows.length + '개 연결' : c.rows.filter((r) => r[0]).length + ' / ' + c.rows.length) + '</span>' : ''}
  <span class="spacer"></span>${isCal ? '<div class="navMonth">' + bIcon('prevMonth', 'prev', '이전 달') + bIcon('nextMonth', 'next', '다음 달') + '</div>' : ''}
  <div class="wActions" role="group" aria-label="템플릿 도구"><button class="icon grip" data-grab="${c.id}" title="드래그하여 이동 · 방향키로 한 단계 이동" aria-label="${E(head)} 이동">${I('grip', 21)}</button>${bIcon('edit', 'edit', head + ' 설정')}</div></div>
- <div class="wBody">${isCal ? calHTML(c) : t ? dataBoxHTML(c, editing) : aiHTML(c, editing)}</div>
+ <div class="wBody">${isCal ? calHTML(c) : t ? (c.connection ? linkedHTML(D.cards,c,editing) : dataBoxHTML(c, editing)) : aiHTML(c, editing)}</div>
  <button data-resize="${c.id}" class="grabSize" aria-label="${E(head)} 크기 조절" title="끌거나 방향키로 크기 조절">${I('size', 17)}</button>
  </article>`;
   }
@@ -111,10 +112,16 @@ export function mountEditor() {
   function closePop() {
     setRailPopup(anchor, false);
     draftBox = null;
+    draftConnection = null;
     pendingChapterDelete = [];
     pop.hidden = true;
     pop.innerHTML = '';
     anchor = null;
+  }
+  let draftConnection = null;
+  function paintConnection(c) {
+    const panel = $('#connectionSettings', pop);
+    if (panel && draftConnection) { panel.innerHTML = connectionHTML(D.cards,c,draftConnection); placePop(); }
   }
   function editCard(a, c) {
     const text = isText(c),
@@ -125,6 +132,7 @@ export function mountEditor() {
       title + ' 설정',
       `<label>이름<input id="rename" maxlength="60" value="${E(name)}"></label>
  ${text ? textSettings(c) : ''}
+ ${c.kind === 'databox' ? '<section class="connectionSettings"><h4>데이터 연결</h4><div id="connectionSettings"></div></section>' : ''}
  <div class="popRow"><button class="flat" data-act="autoHeight">높이 맞춤</button><button data-act="applyName" class="btn primary">적용</button></div>
  <div class="popDanger"><button data-act="del" class="flat danger">${I('trash', 16)}템플릿 삭제</button></div>`,
     );
@@ -133,6 +141,7 @@ export function mountEditor() {
       draftBox = { id: c.id, bg: c.background || '', name };
       paintBg();
     }
+    if (c.kind === 'databox') { draftConnection = createDraft(D.cards,c); paintConnection(c); }
     $('#rename').select();
   }
   function dayEdit(a, c) {
@@ -822,8 +831,40 @@ export function mountEditor() {
       c.columns ??= [...fields(c)];
       c.columns[Number(t.dataset.column)] = t.value;
     } else if (t.matches('.rawInput')) setBody(c, t.value);
-    else if (t.dataset.field) c.rows[+t.closest('[data-row]').dataset.row][+t.dataset.field] = t.value;
+    else if (t.dataset.linkCell !== undefined && c.connection) {
+      const col = c.connection.extra.find(x=>x.id===t.dataset.linkCell);
+      if (col) { col.values ??= {}; col.values[t.dataset.linkRow] = t.value; }
+    } else if (t.dataset.field && !c.connection) c.rows[+t.closest('[data-row]').dataset.row][+t.dataset.field] = t.value;
+    for (const linked of D.cards.filter(x=>x.connection && x!==c)) {
+      const body = getEl(linked.id)?.querySelector('.wBody');
+      if (body) body.innerHTML = linkedHTML(D.cards,linked,editing);
+    }
     layout();
+  });
+  listen(pop, 'change', (e) => {
+    if (!draftConnection) return;
+    const t=e.target, c=card(pop.dataset.id);
+    if (!c) return;
+    const source=D.cards.find(x=>x.id===draftConnection.sourceId), columns=dataset(D.cards,source).fields;
+    if (t.id==='linkSource') {
+      if (draftConnection.extra.some(x=>Object.values(x.values??{}).some(v=>v!=='')) && !window.confirm('원본을 변경하면 연결된 추가 열의 값이 삭제됩니다. 계속하시겠습니까?')) { paintConnection(c); return; }
+      draftConnection=chooseSource(D.cards,c,draftConnection,t.value);
+    } else if (t.id==='linkKeepNames') {
+      draftConnection.keepNames=t.checked;
+      if(t.checked) for(const field of columns) { const rule=draftConnection.fields[field.id]??{visible:false}; draftConnection.fields[field.id]={...rule,alias:field.name}; }
+    } else if (t.dataset.linkVisible!==undefined) {
+      const field=columns[Number(t.dataset.linkVisible)]; if(!field)return;
+      draftConnection.fields[field.id]={...(draftConnection.fields[field.id]??{alias:field.name}),visible:t.checked};
+    } else return;
+    paintConnection(c);
+  });
+  listen(pop, 'input', (e) => {
+    if(!draftConnection)return;
+    const t=e.target, source=D.cards.find(x=>x.id===draftConnection.sourceId);
+    if(t.dataset.linkAlias!==undefined) { const field=dataset(D.cards,source).fields[Number(t.dataset.linkAlias)]; if(field&&draftConnection.fields[field.id])draftConnection.fields[field.id].alias=t.value; }
+    else if(t.dataset.linkExtra!==undefined) { const extra=draftConnection.extra[Number(t.dataset.linkExtra)]; if(extra)extra.name=t.value; }
+    else return;
+    const preview=$('#linkPreview',pop); if(preview)preview.innerHTML=connectionPreview(D.cards,draftConnection);
   });
   listen(document, 'selectionchange', () => {
     const r = document.activeElement.closest('.rowText');
@@ -1261,6 +1302,8 @@ export function mountEditor() {
         'applyName',
         'addRow',
         'addColumn',
+        'linkAddColumn',
+        'linkRemoveColumn',
         'delRow',
         'setDay',
         'clearDay',
@@ -1666,7 +1709,20 @@ export function mountEditor() {
       case 'done':
         change(() => (c.rows[rid][0] = !c.rows[rid][0]));
         break;
+      case 'linkAddColumn': {
+        if (!draftConnection || !draftConnection.sourceId || draftConnection.sourceId==='missing') break;
+        let n=1; while(draftConnection.extra.some(x=>x.name==='Column'+n))n++;
+        draftConnection.extra.push({id:crypto.randomUUID(),name:'Column'+n,values:{}});
+        paintConnection(c); break;
+      }
+      case 'linkRemoveColumn': {
+        const index=Number(a.dataset.index), extra=draftConnection?.extra[index];
+        if(!extra)break;
+        if(Object.values(extra.values??{}).some(v=>v!=='')&&!window.confirm('추가 열 및 값을 삭제할까요?'))break;
+        draftConnection.extra.splice(index,1); paintConnection(c); break;
+      }
       case 'addColumn': {
+        if(c.connection)break;
         change(() => appendColumn(c));
         const header = $$('.columnName', getEl(id)).at(-1);
         header.focus({ preventScroll: true });
@@ -1676,8 +1732,10 @@ export function mountEditor() {
       }
       case 'addRow': {
         let i;
+        if(c.connection)break;
         change(() => {
           i = addOrFindRow(c);
+          if(c.dataUid)ensureIdentity(c);
         });
         const field = $('.tableRow[data-row="' + i + '"] .cell', getEl(c.id));
         field.focus({ preventScroll: true });
@@ -1685,7 +1743,7 @@ export function mountEditor() {
         break;
       }
       case 'delRow':
-        change(() => c.rows.splice(rid, 1));
+        if(!c.connection)change(() => { c.rows.splice(rid,1); c.rowIds?.splice(rid,1); });
         break;
       case 'prevMonth':
       case 'nextMonth':
@@ -1701,8 +1759,8 @@ export function mountEditor() {
           v = $('#eventName').value.trim();
         closePop();
         change(() => {
-          if (!v || act === 'clearDay') delete c.events[k];
-          else c.events[k] = v;
+          if (!v || act === 'clearDay') { delete c.events[k]; if(c.eventIds)delete c.eventIds[k]; }
+          else { c.events[k] = v; if(c.dataUid)ensureIdentity(c); }
         });
         break;
       }
@@ -1720,10 +1778,14 @@ export function mountEditor() {
         }
         let n = $('#rename').value.trim();
         if (!n) return;
+        const pending = draftConnection;
+        if(pending?.sourceId && pending.sourceId!=='missing' && !validSource(D.cards,c,D.cards.find(x=>x.id===pending.sourceId))) { toast('연결할 수 없는 원본입니다.'); break; }
+        if(pending && !pending.sourceId && c.connection && !window.confirm('연결을 해제할까요? 연결 전 데이터는 유지되며 연결 추가 열은 삭제됩니다.'))break;
         closePop();
         change(() => {
           c.title = n;
           c.custom = true;
+          if(pending)saveConnection(D.cards,c,pending);
         });
         break;
       }
