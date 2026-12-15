@@ -448,7 +448,10 @@ export function mountEditor() {
     const el=getEl(c.id),body=el?.querySelector('.blockBody,.wBody');
     if(!body)return;
     const header=el.querySelector('.wHead')?.offsetHeight||0;
-    const height=Math.max(initialHeight(c,c.placement.w),Math.ceil((body.scrollHeight+header+GAP+2)/STEP));
+    const style=getComputedStyle(body),padding=parseFloat(style.paddingBottom)||0;
+    const top=body.getBoundingClientRect().top,scale=zoomPercent(D.zoom)/100;
+    const contentHeight=body.children.length?Math.max(...[...body.children].map(child=>(rect(child).bottom-top)/scale+(parseFloat(getComputedStyle(child).marginBottom)||0)))+padding:body.scrollHeight;
+    const height=Math.max(initialHeight(c,c.placement.w),Math.ceil((Math.max(contentHeight,body.scrollHeight>body.clientHeight?body.scrollHeight:0)+header+GAP+2)/STEP));
     const desired={...c.placement,h:height};
     if(canPlace(D.cards,c,desired))c.placement=desired;
     else toast('주변 템플릿과 겹쳐 높이를 맞출 수 없습니다.');
@@ -865,7 +868,7 @@ export function mountEditor() {
   });
   function canvasBase(){const el=$('.canvasSurface',paper);return el?rect(el):null;}
   function dragCandidate(d){
-    const base=canvasBase(),scale=zoomPercent(D.zoom)/100;if(!base||!base.width)return null;
+    const base=canvasBase(),scale=zoomPercent(D.zoom)/100;if(!base||!base.width||!d.base)return null;
     const dx=(d.x-d.sx)/ (base.width/COLS),dy=(d.y-d.sy+ d.base.top-base.top)/(STEP*scale);
     const p=d.dir?resizeRect(d.c,d.start,d.dir,dx,dy):moveRect(d.c,d.start,dx,dy);
     return {p,r:viewportRect(p,base,scale),valid:canPlace(D.cards,d.c,p)&&d.y>=rect($('#bar')).bottom&&d.x>=base.left-20&&d.x<=base.right+20};

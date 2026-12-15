@@ -759,3 +759,12 @@
 .canvasItem .edge.e-ne,.canvasItem .edge.e-se,.canvasItem .edge.e-sw,.canvasItem .edge.e-nw{width:12px;height:12px}
 .canvasItem.moving{opacity:.28}
 @media(pointer:coarse){.editing .canvasTools{opacity:1;top:0;left:0;transform:translateY(-100%)}.canvasTools .blockPlus,.canvasTools .blockGrip{height:30px;min-height:30px}.canvasItem .edge.e-se:after{opacity:1}}
+
+/* Compact text geometry keeps its content area usable even on touch devices. */
+#paper .canvasText .plainBlock .mdline:first-child{padding-right:0}
+#paper .canvasText .plainBlock .mdline.head.h1{line-height:1.25}
+#paper .canvasText .plainBlock .mdline.blank .rowText{min-height:1em}
+#paper .templateStory{padding-top:4px}
+.editing #paper .templateStory{padding-top:32px}
+@media(max-width:600px){#paper .templateStory{padding-left:4px;padding-right:4px}}
+@media(pointer:coarse){.canvasItem .edge.e-w,.canvasItem .edge.e-e{display:block}.canvasItem .edge.e-se{width:18px;height:18px}}
