@@ -103,3 +103,15 @@ export function explorerHTML(chapters, folders, parent, pinned, favorites, view=
     '<div class="explorerPanel"><div class="explorerListHeader"><span>'+(parent?items.filter(item=>item.type==='moment').length+' Moments · '+items.filter(item=>item.type==='folder').length+' Folder':items.length+' Chapters')+'</span>'+viewTools+'</div><div class="explorerList explorerView-'+mode+'" aria-label="'+E(name)+' 목록">'+rows+
     (items.length?'':'<div class="chapterEmpty">'+(parent?(owner?.collection?'챕터가 비어있습니다.':'폴더가 비어 있습니다.'):'새 Chapter를 만들어 시작하세요.')+'</div>')+'</div></div>';
 }
+
+
+// Social is deliberately unavailable until its backend is implemented.
+export function socialNavHTML() {
+  const items=[['home','Home'],['search','Search'],['compass','Explore'],['shorts','Shorts'],['send','DM'],['bell','Notifications'],['plusSquare','Create'],['user','Profile']];
+  return items.map(([icon,label])=>'<button type="button" class="jump" disabled title="Social 준비 중">'+I(icon,18)+'<span>'+E(label)+'</span></button>').join('');
+}
+export function johnnyPopupHTML() {
+  return '<div class="johnnyPopupStatus"><span class="johnnyStatus" data-state="inactive" aria-hidden="true"></span>비활성화 상태</div>'+
+    '<div class="johnnyEmpty">'+I('bot',36)+'<p>Johnny는 준비 중입니다.</p></div>'+
+    '<div class="johnnyComposer"><input disabled placeholder="메시지 입력" aria-label="메시지 입력 (비활성화)"><button type="button" class="icon" disabled aria-label="전송 (비활성화)">'+I('send',18)+'</button></div>';
+}

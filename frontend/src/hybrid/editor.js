@@ -21,7 +21,7 @@ import { pointerGhostRect } from './dragGeometry.js';
 import { snapPlacement, sameNeighborPlan, alignmentSegments } from './alignmentGuides.js';
 import { combineSelection, selectionBounds, rectangleSelection, planGroupMove } from './templateSelection.js';
 import { initChapterDialog, removeChapters } from './chapterHome.js';
-import { newId, normalizeExplorer, migrateChapterRoots, reorderChapters, descendants, canMoveFolder, collectionTreeHTML, favoriteHeaderHTML, treeMenuButtonHTML, explorerHTML } from './explorer.js';
+import { newId, normalizeExplorer, migrateChapterRoots, reorderChapters, descendants, canMoveFolder, collectionTreeHTML, favoriteHeaderHTML, treeMenuButtonHTML, socialNavHTML, johnnyPopupHTML, explorerHTML } from './explorer.js';
 import scene from './cover.svg';
 import { propertiesHTML, readProperties, styleAttributes, sideMargin } from './templateStyle.js';
 
@@ -35,6 +35,7 @@ export function mountEditor() {
   }
   document.body.classList.add('reading');
   $$('[data-i]').forEach((e) => (e.innerHTML = I(e.dataset.i)));
+  $('#socialnav').innerHTML = socialNavHTML();
   function toast(t) {
     clearTimeout(toastTimer);
     $('#toast').textContent = t;
@@ -1619,6 +1620,9 @@ export function mountEditor() {
         contextExplorer(a.closest('[data-ex-id]')?.dataset.exId,r.left,r.bottom,folder,trigger,e.detail===0);
         break;
       }
+      case 'johnny':
+        showPop(a, 'Johnny', johnnyPopupHTML(), 'johnnyPop');
+        break;
       case 'account':
         showPop(
           a,
@@ -2164,6 +2168,13 @@ export function mountEditor() {
     }
   }
   listen(pop, 'scroll', () => placeExport(), { passive: true });
+  listen($('.railBody'), 'scroll', () => {
+    if(!pop.hidden && anchor?.matches('#johnny')){
+      const r=anchor.getBoundingClientRect(), body=$('.railBody').getBoundingClientRect();
+      if(r.bottom<=body.top || r.top>=body.bottom)closePop();
+      else placePop();
+    }
+  }, { passive: true });
   listen(pop,'change',e=>{
     const key=e.target.id;
     if(['styleBorder','styleBackground','styleFont'].includes(key)){

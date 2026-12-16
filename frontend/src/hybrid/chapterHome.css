@@ -653,3 +653,29 @@ body:has(#chapterDialog[open]) {
 .explorerHomeMark:hover { background:var(--tempo-hover); color:var(--tempo-active); }
 .homeTools .explorerCreate .btn { background:var(--tempo-bg); border-color:var(--tempo-border); }
 #exportDialog, #explorerMenu, #chapterDialog { background:var(--tempo-surface); border-color:var(--tempo-border); }
+
+/* Tempo service groups: Johnny, Flow, then the future Social navigation. */
+#rail .johnnyTrigger { flex-shrink:0; min-height:46px; border:1px solid var(--tempo-border); border-radius:8px; background:var(--tempo-bg); padding:7px 10px; gap:9px; margin-bottom:12px; }
+#rail .johnnyTrigger:hover, #rail .johnnyTrigger[aria-expanded="true"] { background:var(--tempo-hover); color:var(--tempo-text); }
+.johnnyAvatar { display:grid; place-items:center; width:29px; height:29px; flex-shrink:0; border-radius:6px; background:var(--tempo-surface); color:var(--tempo-muted); }
+.johnnyAvatar .ic { width:20px; height:20px; }
+.johnnyStatus { width:8px; height:8px; flex:0 0 8px; border-radius:50%; background:var(--tempo-danger); }
+.johnnyStatus[data-state="active"] { background:var(--tempo-success); }
+.johnnyTrigger .johnnyStatus { margin-left:auto; }
+.railGroup { flex-shrink:0; min-width:0; }
+.railGroup + .railGroup { margin-top:10px; padding-top:8px; border-top:1px solid var(--tempo-border); }
+.railGroup > summary { display:flex; align-items:center; justify-content:space-between; list-style:none; padding:7px 8px; color:var(--tempo-muted); font-weight:600; font-size:.85rem; cursor:pointer; border-radius:6px; }
+.railGroup > summary::-webkit-details-marker { display:none; }
+.railGroup > summary:hover { background:var(--tempo-hover); }
+.railGroup > summary:focus-visible { outline:2px solid var(--tempo-active); outline-offset:-2px; }
+.railGroup > summary .ic { width:14px; height:14px; }
+.railGroup[open] > summary .ic { transform:rotate(90deg); }
+#socialnav { display:grid; gap:3px; }
+#socialnav .jump { min-height:36px; padding-left:31px; }
+#pop.johnnyPop { width:min(340px, calc(100vw - 20px)); }
+.johnnyPopupStatus { display:flex; align-items:center; gap:8px; color:var(--tempo-muted); font-size:.82rem; padding-bottom:10px; border-bottom:1px solid var(--tempo-border); }
+.johnnyEmpty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; min-height:176px; color:var(--tempo-disabled); }
+#pop .johnnyEmpty p { margin:0; color:var(--tempo-muted); }
+.johnnyComposer { display:flex; align-items:center; gap:6px; }
+#pop .johnnyComposer input { min-width:0; flex:1; }
+.johnnyComposer button { flex-shrink:0; }
