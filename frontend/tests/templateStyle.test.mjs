@@ -69,12 +69,24 @@ test('기존 테두리에서 방향별 선으로 전환하여 독립 스타일 �
   assert.equal(lines.left.width,3);
 });
 
-test('테두리 선택 UI는 일반 템플릿에서 안쪽선을 비활성화한다',()=>{
+test('테두리 선택 UI는 일반 템플릿에서 안쪽선을 완전히 숨긴다',()=>{
   const plain=propertiesHTML({kind:'markdown'},'텍스트');
   const table=propertiesHTML({kind:'databox'},'DataBox');
-  assert.match(plain,/data-border-preset="inside" disabled/);
-  assert.doesNotMatch(table,/data-border-preset="inside" disabled/);
+  assert.doesNotMatch(plain,/data-border-preset="inside"|data-border-side="(?:horizontal|vertical)"/);
+  assert.match(table,/data-border-preset="inside"/);
+  assert.match(table,/data-border-side="horizontal"/);
+  assert.match(table,/data-border-side="vertical"/);
   assert.match(table,/class="borderPreviewHit hit-horizontal"/);
   assert.doesNotMatch(plain,/class="borderPreviewHit hit-horizontal"/);
   assert.match(plain,/data-border-side="top"/);
+});
+
+
+test('선 스타일 견본은 크기가 명시된 SVG로 실선·파선·점선·이중선을 구분한다',()=>{
+  const html=propertiesHTML({kind:'markdown'},'텍스트');
+  assert.equal((html.match(/class="borderLineSample"/g)||[]).length,8);
+  assert.match(html,/viewBox="0 0 112 18" width="112" height="18"/);
+  assert.match(html,/stroke-dasharray="7 4"/);
+  assert.match(html,/stroke-dasharray="1 4"/);
+  assert.match(html,/data-border-brush="double"[^>]*><svg[^>]*><line[^>]*y1="6"[^>]*\/><line[^>]*y1="12"/);
 });
