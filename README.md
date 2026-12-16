@@ -30,11 +30,14 @@ Tempo는 일정 관리에서 출발하여 자신의 삶을 기록하고 관리�
 ```text
 Tempo
 └─ Account
-   ├─ Moment (Home)
-   │  ├─ Calendar
-   │  ├─ DataBox (Today)
-   │  └─ DataBox (Upcoming)
-   └─ Moment ...
+   ├─ Chapter
+   │  ├─ Moment (Home)
+   │  │  ├─ Calendar
+   │  │  ├─ DataBox (Today)
+   │  │  └─ DataBox (Upcoming)
+   │  └─ Folder (선택)
+   │     └─ Moment ...
+   └─ Chapter ...
 ```
 
 - Moment: 웹페이지처럼 구성하는 독립 기록 화면. Template: 배치되는 실제 기능. Group: 기존 Grid 모드에서만 사용하는 내부 컨테이너.
