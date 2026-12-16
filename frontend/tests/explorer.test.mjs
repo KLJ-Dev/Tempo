@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeExplorer, migrateChapterRoots, reorderChapters, descendants, canMoveFolder, explorerItems, treeHTML, collectionTreeHTML, favoriteHeaderHTML, explorerHTML } from '../src/hybrid/explorer.js';
+import { normalizeExplorer, migrateChapterRoots, reorderChapters, descendants, canMoveFolder, explorerItems, treeHTML, collectionTreeHTML, favoriteHeaderHTML, treeMenuButtonHTML, explorerHTML } from '../src/hybrid/explorer.js';
 test('legacy Moment shortcuts migrate without altering documents or other metadata',()=>{
   const doc={cards:[{id:'a',text:'saved'}]}, chapters=[{name:'one',doc},{name:'two',doc}];
   const state=normalizeExplorer(chapters,{links:['records','c1']});
@@ -144,4 +144,17 @@ test('empty favorites have no toggle and retain the alignment slot',()=>{
    assert.equal((populated.match(/data-act="exFavToggle"/g)||[]).length,2);
    assert.match(populated,new RegExp('aria-expanded="'+expanded+'"'));
  }
+});
+
+test('sidebar Chapter, Folder and Moment rows expose an independent accessible more button',()=>{
+  const folders=[{id:'root',name:'Chapter',collection:true,parentId:null},{id:'sub',name:'Folder',parentId:'root'}];
+  const moments=[{explorerId:'m',name:'Moment "title"',folderId:'sub'}];
+  const html=collectionTreeHTML(moments,folders,new Set(['root','sub']),null,-1);
+  assert.equal((html.match(/class="explorerTreeMenu"/g)||[]).length,3);
+  assert.equal((html.match(/data-act="exMenu"/g)||[]).length,3);
+  assert.match(html,/aria-label="Chapter 더보기" aria-expanded="false" aria-controls="explorerMenu"/);
+  assert.match(html,/aria-label="Folder 더보기"/);
+  assert.match(html,/aria-label="Moment &quot;title&quot; 더보기"/);
+  assert.match(treeMenuButtonHTML('<unsafe>'),/&lt;unsafe&gt; 더보기/);
+  assert.doesNotMatch(favoriteHeaderHTML(false,false),/explorerTreeMenu/);
 });

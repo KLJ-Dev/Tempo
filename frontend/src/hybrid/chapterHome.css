@@ -569,6 +569,15 @@ body:has(#chapterDialog[open]) {
 /* Tempo explorer: keep the editor's own neutral palette. */
 .explorerTreeRow { display:flex; align-items:center; min-width:0; padding-left:calc(var(--depth,0)*14px); }
 .explorerTreeRow .jump { flex:1; min-width:0; }
+#rail .explorerTreeMenu { display:grid; place-items:center; flex:0 0 26px; width:26px; height:28px; padding:0; border:0; border-radius:5px; background:transparent; color:var(--tempo-muted); cursor:pointer; opacity:0; pointer-events:none; }
+#rail .explorerTreeRow:hover .explorerTreeMenu,
+#rail .explorerTreeRow:has(:focus-visible) .explorerTreeMenu,
+#rail .explorerTreeMenu[aria-expanded="true"] { opacity:1; pointer-events:auto; }
+#rail .explorerTreeMenu:hover,
+#rail .explorerTreeMenu[aria-expanded="true"] { background:var(--tempo-hover); color:var(--tempo-text); }
+#rail .explorerTreeMenu:focus-visible { outline:2px solid var(--tempo-active); outline-offset:-2px; }
+@media (hover:none) { #rail .explorerTreeMenu { opacity:1; pointer-events:auto; } }
+
 .explorerToggle { flex:0 0 19px; width:19px; border:0; background:transparent; color:inherit; padding:0; }
 
 .explorerTreeRow .jump span, .explorerOpen span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
