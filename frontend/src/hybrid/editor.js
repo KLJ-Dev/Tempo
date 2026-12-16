@@ -256,7 +256,7 @@ export function mountEditor() {
     atChapters = false,
     links = ['records', 'calendar', 'databox'];
   let folders = [], favorites = [], folder = null, favoritesExpanded = true,
-    expandedFolders = new Set(), createFolderId = null, explorerClipboard = null, explorerUndo = [], selectedExplorer = null, contextFolder = null, trash = [], trashView = false;
+    expandedFolders = new Set(), createFolderId = null, explorerClipboard = null, explorerUndo = [], selectedExplorer = null, contextFolder = null, trash = [];
   const openDoc = (ch) => ({ ...normalizeTextFormats(migrateCanvas(copy(ch.doc))), chapterName: ch.name });
   const emptyDoc = () => openDoc({ name: '', doc: toFlow(formDoc('', 0, false)) });
   let D = openDoc(chapters[0]),
@@ -300,6 +300,7 @@ export function mountEditor() {
       D = chapters.length ? openDoc(chapters[current]) : emptyDoc();
       links = local.links;
       ({ folders, favorites } = normalizeExplorer(chapters, local));
+      // Keep historical deleted records for data compatibility; no new trash entries or UI.
       trash = Array.isArray(local.trash) ? local.trash : [];
       homeView = [0,1,2].includes(local.homeView) ? local.homeView : 0;
       quick = local.quick ?? true;
@@ -407,8 +408,7 @@ export function mountEditor() {
       navItem('exNewChapter', 'plus', '새 Chapter', 'aria-haspopup="dialog"') +
       navItem('none', 'search', '검색', 'disabled') +
       collectionTreeHTML(chapters,folders,expandedFolders,atChapters?folder:undefined,atChapters?-1:current) +
-      navItem('none','share','공유된 항목','disabled') +
-      navItem('exTrash','trash','휴지통',trashView?'aria-current="page"':'');
+      navItem('none','share','공유된 항목','disabled');
     $('#mainnav').insertBefore(favoriteSection,$('#mainnav').children[3]);
     const visibleFavorites=favorites.filter(id=>folders.some(f=>f.id===id)||chapters.some(c=>c.explorerId===id));
     $('#favoriteHead').innerHTML = favoriteHeaderHTML(visibleFavorites.length>0,favoritesExpanded);
@@ -419,7 +419,6 @@ export function mountEditor() {
         '<span class="explorerToggle"></span>'+navItem(f?'exFolder':'choose',f?(f.collection?'book':'folder'):'note',f?f.name:chapters[i].name,(f?'data-id="'+E(id)+'"':'data-index="'+i+'"')+' title="'+E(f?f.name:chapters[i].name)+'"')+treeMenuButtonHTML(f?f.name:chapters[i].name)+'</div>';
     }).join('') : '';
     if(atChapters && folder) $('#chapterName').textContent = folders.find(f=>f.id===folder)?.name || 'Chapters';
-    if(trashView)$('#chapterName').textContent='휴지통';
   }
   const exMenu = $('#explorerMenu');
   let explorerMenuTrigger=null;
@@ -439,7 +438,7 @@ export function mountEditor() {
   function exRefresh() { selectedExplorer=null; closeExplorerMenu(); persist(); render(); }
   function exBrowse(id=null) {
     if(editing){toast('편집을 완료하거나 취소한 뒤 이동하세요.');return;}
-    closeExplorerMenu(); closePop(); trashView=false; folder=id; atChapters=true; managingChapters=false; selectedChapters.clear();
+    closeExplorerMenu(); closePop(); folder=id; atChapters=true; managingChapters=false; selectedChapters.clear();
     if(id) expandAncestors(id);
     document.body.classList.remove('railOpen'); render(); window.scrollTo(0,0);
   }
@@ -497,7 +496,7 @@ export function mountEditor() {
     if(action==='undo'){
       const snap=explorerUndo.pop();if(!snap)return;
       ({chapters,folders,favorites,current,pinned,links,folder,trash}=snap);
-      D=current<0?emptyDoc():openDoc(chapters[current]); undo=[];redo=[];overrides.clear(); atChapters=true;trashView=false;exRefresh();return;
+      D=current<0?emptyDoc():openDoc(chapters[current]); undo=[];redo=[];overrides.clear(); atChapters=true;exRefresh();return;
     }
     if(action==='paste'){
       if(!folders.some(f=>f.id===dest))return;
@@ -526,10 +525,9 @@ export function mountEditor() {
     if(action==='delete'){
       const subtree=t.type==='folder'?descendants(folders,id):new Set();
       const indices=t.type==='moment'?[t.index]:chapters.flatMap((c,i)=>subtree.has(c.folderId)?[i]:[]);
-      if(!window.confirm(t.item.name+'을(를) 삭제하시겠습니까? (Ctrl+Z로 실행 취소 가능)'))return;
+      if(!window.confirm(t.item.name+'을(를) 삭제하시겠습니까? 휴지통으로 이동하지 않으며 실행 취소 기록이 남아 있을 때만 Ctrl+Z로 복원할 수 있습니다.'))return;
       exSnapshot();
       const removedIds=new Set([...subtree,...indices.map(i=>chapters[i].explorerId)]);
-      trash.push({id:newId(),name:t.item.name,type:t.type,folders:copy(folders.filter(f=>subtree.has(f.id))),chapters:copy(indices.map(i=>chapters[i])),favorites:favorites.filter(f=>removedIds.has(f))});
       ({chapters,current,pinned,links}=removeChapters(chapters,current,pinned,links,indices));
       folders=folders.filter(f=>!subtree.has(f.id));favorites=favorites.filter(f=>!removedIds.has(f));
       if(subtree.has(folder))folder=null;
@@ -537,7 +535,7 @@ export function mountEditor() {
     }
   }
   listen(document,'contextmenu',e=>{
-    if(editing||trashView||!e.target.closest('#chapterHome,#mainnav,#links'))return;
+    if(editing||!e.target.closest('#chapterHome,#mainnav,#links'))return;
     const row=e.target.closest('[data-ex-id]');
     if(!row&&!e.target.closest('#chapterHome')&&!e.target.closest('[data-act=chapters]'))return;
     e.preventDefault();contextExplorer(row?.dataset.exId??null,e.clientX,e.clientY,e.target.closest('[data-act=chapters]')?null:folder,row?.querySelector('.explorerTreeMenu')||null);
@@ -552,7 +550,7 @@ export function mountEditor() {
   const dropAfter=(e,row)=>e.clientY>row.getBoundingClientRect().top+row.getBoundingClientRect().height/2;
   listen(document,'dragstart',e=>{
     const row=e.target.closest('[data-ex-id][draggable=true]');
-    if(!row||editing||trashView)return;
+    if(!row||editing)return;
     if(e.target.closest('.explorerTreeMenu')){e.preventDefault();return;}
     if(row.dataset.exChapter==='true'){
       chapterDragId=row.dataset.exId;
@@ -564,7 +562,7 @@ export function mountEditor() {
     }
   });
   listen(document,'dragover',e=>{
-    if(editing||trashView)return;
+    if(editing)return;
     if(chapterDragId&&e.dataTransfer.types.includes(chapterDragType)){
       clearChapterDrop();
       const row=chapterDropRow(e);
@@ -577,7 +575,7 @@ export function mountEditor() {
   });
   listen(document,'dragend',()=>{chapterDragId=null;clearChapterDrop();});
   listen(document,'drop',e=>{
-    if(editing||trashView)return;
+    if(editing)return;
     const chapterId=e.dataTransfer.getData(chapterDragType);
     if(chapterId){
       const row=chapterDropRow(e);
@@ -607,7 +605,6 @@ export function mountEditor() {
     managingChapters = false;
     selectedChapters.clear();
     atChapters = false;
-    trashView=false;
     expandAncestors(chapters[i].folderId);
     if (current !== i) {
       persist();
@@ -780,9 +777,7 @@ export function mountEditor() {
     if (atChapters) {
       selectedTemplates.clear();
       paper.innerHTML = '';
-      $('#chapterHome').innerHTML = trashView
-        ? '<div class="homeTools"><h1>휴지통</h1></div><div class="explorerList">'+(trash.map(t=>'<div class="explorerRow"><span class="explorerOpen">'+I(t.type==='folder'?'folder':'note',22)+E(t.name)+'</span><button class="btn" data-act="exRestore" data-id="'+E(t.id)+'">복원</button></div>').join('')||'<div class="chapterEmpty">휴지통이 비어 있습니다.</div>')+'</div>'
-        : explorerHTML(chapters, folders, folder, pinned, favorites, homeView);
+      $('#chapterHome').innerHTML = explorerHTML(chapters, folders, folder, pinned, favorites, homeView);
       sidebar();
       setStatus();
       return;
@@ -1582,17 +1577,6 @@ export function mountEditor() {
       return;
     }
     switch (act) {
-      case 'exTrash': if(!editing){exBrowse();trashView=true;render();}break;
-      case 'exRestore': {
-        const entry=trash.find(t=>t.id===a.dataset.id);if(!entry||editing)break;
-        exSnapshot();
-        const available=new Set([...folders.map(f=>f.id),...entry.folders.map(f=>f.id)]);
-        folders.push(...entry.folders.map(f=>({...f,parentId:available.has(f.parentId)?f.parentId:null})));
-        chapters.push(...entry.chapters.map(c=>({...c,folderId:available.has(c.folderId)?c.folderId:null})));
-        favorites=[...new Set([...favorites,...entry.favorites])];trash=trash.filter(t=>t!==entry);
-        migrateChapterRoots(chapters,folders);
-        exRefresh();break;
-      }
       case 'exNewChapter': exNewChapter(a);break;
       case 'exCreateChapter': {
         if(editing)break;
@@ -1750,7 +1734,6 @@ export function mountEditor() {
         }
         document.body.classList.remove('railOpen');
         folder = null;
-        trashView=false;
         atChapters = true;
         managingChapters = false;
         selectedChapters.clear();
