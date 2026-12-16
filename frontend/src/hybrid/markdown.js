@@ -93,3 +93,25 @@ function info(l) {
   return { cls, pre: l.slice(0, l.length - s.length), s, mark, tokens: rich(s) };
 }
 export { info, printChars };
+
+// Legacy 'markdown' cards were also used for plain Text. Infer once on load;
+// explicit formats must remain stable even when the user removes Markdown syntax.
+export function templateTextFormat(c) {
+  if (c.textFormat === 'text' || c.textFormat === 'markdown') return c.textFormat;
+  if (c.kind === 'textbox') return 'markdown';
+  const lines = String(c.text ?? '').split('\n');
+  return lines.some((l,i) => info(l).cls !== 'bodytext' || [...l.matchAll(inlinePattern)].length > 0 || /^\s*(?:`{3,}|~{3,})/.test(l) || (/^\s*\|.*\|/.test(l) && /^\s*\|[\s|:-]+\|\s*$/.test(lines[i+1] ?? ''))) ? 'markdown' : 'text';
+}
+export function normalizeTextFormats(doc) {
+  for (const c of doc.cards ?? []) {
+    if (c.kind === 'markdown' || c.kind === 'textbox') c.textFormat = templateTextFormat(c);
+  }
+  return doc;
+}
+export function templateLine(c, text) {
+  return templateTextFormat(c) === 'markdown' ? info(text) : { ...sourceLine(text), cls: 'bodytext', mark: '' };
+}
+
+export function showMarkdownSource(c, editing) {
+  return editing && templateTextFormat(c) === 'markdown';
+}
