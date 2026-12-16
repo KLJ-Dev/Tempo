@@ -817,3 +817,32 @@ body #workspace{width:calc(100% - clamp(16px,4%,48px));max-width:none}
 .selectionMarquee{position:fixed;z-index:5;pointer-events:none;border:1px solid #3b82f6;background:#3b82f61a;box-sizing:border-box}
 #viewActions .selectedDelete{color:var(--accent);background:var(--pale);gap:5px}
 #viewActions .selectedDelete[hidden]{display:none!important}
+
+/* Common properties are independent of the template's content and layout. */
+body #workspace{width:min(calc(100% - clamp(16px,4%,48px)),calc(100% - var(--tempo-side-margin,20%)))}
+.editing #paper .canvasItem:not(.selectedTemplate){outline:1px solid #9ca8b4;outline-offset:0;border-radius:5px}
+#paper .canvasItem .sizeLockIcon{position:absolute;right:5px;bottom:5px;z-index:7;display:inline-flex;align-items:center;justify-content:center;background:#ffffffed;color:#64748b;border:1px solid #d5dce4;border-radius:5px;width:24px;height:24px;pointer-events:none}
+#paper .widget.commonFont,
+#paper .widget.commonFont :is(.wHead>b,.wBody,.blockBody,.mdline,.rowText,.rawInput,.cell,.tagInp,.columnName,.dbValue,.aiPrompt,.day,.week,.calendarMemoCard,.standardTemplate,.standardTemplate input,.standardTemplate textarea,.standardTemplate button:not(.stdActionButton),.standardTemplate span,.standardTemplate b,.standardTemplate strong,.standardTemplate small,.standardTemplate figcaption,.standardTemplate select,.linkedTable td,.linkedTable th){
+  font-family:var(--common-font);font-size:var(--common-font-size);color:var(--common-font-color);font-weight:var(--common-font-weight)
+}
+#paper .canvasItem .widget.commonPadding :is(.wBody,.blockBody){padding:var(--common-padding)}
+#paper .widget .commonSpecialTitle{font-weight:600;padding:3px 8px;position:relative;z-index:1;max-width:calc(100% - 66px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#paper .widget.commonFont .commonSpecialTitle{font:inherit;color:inherit}
+#paper .widget.raw .rawDone{position:absolute;bottom:4px;right:24px;z-index:6;min-height:24px;padding:2px 7px;font-size:12px}
+#pop.propertyPop{width:min(395px,calc(100vw - 20px))}
+#pop .styleTabs{display:flex;gap:3px;flex-wrap:wrap;border-bottom:1px solid #dce1e6;margin:0 0 12px;padding-bottom:5px}
+#pop .styleTabs button{padding:4px 8px;font-size:12px;min-height:30px;white-space:nowrap}
+#pop .styleTabs button[aria-pressed=true]{background:var(--pale);color:var(--accent);font-weight:700}
+#pop .stylePanel{display:grid;gap:9px;min-height:110px}
+#pop .stylePanel[hidden]{display:none}
+#pop .stylePanel label,#pop .chapterMarginLabel{display:block}
+#pop .stylePanel select{display:block;width:100%;background:#fafbfd;border:1px solid #e1e4ef;border-radius:8px;min-height:36px;padding:5px 7px;margin-top:5px;font:inherit;color:#353c54}
+#pop .stylePanel fieldset:not(.connectionSettings){border:0;padding:0;margin:0;min-width:0}
+#pop .stylePanel fieldset:disabled{opacity:.5}
+#pop .stylePanel .stylePair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+#pop .stylePanel .styleCheck{display:flex;align-items:center;gap:7px;min-height:29px}
+#pop .stylePanel .styleCheck input{margin:0;width:16px;height:16px;flex:none;accent-color:var(--accent)}
+#pop .stylePanel input[type=color]{height:36px;padding:4px 7px}
+#pop .styleSides{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px}
+#pop .chapterMarginLabel{margin-top:12px}

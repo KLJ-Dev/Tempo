@@ -1,0 +1,36 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { normalizeStyle, styleAttributes, sideMargin } from '../src/hybrid/templateStyle.js';
+import { resizeRect, planResize, planInsertion, canPlace } from '../src/hybrid/templateCanvas.js';
+
+test('기존 스타일 유지 및 공통 속성 입력값 검증',()=>{
+  assert.deepEqual(normalizeStyle(),{});
+  assert.deepEqual(styleAttributes(),{css:'',classes:''});
+  const s=normalizeStyle({showTitle:false,border:{kind:'invalid',color:'red;visibility:hidden',width:99,radius:-1,sides:['top','left','invalid']},background:{color:'#112233',opacity:50},font:{family:'invalid',size:2,color:'#123456',bold:true},padding:0});
+  assert.deepEqual(s.border,{kind:'solid',color:'#a0aab6',width:8,radius:0,sides:['top','left']});
+  assert.equal(s.font.family,'system-ui');
+  assert.equal(s.font.size,10);
+  const {css,classes}=styleAttributes(s);
+  assert.match(css,/border-right:0px solid/);
+  assert.match(css,/background-color:#11223380/);
+  assert.match(css,/--common-padding:0px/);
+  assert.equal(classes,'commonFont commonPadding');
+  assert.equal(sideMargin(undefined),10);
+  assert.equal(sideMargin(0),0);
+  assert.equal(sideMargin(100),30);
+});
+test('크기 잠금은 직접 리사이즈와 측면 끼우기 폭 변경을 막고 이동을 허용',()=>{
+  const a={id:'a',kind:'databox',sizeLocked:true,placement:{x:0,y:0,w:8,h:30}},b={id:'b',kind:'calendar',placement:{x:10,y:0,w:10,h:30}};
+  assert.deepEqual(resizeRect(a,a.placement,'se',2,2),a.placement);
+  assert.equal(planResize([a,b],a,{...a.placement,w:9}),null);
+  const plan=planInsertion([a,b],a,{...a.placement,x:10},{x:10,y:15});
+  assert.ok(plan);
+  assert.equal(plan.positions.get('a').w,8);
+  assert.equal(plan.positions.get('b').w,10);
+  const reversed=planInsertion([a,b],b,{...b.placement,x:0},{x:0,y:15});
+  assert.ok(reversed);
+  assert.equal(reversed.positions.get('a').w,8);
+  assert.equal(reversed.positions.get('b').w,10);
+  const placed=[a,b].map(c=>({...c,placement:reversed.positions.get(c.id)}));
+  assert.ok(placed.every(c=>canPlace(placed,c,c.placement)));
+});
