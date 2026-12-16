@@ -173,11 +173,15 @@ export function mountEditor() {
     const text = isText(c),
       title = text ? (c.kind === 'textbox' ? '텍스트 박스' : 'Markdown') : defs[c.kind][1];
     const name = text ? label(c) : c.title;
-    const specific=`${text ? textSettings(c) : ''}
- ${c.kind === 'calendar' ? `<label class="calendarMemoOption"><input type="checkbox" id="showSelectedMemos" ${c.showSelectedMemos === true ? 'checked' : ''}> 선택 날짜 메모 표시</label>` : ''}
- ${c.kind === 'databox' ? `<label class="dbWrapOption"><input type="checkbox" id="columnLock" ${c.columnsLocked===true?'checked':''}> 열 구조 잠금</label><small>잠금 중에도 행과 셀은 편집할 수 있습니다.</small><fieldset id="connectionLockArea" class="connectionSettings dbLockArea" ${c.columnsLocked===true?'disabled':''}><legend>데이터 연결</legend><div id="connectionSettings"></div></fieldset>` : ''}
- ${c.kind === 'button' ? buttonSettings(c) : ''}
- ${c.kind === 'image' ? navItem('photo','image','이미지 변경') : ''}`.trim();
+    const specific=[];
+    if(text) specific.push({key:'textTools',label:'텍스트 설정',html:textSettings(c)});
+    if(c.kind==='calendar') specific.push({key:'memos',label:'날짜 메모',html:`<label class="styleCheck"><input type="checkbox" id="showSelectedMemos" ${c.showSelectedMemos===true?'checked':''}> 선택 날짜 메모 하단 표시</label>`});
+    if(c.kind==='databox'){
+      specific.push({key:'columns',label:'열 구조',html:`<label class="styleCheck"><input type="checkbox" id="columnLock" ${c.columnsLocked===true?'checked':''}> 열 구조 잠금</label><small>잠금 중에도 행과 셀은 편집할 수 있습니다.</small>`});
+      specific.push({key:'connection',label:'데이터 연결',html:`<small id="connectionLockedNote" ${c.columnsLocked===true?'':'hidden'}>데이터 연결을 수정하려면 열 구조 잠금을 해제하세요.</small><fieldset id="connectionLockArea" class="connectionSettings dbLockArea" aria-label="데이터 연결" ${c.columnsLocked===true?'disabled':''}><div id="connectionSettings"></div></fieldset>`});
+    }
+    if(c.kind==='button') specific.push({key:'buttonAction',label:'버튼 동작',html:buttonSettings(c)});
+    if(c.kind==='image') specific.push({key:'imageTools',label:'이미지',html:navItem('photo','image','이미지 변경')});
     showPop(a,title+' 설정',propertiesHTML(c,name,specific)+
       `<div class="popRow"><button class="flat" data-act="autoHeight" ${c.sizeLocked===true?'disabled':''}>높이 맞춤</button><button data-act="applyName" class="btn primary">적용</button></div>
       <div class="popDanger"><button data-act="del" class="flat danger">${I('trash',16)}템플릿 삭제</button></div>`,'propertyPop');
@@ -393,7 +397,9 @@ export function mountEditor() {
   }
   let overrides = new Set(),
     activeLine = null;
-  const isSource = (c) => (overrides.has(c.id) ? !rawOpen : rawOpen);
+  // The palette exposes TextBox as Markdown; legacy kind 'markdown' is ordinary Text.
+  const autoMarkdownSource = c => editing && c.kind==='textbox';
+  const isSource = (c) => autoMarkdownSource(c) || (overrides.has(c.id) ? !rawOpen : rawOpen);
   const isText = (c) => c?.kind === 'markdown' || c?.kind === 'textbox';
 
   const background = (c) => (c.background === 'seoul' ? scene : c.background || '');
@@ -413,7 +419,7 @@ export function mountEditor() {
       raw = md && isSource(c);
     let body = md
       ? raw
-        ? `<textarea class="rawInput" aria-label="${title} Markdown 원문" spellcheck="false" ${editing ? '' : 'readonly'}>${E(c.text)}</textarea><button class="rawDone btn" data-act="finishRaw">원문 편집 완료</button>`
+        ? `<textarea class="rawInput" aria-label="${title} Markdown 원문" spellcheck="false" placeholder="Markdown 입력" ${editing ? '' : 'readonly'}>${E(c.text)}</textarea>${autoMarkdownSource(c)?'':'<button class="rawDone btn" data-act="finishRaw">원문 편집 완료</button>'}`
         : rowsHTML(c)
       : c.url
         ? `<img class="photo" alt="${title}" src="${E(c.url)}">`
@@ -472,6 +478,14 @@ export function mountEditor() {
     if(cancel){selectedTemplates=m.previous;paintSelection();}
     if(m.live){swallow=true;setTimeout(()=>swallow=false,60);}
   }
+  function deleteSelectedTemplates(){
+    if(!editing||atChapters||!selectedTemplates.size)return;
+    const ids=new Set(selectedTemplates);
+    closePop();selectedTemplates.clear();
+    change(()=>{D.cards=D.cards.filter(c=>!ids.has(c.id));});
+    focusCanvas();
+    toast(ids.size+'개 템플릿 삭제 · Ctrl+Z로 복원');
+  }
   function selectionDelete(a){
     if(!editing||atChapters||!selectedTemplates.size)return;
     showPop(a,'선택한 템플릿을 삭제할까요?',
@@ -493,10 +507,12 @@ export function mountEditor() {
     if(c.sizeLocked===true)return;
     const el=getEl(c.id),body=el?.querySelector('.blockBody,.wBody');
     if(!body)return;
-    const header=el.querySelector('.wHead')?.offsetHeight||0;
+    const header=['.wHead','.commonSpecialTitle','.bgInfo'].reduce((n,selector)=>n+(el.querySelector(selector)?.offsetHeight??0),0);
     const style=getComputedStyle(body),padding=parseFloat(style.paddingBottom)||0;
     const top=body.getBoundingClientRect().top,scale=zoomPercent(D.zoom)/100;
-    const contentHeight=body.children.length?Math.max(...[...body.children].map(child=>(rect(child).bottom-top)/scale+(parseFloat(getComputedStyle(child).marginBottom)||0)))+padding:body.scrollHeight;
+    const measuredHeight=body.children.length?Math.max(...[...body.children].map(child=>(rect(child).bottom-top)/scale+(parseFloat(getComputedStyle(child).marginBottom)||0)))+padding:body.scrollHeight;
+    const raw=body.querySelector('.rawInput');
+    const contentHeight=raw?Math.max(measuredHeight,raw.scrollHeight+parseFloat(style.paddingTop||0)+padding):measuredHeight;
     const height=Math.max(initialHeight(c,c.placement.w),Math.ceil((Math.max(contentHeight,body.scrollHeight>body.clientHeight?body.scrollHeight:0)+header+GAP+2)/STEP));
     const desired={...c.placement,h:height};
     const plan=planResize(D.cards,c,desired);
@@ -883,7 +899,7 @@ export function mountEditor() {
     };reader.onerror=()=>toast('파일을 읽을 수 없습니다.');reader.readAsDataURL(file);
   });
   listen(pop, 'change', (e) => {
-    if(e.target.id==='columnLock'){const area=$('#connectionLockArea',pop);if(area)area.disabled=e.target.checked;return;}
+    if(e.target.id==='columnLock'){const area=$('#connectionLockArea',pop),note=$('#connectionLockedNote',pop);if(area)area.disabled=e.target.checked;if(note)note.hidden=!e.target.checked;return;}
     if(e.target.id==='buttonAction'){const navigate=e.target.value==='navigate';$('#buttonMessageField',pop).hidden=navigate;$('#buttonTargetField',pop).hidden=!navigate;placePop();return;}
     if (!draftConnection||$('#columnLock',pop)?.checked) return;
     const t=e.target, c=card(pop.dataset.id);
@@ -1288,11 +1304,7 @@ export function mountEditor() {
     }
     if (!inside) closePop();
     if(act==='deleteSelection'){selectionDelete(a);return;}
-    if(act==='deleteSelectionYes'){
-      if(!editing||atChapters||!selectedTemplates.size)return;
-      const ids=new Set(selectedTemplates);closePop();selectedTemplates.clear();
-      change(()=>{D.cards=D.cards.filter(c=>!ids.has(c.id));});focusCanvas();return;
-    }
+    if(act==='deleteSelectionYes'){deleteSelectedTemplates();return;}
     if (act.startsWith('column') && c?.kind==='databox') {
       if(!editing||c.columnsLocked===true)return;
       if(act==='columnSettings'){const key=a.dataset.dbKey,info=columnInfo(c,key);if(!info)return;selectColumn(c,key);showPop(a,'열 상세 설정',designForm(info.name,columnDesign(c,key),columnWidth(c,key)));pop.dataset.id=c.id;draftColumn={key};return;}
@@ -1352,8 +1364,24 @@ export function mountEditor() {
         );
         break;
       case 'chapterMenu':
-        if (!editing && !atChapters) showPop(a, D.chapterName, navItem('begin', 'edit', '수정') + navItem('none', 'share', '공유', 'disabled title="공유 기능은 아직 사용할 수 없습니다"'));
+        if (!editing && !atChapters) showPop(a, D.chapterName,
+          navItem('begin', 'edit', '수정') +
+          navItem('chapterExport', 'download', '내보내기', 'aria-expanded="false" aria-controls="chapterExportOptions"', I('down',16)) +
+          '<div id="chapterExportOptions" class="chapterExportOptions" hidden>'+
+          navItem('none','table','Excel (.xlsx)','disabled title="내보내기 준비 중"')+
+          navItem('none','code','HTML (.html)','disabled title="내보내기 준비 중"')+
+          navItem('none','note','Notion','disabled title="내보내기 준비 중"')+
+          '</div>'+
+          navItem('none', 'share', '공유', 'disabled title="공유 기능은 아직 사용할 수 없습니다"'));
         break;
+      case 'chapterExport': {
+        const options=$('#chapterExportOptions',pop);
+        if(!options||editing||atChapters)break;
+        options.hidden=!options.hidden;
+        a.setAttribute('aria-expanded',String(!options.hidden));
+        placePop();
+        break;
+      }
       case 'create':
         showPop(a, '새로 만들기', navItem('make', 'book', 'Chapter'));
         break;
@@ -1930,7 +1958,7 @@ export function mountEditor() {
     const typing=el.closest('input,textarea,select,[contenteditable="true"],[contenteditable="plaintext-only"]');
     if(editing&&!atChapters&&pop.hidden&&!typing){
       if(ctrl&&e.key.toLowerCase()==='a'){e.preventDefault();selectTemplates(D.cards.map(c=>c.id));focusCanvas();return;}
-      if(e.key==='Delete'&&selectedTemplates.size){e.preventDefault();selectionDelete($('[data-act=deleteSelection]'));return;}
+      if(e.key==='Delete'&&selectedTemplates.size){e.preventDefault();deleteSelectedTemplates();return;}
     }
     if (el.matches('input,textarea')) {
       if (e.key === 'Enter' && el.matches('input')) {

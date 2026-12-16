@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeStyle, styleAttributes, sideMargin } from '../src/hybrid/templateStyle.js';
+import { normalizeStyle, styleAttributes, sideMargin, propertiesHTML } from '../src/hybrid/templateStyle.js';
 import { resizeRect, planResize, planInsertion, canPlace } from '../src/hybrid/templateCanvas.js';
 
 test('기존 스타일 유지 및 공통 속성 입력값 검증',()=>{
@@ -33,4 +33,20 @@ test('크기 잠금은 직접 리사이즈와 측면 끼우기 폭 변경을 막
   assert.equal(reversed.positions.get('b').w,10);
   const placed=[a,b].map(c=>({...c,placement:reversed.positions.get(c.id)}));
   assert.ok(placed.every(c=>canPlace(placed,c,c.placement)));
+});
+
+test('공통 속성 분류와 해당 템플릿 기능을 동일 레벨의 독립 탭에 표시한다',()=>{
+  const html=propertiesHTML({kind:'databox'},'DataBox',[
+    {key:'columns',label:'열 구조',html:'<input id="columnLock">'},
+    {key:'connection',label:'데이터 연결',html:'<div id="connectionSettings"></div>'}
+  ]);
+  assert.match(html,/data-tab="basic" aria-pressed="true">기본/);
+  assert.match(html,/data-tab="border" aria-pressed="false">테두리/);
+  assert.match(html,/data-tab="padding" aria-pressed="false">여백/);
+  assert.match(html,/data-tab="columns" aria-pressed="false">열 구조/);
+  assert.match(html,/data-tab="connection" aria-pressed="false">데이터 연결/);
+  assert.match(html,/data-style-panel="connection" hidden>/);
+  assert.match(html,/data-style-panel="basic" >/);
+  assert.doesNotMatch(html,/날짜 메모|전용 설정|공통 속성/);
+  assert.doesNotMatch(propertiesHTML({kind:'timer'},'Timer'),/data-tab="connection"/);
 });
