@@ -58,6 +58,7 @@ export function insertTemplate(cards,c,afterId){
 }
 export function moveRect(c,p,dx,dy){return {...p,x:p.x+Math.round(dx),y:p.y+Math.round(dy)};}
 export function resizeRect(c,p,dir,dx,dy){
+ if(c.sizeLocked===true)return {...p};
  let l=p.x,r=p.x+p.w,t=p.y,b=p.y+p.h;
  dx=Math.round(dx);dy=Math.round(dy);
  if(dir.includes('w'))l=clamp(l+dx,0,r-minW(c));
@@ -74,6 +75,7 @@ export function viewportRect(p,base,scale){
 /** Build a complete, immutable drop plan from the original template positions. */
 export function planInsertion(cards,source,proposed,pointer){
  const others=cards.filter(c=>c.id!==source.id&&c.placement);
+ if(source.sizeLocked===true&&(proposed.w!==source.placement.w||proposed.h!==source.placement.h))return null;
  if(!Number.isFinite(pointer.x)||!Number.isFinite(pointer.y)||pointer.x<0||pointer.x>COLS||pointer.y<0)return null;
  const free=canPlace(cards,source,proposed);
  const unchanged=['x','y','w','h'].every(k=>source.placement[k]===proposed[k]);
@@ -90,13 +92,14 @@ export function planInsertion(cards,source,proposed,pointer){
  }).filter(h=>h.area>0||h.side||h.inside);
  // A genuinely empty location stays free, except for explicit edge insertion.
  const ranked=near.sort((a,b)=>Number(b.inside)-Number(a.inside)||Number(!!b.side)-Number(!!a.side)||(a.dx+a.dy)-(b.dx+b.dy)||b.area-a.area);
- const hit=unchanged&&free?null:ranked.find(h=>h.side&&(h.r.w>=minW(source)+minW(h.c)))||(!free?ranked[0]:null);
+ const canSplit=(h)=>source.sizeLocked!==true&&h.c.sizeLocked!==true&&h.r.w>=minW(source)+minW(h.c);
+ const hit=unchanged&&free?null:ranked.find(h=>h.side&&canSplit(h))||(!free?ranked[0]:null);
  if(!hit){
   if(!free)return null;
   return {mode:'free',p:{...proposed},positions:new Map([[source.id,{...proposed}]])};
  }
  const target=hit.c,r=hit.r;
- const mode=hit.side&&r.w>=minW(source)+minW(target)?hit.side:(pointer.y<r.y+r.h/2?'before':'after');
+ const mode=hit.side&&canSplit(hit)?hit.side:(pointer.y<r.y+r.h/2?'before':'after');
  const positions=new Map();
  let dest;
  if(mode==='left'||mode==='right'){
@@ -131,6 +134,7 @@ export function planInsertion(cards,source,proposed,pointer){
 export function planResize(cards,source,proposed){
  if(!canPlace([source],source,proposed))return null;
  const original=source.placement;
+ if(source.sizeLocked===true&&(original.w!==proposed.w||original.h!==proposed.h))return null;
  if(canPlace(cards,source,proposed))return {p:{...proposed},positions:new Map([[source.id,{...proposed}]])};
  const directions=[];
  if(proposed.x<original.x)directions.push('w');

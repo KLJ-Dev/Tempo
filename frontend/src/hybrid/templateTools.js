@@ -61,13 +61,14 @@ export function zoomPercent(value) {
   return Number.isInteger(value) && value >= 50 && value <= 150 && value % 10 === 0 ? value : 100;
 }
 
-export function settingsHTML(name, zoom) {
+export function settingsHTML(name, zoom, margin=10) {
   return `<label>챕터 이름<input id="chapterRename" maxlength="42" value="${E(name)}"></label>
     <div class="zoomLine">본문 배율
       <button class="icon" data-act="zoomDown" aria-label="배율 줄이기" ${zoom === 50 ? 'disabled' : ''}>${I('minus')}</button>
       <output id="chapterZoom" aria-live="polite">${zoom}%</output>
       <button class="icon" data-act="zoomUp" aria-label="배율 늘리기" ${zoom === 150 ? 'disabled' : ''}>${I('plus')}</button>
     </div>
+    <label class="chapterMarginLabel">좌우 여백 (한쪽 기준 %) <input id="chapterMargin" type="number" min="0" max="30" step="1" value="${margin}"></label>
     <div class="popRow"><button class="flat" data-act="zoomReset">100%로 복원</button><button class="btn primary" data-act="saveChapter">적용</button></div>
     <div class="popDanger"><button class="flat danger" data-act="discardChapter">${I('undo', 16)}수정 취소</button></div>`;
 }

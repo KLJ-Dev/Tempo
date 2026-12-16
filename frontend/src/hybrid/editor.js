@@ -22,6 +22,7 @@ import { snapPlacement, sameNeighborPlan, alignmentSegments } from './alignmentG
 import { combineSelection, selectionBounds, rectangleSelection, planGroupMove } from './templateSelection.js';
 import { homeHTML, initChapterDialog, removeChapters } from './chapterHome.js';
 import scene from './cover.svg';
+import { propertiesHTML, readProperties, styleAttributes, sideMargin } from './templateStyle.js';
 
 export function mountEditor() {
   const lifecycle = new AbortController();
@@ -89,9 +90,10 @@ export function mountEditor() {
     const isCal = c.kind === 'calendar',
       t = c.kind === 'databox',
       head = isCal ? (c.custom ? c.title + ' · ' : '') + c.ym[0] + '년 ' + (c.ym[1] + 1) + '월' : c.title;
-    return `<article class="widget ${c.kind}" data-id="${c.id}" ${side ? 'data-side="' + side + '"' : ''} style="${style}" aria-label="${E(head)}">
+    const appearance=styleAttributes(c.commonStyle);
+    return `<article class="widget ${c.kind} ${appearance.classes}" data-id="${c.id}" ${side ? 'data-side="' + side + '"' : ''} style="${style};${appearance.css}" aria-label="${E(head)}">
  <div class="wHead">
- <span class="swatch">${I(defs[c.kind][2])}</span><b>${E(head)}</b>
+ <span class="swatch">${I(defs[c.kind][2])}</span>${c.commonStyle?.showTitle===false?'':'<b>'+E(head)+'</b>'}
  ${t ? '<span class="count">' + (c.connection ? dataset(D.cards,c).rows.length + '개 연결' : c.rows.filter((r) => r[0]).length + ' / ' + c.rows.length) + '</span>' : ''}
  <span class="spacer"></span>${t && c.columnsLocked===true ? '<span class="dbLockIcon" role="img" aria-label="열 구조 잠김" title="열 구조 잠김">'+I('lock',16)+'</span>' : ''}${isCal ? '<div class="navMonth">' + bIcon('prevMonth', 'prev', '이전 달') + bIcon('nextMonth', 'next', '다음 달') + '</div>' : ''}
  <div class="wActions" role="group" aria-label="템플릿 도구"><button class="icon grip" data-grab="${c.id}" title="드래그하여 이동 · 방향키로 한 단계 이동" aria-label="${E(head)} 이동">${I('grip', 21)}</button>${bIcon('edit', 'edit', head + ' 설정')}</div></div>
@@ -171,17 +173,14 @@ export function mountEditor() {
     const text = isText(c),
       title = text ? (c.kind === 'textbox' ? '텍스트 박스' : 'Markdown') : defs[c.kind][1];
     const name = text ? label(c) : c.title;
-    showPop(
-      a,
-      title + ' 설정',
-      `<label>이름<input id="rename" maxlength="60" value="${E(name)}"></label>
- ${text ? textSettings(c) : ''}
+    const specific=`${text ? textSettings(c) : ''}
  ${c.kind === 'calendar' ? `<label class="calendarMemoOption"><input type="checkbox" id="showSelectedMemos" ${c.showSelectedMemos === true ? 'checked' : ''}> 선택 날짜 메모 표시</label>` : ''}
  ${c.kind === 'databox' ? `<label class="dbWrapOption"><input type="checkbox" id="columnLock" ${c.columnsLocked===true?'checked':''}> 열 구조 잠금</label><small>잠금 중에도 행과 셀은 편집할 수 있습니다.</small><fieldset id="connectionLockArea" class="connectionSettings dbLockArea" ${c.columnsLocked===true?'disabled':''}><legend>데이터 연결</legend><div id="connectionSettings"></div></fieldset>` : ''}
  ${c.kind === 'button' ? buttonSettings(c) : ''}
- <div class="popRow"><button class="flat" data-act="autoHeight">높이 맞춤</button><button data-act="applyName" class="btn primary">적용</button></div>
- <div class="popDanger"><button data-act="del" class="flat danger">${I('trash', 16)}템플릿 삭제</button></div>`,
-    );
+ ${c.kind === 'image' ? navItem('photo','image','이미지 변경') : ''}`.trim();
+    showPop(a,title+' 설정',propertiesHTML(c,name,specific)+
+      `<div class="popRow"><button class="flat" data-act="autoHeight" ${c.sizeLocked===true?'disabled':''}>높이 맞춤</button><button data-act="applyName" class="btn primary">적용</button></div>
+      <div class="popDanger"><button data-act="del" class="flat danger">${I('trash',16)}템플릿 삭제</button></div>`,'propertyPop');
     pop.dataset.id = c.id;
     if (text) {
       draftBox = { id: c.id, bg: c.background || '', name };
@@ -295,16 +294,11 @@ export function mountEditor() {
     }
     setStatus();
   }
-  function historyButtons() {
-    $('[data-act=undo]').disabled = !undo.length && !liveBase;
-    $('[data-act=redo]').disabled = !redo.length;
-  }
   function record(prev) {
     if (!prev || JSON.stringify(prev) === JSON.stringify(D)) return;
     undo.push(prev);
     if (undo.length > 60) undo.shift();
     redo = [];
-    historyButtons();
     if (!editing) persist();
   }
   function commitLive() {
@@ -314,13 +308,11 @@ export function mountEditor() {
       liveBase = null;
       record(b);
     }
-    historyButtons();
   }
   function live() {
     if (!liveBase) liveBase = copy(D);
     clearTimeout(liveTimer);
     liveTimer = setTimeout(commitLive, 640);
-    historyButtons();
   }
   function change(fn, redraw = true) {
     commitLive();
@@ -421,13 +413,15 @@ export function mountEditor() {
       raw = md && isSource(c);
     let body = md
       ? raw
-        ? `<textarea class="rawInput" aria-label="${title} Markdown 원문" spellcheck="false" ${editing ? '' : 'readonly'}>${E(c.text)}</textarea>`
+        ? `<textarea class="rawInput" aria-label="${title} Markdown 원문" spellcheck="false" ${editing ? '' : 'readonly'}>${E(c.text)}</textarea><button class="rawDone btn" data-act="finishRaw">원문 편집 완료</button>`
         : rowsHTML(c)
       : c.url
         ? `<img class="photo" alt="${title}" src="${E(c.url)}">`
         : `<button class="photoSlot" data-act="photo">${I('image', 30)}이미지 선택</button>`;
-    return `<article data-id="${c.id}" aria-label="${title}" class="widget special ${c.kind}${c.kind==='markdown'&&!c.background?' plainBlock':''} ${c.kind === 'textbox' ? 'markdown boxText' : ''} ${c.background && !raw ? 'banner' : ''} ${raw ? 'raw' : ''}">
+    const appearance=styleAttributes(c.commonStyle);
+    return `<article data-id="${c.id}" aria-label="${title}" style="${appearance.css}" class="widget ${appearance.classes} special ${c.kind}${c.kind==='markdown'&&!c.background?' plainBlock':''} ${c.kind === 'textbox' ? 'markdown boxText' : ''} ${c.background && !raw ? 'banner' : ''} ${raw ? 'raw' : ''}">
  <div class="wActions" role="group" aria-label="템플릿 도구"><button class="icon grip" title="끌어서 이동" data-grab="${c.id}" aria-label="${title} 이동">${I('grip')}</button>${bIcon('edit', 'edit', title + ' 설정')}</div>
+ ${c.commonStyle?.showTitle===true?'<div class="commonSpecialTitle">'+title+'</div>':''}
  ${c.background ? (raw ? `<div class="bgInfo" title="배경은 텍스트 박스의 연필 메뉴에서 변경할 수 있습니다"><img alt="" src="${E(background(c))}">텍스트 박스 · 배경 사진</div>` : `<img class="coverImg" alt="" src="${E(background(c))}">`) : ''}<div class="blockBody">${body}</div><button class="grabSize" data-resize="${c.id}" aria-label="${title} 크기 조절">${I('size')}</button></article>`;
   }
   // Each text/template owns its content and stable ID; rows only own placement.
@@ -484,9 +478,9 @@ export function mountEditor() {
       '<p>선택한 '+selectedTemplates.size+'개 템플릿과 내용을 삭제합니다. 실행 취소로 복원할 수 있습니다.</p><div class="popRow"><button class="flat" data-act="close">취소</button><button class="btn danger" data-act="deleteSelectionYes">삭제</button></div>');
   }
   function itemHTML(c){
-    const handles=editing?['n','ne','e','se','s','sw','w','nw'].map(dir=>'<button class="edge e-'+dir+'" data-canvas-resize="'+E(c.id)+'" data-dir="'+dir+'" title="크기 조절" aria-label="'+E(label(c))+' '+dir+' 크기 조절"></button>').join(''):'';
+    const handles=editing&&c.sizeLocked!==true?['n','ne','e','se','s','sw','w','nw'].map(dir=>'<button class="edge e-'+dir+'" data-canvas-resize="'+E(c.id)+'" data-dir="'+dir+'" title="크기 조절" aria-label="'+E(label(c))+' '+dir+' 크기 조절"></button>').join(''):'';
     const r=c.placement;
-    return '<section class="object canvasItem'+(plain(c)?' canvasText'+(r.h*STEP-GAP<32?' compactText':''):'')+'" data-object="'+E(c.id)+'" style="left:'+r.x/COLS*100+'%;top:'+r.y*STEP+'px;width:calc('+r.w/COLS*100+'% - '+GAP+'px);height:'+(r.h*STEP-GAP)+'px">' +cardHTML(c)+handles+'</section>';
+    return '<section class="object canvasItem'+(plain(c)?' canvasText'+(r.h*STEP-GAP<32?' compactText':''):'')+'" data-object="'+E(c.id)+'" style="left:'+r.x/COLS*100+'%;top:'+r.y*STEP+'px;width:calc('+r.w/COLS*100+'% - '+GAP+'px);height:'+(r.h*STEP-GAP)+'px">' +cardHTML(c)+(c.sizeLocked===true?'<span class="sizeLockIcon" role="img" title="크기 잠김" aria-label="크기 잠김">'+I('lock',16)+'</span>':'')+handles+'</section>';
   }
   function flowHTML(){
     return '<div class="canvasSurface" tabindex="0" aria-label="템플릿 배치 영역" style="height:'+Math.max(120,bottom(D.cards)*STEP+(editing?160:8))+'px">'+D.cards.map(itemHTML).join('')+'</div>';
@@ -496,6 +490,7 @@ export function mountEditor() {
     const surface=$('.canvasSurface',paper);if(surface)surface.style.height=Math.max(120,bottom(D.cards)*STEP+(editing?160:8))+'px';
   }
   function fitTemplate(c){
+    if(c.sizeLocked===true)return;
     const el=getEl(c.id),body=el?.querySelector('.blockBody,.wBody');
     if(!body)return;
     const header=el.querySelector('.wHead')?.offsetHeight||0;
@@ -536,7 +531,7 @@ export function mountEditor() {
     $('#chapterHome').hidden = !atChapters;
     $('#workspace').hidden = atChapters;
     $('#actionbar').hidden = atChapters;
-    for (const button of $$('.barR [data-act=undo],.barR [data-act=redo]')) button.hidden = atChapters || !editing;
+    $('#workspace').style.setProperty('--tempo-side-margin',sideMargin(D.sideMargin)*2+'%');
     paper.style.zoom = String(zoomPercent(D.zoom) / 100);
     paper.style.setProperty('--tempo-canvas-zoom',paper.style.zoom);
     if (atChapters) {
@@ -555,9 +550,6 @@ export function mountEditor() {
       editing
         ? `<button class="btn ${!has ? 'primary' : ''}" data-act="add" aria-label="템플릿 추가">${I('plus')}<span class="addLong">템플릿${!has ? ' 추가' : ''}</span></button>`
         : '';
-    $('.viewGroup').hidden = !editing;
-    for (const b of $$('.switchBtn'))
-      b.setAttribute('aria-pressed', String((b.dataset.act === 'raw') === rawOpen));
     $('#viewActions').innerHTML = editing
       ? `<button class="btn selectedDelete" data-act="deleteSelection" hidden>${I('trash',16)}<span></span></button>${bIcon('chapterSettings', 'gear', '챕터 설정')}<button class="btn primary" data-act="finish">${I('check')}완료</button>`
       : bIcon('chapterMenu', 'ellipsis', '챕터 메뉴', 'aria-expanded="false"');
@@ -568,7 +560,6 @@ export function mountEditor() {
     paintSelection();
     if (!editing && !quick) $$('.check', paper).forEach((e) => e.setAttribute('aria-disabled', 'true'));
     sidebar();
-    historyButtons();
     setStatus();
     layout();
     if (scrollY !== sy) window.scrollTo(0, sy);
@@ -1110,6 +1101,7 @@ export function mountEditor() {
       return;
     }
     const resize=a.hasAttribute('data-canvas-resize');
+    if(resize&&card(id)?.sizeLocked===true)return;
     if(resize||!selectedTemplates.has(id))selectTemplates([id]);
     const groupIds=!resize&&selectedTemplates.size>1?new Set(selectedTemplates):null;
     const groupStart=groupIds?selectionBounds(D.cards,groupIds):null;
@@ -1169,6 +1161,7 @@ export function mountEditor() {
   listen(document, 'pointercancel', e=>{if(drag?.pid===e.pointerId)cancelDrag();if(marquee?.pid===e.pointerId)finishMarquee(true);});
   function keyMove(el,key){
     const c=card(el.closest('.object').dataset.object),dx=(key==='ArrowRight'?1:key==='ArrowLeft'?-1:0),dy=(key==='ArrowDown'?1:key==='ArrowUp'?-1:0),dir=el.dataset.dir;
+    if(dir&&c.sizeLocked===true)return;
     const p=dir?resizeRect(c,c.placement,dir,dx,dy):moveRect(c,c.placement,dx,dy);
     const plan=dir?planResize(D.cards,c,p):canPlace(D.cards,c,p)?{positions:new Map([[c.id,p]])}:null;
     if(plan){change(()=>{for(const other of D.cards){const r=plan.positions.get(other.id);if(r)other.placement={...r};}});const node=getEl(c.id)?.parentElement; if(node)(dir?$$('[data-canvas-resize]',node).find(h=>h.dataset.dir===dir):$('[data-grab]',node))?.focus({preventScroll:true});}
@@ -1236,7 +1229,7 @@ export function mountEditor() {
   let draftBox = null;
   function textSettings(c) {
     return `<div class="bgField">배경 사진</div><div id="bgControls"></div>
- <div class="boxTools"><button class="flat" data-act="toggleOne">${I('code', 16)}${isSource(c) ? '화면으로 보기' : 'Markdown 원문'}</button>
+ <div class="boxTools">
  ${c.text.includes('\n') ? '<button class="flat" data-act="split">글 블록 나누기</button>' : ''}</div>`;
   }
   function paintBg() {
@@ -1264,18 +1257,10 @@ export function mountEditor() {
         c.background = d.bg;
         if (d.bg && !c.h) c.h = 154;
       }
+      Object.assign(c,readProperties(pop));
       if (fit) fitTemplate(c);
     }, false);
     return true;
-  }
-  function specialMenu(a, c) {
-    showPop(
-      a,
-      label(c),
-      navItem('photo', 'image', '이미지 변경') +
-        `<div class="popDanger"><button class="flat danger" data-act="del">${I('trash')}블록 삭제</button></div>`,
-    );
-    pop.dataset.id = c.id;
   }
   const chapterDialog = $('#chapterDialog');
   const makeForm = initChapterDialog(chapterDialog, listen, (name, form, title) => {
@@ -1397,11 +1382,10 @@ export function mountEditor() {
         closePop();
         change(() => fitTemplate(c));
         break;
-      case 'toggleOne':
-        if (!applyBox(c)) break;
+      case 'finishRaw':
+        commitLive();
         closePop();
-        if (overrides.has(id)) overrides.delete(id);
-        else overrides.add(id);
+        overrides.delete(id);
         render();
         $('.rawInput,.rowText', getEl(id))?.focus();
         break;
@@ -1649,7 +1633,7 @@ export function mountEditor() {
         startEdit({ skip: true });
         break;
       case 'chapterSettings':
-        showPop(a, '챕터 설정', settingsHTML(D.chapterName, zoomPercent(D.zoom)));
+        showPop(a, '챕터 설정', settingsHTML(D.chapterName, zoomPercent(D.zoom), sideMargin(D.sideMargin)), 'propertyPop');
         break;
       case 'zoomDown':
       case 'zoomUp':
@@ -1669,8 +1653,10 @@ export function mountEditor() {
           break;
         }
         const zoom = zoomPercent(parseInt($('#chapterZoom').value, 10));
+        const margin=sideMargin($('#chapterMargin').value);
         closePop();
         change(() => {
+          D.sideMargin=margin;
           if (D.title === D.chapterName) D.title = name;
           D.chapterName = name;
           D.zoom = zoom;
@@ -1802,9 +1788,13 @@ export function mountEditor() {
         break;
       }
       case 'edit':
-        if (c.kind === 'image') specialMenu(a, c);
-        else editCard(a, c);
+        editCard(a, c);
         break;
+      case 'styleTab': {
+        for(const tab of $$('[data-act=styleTab]',pop))tab.setAttribute('aria-pressed',String(tab===a));
+        for(const panel of $$('[data-style-panel]',pop))panel.hidden=panel.dataset.stylePanel!==a.dataset.tab;
+        placePop();break;
+      }
       case 'applyName': {
         if (isText(c)) {
           if (applyBox(c)) {
@@ -1824,8 +1814,10 @@ export function mountEditor() {
         if(buttonAction==='navigate'&&!target){toast('이동 대상을 선택하세요.');break;}
         if(pending?.sourceId && pending.sourceId!=='missing' && !validSource(D.cards,c,D.cards.find(x=>x.id===pending.sourceId))) { toast('연결할 수 없는 원본입니다.'); break; }
         if(pending && !pending.sourceId && c.connection && !window.confirm('연결을 해제할까요? 연결 전 데이터는 유지되며 연결 추가 열은 삭제됩니다.'))break;
+        const appearance=readProperties(pop);
         closePop();
         change(() => {
+          Object.assign(c,appearance);
           c.title = n;
           c.custom = true;
           if(c.kind === 'calendar') c.showSelectedMemos = showMemos === true;
@@ -1850,6 +1842,7 @@ export function mountEditor() {
           }
           break;
         }
+        if($('#sizeLock',pop)?.checked)return;
         closePop();
         change(() => fitTemplate(c));
         break;
@@ -1871,6 +1864,13 @@ export function mountEditor() {
         break;
     }
   }
+  listen(pop,'change',e=>{
+    const key=e.target.id;
+    if(['styleBorder','styleBackground','styleFont'].includes(key)){
+      $('#styleFields'+key.slice(5),pop).disabled=!e.target.checked;
+    }
+    if(key==='sizeLock')$('[data-act=autoHeight]',pop).disabled=e.target.checked;
+  });
   listen(
     document,
     'pointerdown',
