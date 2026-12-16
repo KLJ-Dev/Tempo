@@ -567,10 +567,10 @@ body:has(#chapterDialog[open]) {
 
 
 /* Tempo explorer: keep the editor's own neutral palette. */
-.explorerTreeRow { display:flex; align-items:center; min-width:0; padding-left:calc(var(--depth,0)*12px); }
+.explorerTreeRow { display:flex; align-items:center; min-width:0; padding-left:calc(var(--depth,0)*14px); }
 .explorerTreeRow .jump { flex:1; min-width:0; }
 .explorerToggle { flex:0 0 19px; width:19px; border:0; background:transparent; color:inherit; padding:0; }
-.explorerTreeRow .jump[aria-current="page"], #mainnav .jump[aria-current="page"] { background:var(--pale); color:var(--accent); }
+
 .explorerTreeRow .jump span, .explorerOpen span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .explorerTools h1 { font-size:26px; overflow-wrap:anywhere; }
 .explorerTools .btn { width:auto; padding:0 12px; white-space:nowrap; }
@@ -585,5 +585,18 @@ body:has(#chapterDialog[open]) {
 #explorerMenu .danger { color:#b33b3b; }
 @media(max-width:600px) { .explorerTools { flex-wrap:wrap; } .explorerTools div { margin-left:0; } }
 
-#mainnav #short { margin:6px 0; padding:4px 0; border:0; }
-#mainnav #short h2 { display:flex; align-items:center; gap:5px; }
+/* One alignment grid: disclosure slot, icon, then title on every root row. */
+:root { --rail: 266px; }
+@media (max-width: 920px) { :root { --rail: min(266px, 90vw); } }
+#mainnav #short { margin:0; padding:0; border:0; min-width:0; }
+#mainnav > .jump { padding-left:31px; }
+#mainnav .explorerTreeRow { width:100%; }
+#mainnav .jump { min-width:0; }
+#mainnav .jump > .ic { flex-shrink:0; width:18px; height:18px; }
+#mainnav .jump > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#rail #mainnav .jump[aria-current="page"] { background:transparent; color:inherit; }
+#rail #mainnav .jump:not(:disabled):hover,
+#rail #mainnav .jump:not(:disabled):active,
+#rail #mainnav .jump[aria-expanded="true"] { background:var(--pale); color:var(--accent); }
+#rail #mainnav .explorerToggle:hover { color:var(--accent); }
+

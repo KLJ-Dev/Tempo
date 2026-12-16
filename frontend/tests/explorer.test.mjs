@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeExplorer, descendants, canMoveFolder, explorerItems, treeHTML, explorerHTML } from '../src/hybrid/explorer.js';
+import { normalizeExplorer, descendants, canMoveFolder, explorerItems, treeHTML, collectionTreeHTML, explorerHTML } from '../src/hybrid/explorer.js';
 test('legacy Moment shortcuts migrate without altering documents or other metadata',()=>{
   const doc={cards:[{id:'a',text:'saved'}]}, chapters=[{name:'one',doc},{name:'two',doc}];
   const state=normalizeExplorer(chapters,{links:['records','c1']});
@@ -20,4 +20,22 @@ test('folder tree prevents cycles, lists only direct children',()=>{
   assert.match(treeHTML(chapters,folders,new Set(['a','b']),null,-1),/&lt;img/);
   const html=explorerHTML(chapters,folders,'b',0,['c']);
   assert.doesNotMatch(html,/<img/);assert.match(html,/aria-pressed="true"/);
+});
+
+test('named groups stay separate from default Moments and display indented children',()=>{
+  const folders=[{id:'group',name:'My <group>',collection:true,parentId:null},{id:'folder',name:'Inside',parentId:'group'},{id:'regular',name:'Root folder',parentId:null}];
+  const chapters=[{explorerId:'a',folderId:null,name:'Default'},{explorerId:'b',folderId:'group',name:'Group document'},{explorerId:'c',folderId:'folder',name:'Nested document'}];
+  const state=normalizeExplorer(chapters,{folders,favorites:['group']});
+  assert.deepEqual(state.favorites,['group']);
+  assert.deepEqual(explorerItems(chapters,state.folders,null).map(x=>x.id),['regular','a']);
+  assert.deepEqual(explorerItems(chapters,state.folders,'group').map(x=>x.id),['folder','b']);
+  assert.equal(canMoveFolder(folders,'group','regular'),false);
+  assert.equal(canMoveFolder(folders,'regular','group'),true);
+  const html=collectionTreeHTML(chapters,folders,new Set(['group','folder']),'group',-1);
+  assert.match(html,/My &lt;group&gt;/);
+  assert.match(html,/--depth:1[^>]*data-ex-id="folder"/);
+  assert.match(html,/--depth:2[^>]*data-ex-id="c"/);
+  assert.doesNotMatch(html,/Default|Root folder/);
+  assert.doesNotMatch(collectionTreeHTML(chapters,folders,new Set(),null,-1),/Inside/);
+  assert.match(html,/title="Nested document"/);
 });

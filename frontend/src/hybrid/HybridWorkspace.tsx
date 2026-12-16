@@ -24,7 +24,7 @@ export default function HybridWorkspace() {
         <div className="railBody">
           <nav id="mainnav" aria-label="주 메뉴"></nav>
           <section id="short">
-            <h2>즐겨찾기</h2>
+            <div id="favoriteHead" className="explorerTreeRow explorerRoot"></div>
             <div id="links"></div>
           </section>
           <div className="railFoot">
