@@ -1277,6 +1277,18 @@ export function mountEditor() {
     return true;
   }
   const chapterDialog = $('#chapterDialog');
+  const exportDialog = $('#exportDialog');
+  let exportReturnFocus = null;
+  listen($('#exportDialogClose'), 'click', () => exportDialog.close());
+  listen(exportDialog, 'close', () => {
+    if (exportReturnFocus?.isConnected) exportReturnFocus.focus({ preventScroll: true });
+    exportReturnFocus = null;
+  });
+  listen(exportDialog, 'click', (e) => {
+    if (e.target !== exportDialog) return;
+    const r = exportDialog.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) exportDialog.close();
+  });
   const makeForm = initChapterDialog(chapterDialog, listen, (name, form, title) => {
     chapters.push({ name, doc: migrateCanvas(toFlow(formDoc(name, form, title))) });
     goChapter(chapters.length - 1);
@@ -1364,22 +1376,15 @@ export function mountEditor() {
       case 'chapterMenu':
         if (!editing && !atChapters) showPop(a, D.chapterName,
           navItem('begin', 'edit', '수정') +
-          navItem('chapterExport', 'download', '내보내기', 'aria-expanded="false" aria-controls="chapterExportOptions"', I('down',16)) +
-          '<div id="chapterExportOptions" class="chapterExportOptions" hidden>'+
-          navItem('none','table','Excel (.xlsx)','disabled title="내보내기 준비 중"')+
-          navItem('none','code','HTML (.html)','disabled title="내보내기 준비 중"')+
-          navItem('none','note','Notion','disabled title="내보내기 준비 중"')+
-          '</div>'+
+          navItem('chapterExport', 'download', '내보내기', 'aria-haspopup="dialog" aria-controls="exportDialog"') +
           navItem('none', 'share', '공유', 'disabled title="공유 기능은 아직 사용할 수 없습니다"'));
         break;
-      case 'chapterExport': {
-        const options=$('#chapterExportOptions',pop);
-        if(!options||editing||atChapters)break;
-        options.hidden=!options.hidden;
-        a.setAttribute('aria-expanded',String(!options.hidden));
-        placePop();
+      case 'chapterExport':
+        if (!inside || editing || atChapters || exportDialog.open) break;
+        exportReturnFocus = pAnchor;
+        closePop();
+        exportDialog.showModal();
         break;
-      }
       case 'create':
         showPop(a, '새로 만들기', navItem('make', 'book', 'Moment'));
         break;
@@ -1920,7 +1925,7 @@ export function mountEditor() {
     }
   });
   listen(document, 'keydown', (e) => {
-    if (chapterDialog.open || e.isComposing || e.keyCode === 229) return;
+    if (chapterDialog.open || exportDialog.open || e.isComposing || e.keyCode === 229) return;
     const el = e.target,
       ctrl = e.ctrlKey || e.metaKey;
     if (e.key === 'Escape') {
