@@ -21,7 +21,7 @@ import { pointerGhostRect } from './dragGeometry.js';
 import { snapPlacement, sameNeighborPlan, alignmentSegments } from './alignmentGuides.js';
 import { combineSelection, selectionBounds, rectangleSelection, planGroupMove } from './templateSelection.js';
 import { initChapterDialog, removeChapters } from './chapterHome.js';
-import { newId, normalizeExplorer, descendants, canMoveFolder, treeHTML, collectionTreeHTML, explorerHTML } from './explorer.js';
+import { newId, normalizeExplorer, migrateChapterRoots, descendants, canMoveFolder, collectionTreeHTML, explorerHTML } from './explorer.js';
 import scene from './cover.svg';
 import { propertiesHTML, readProperties, styleAttributes, sideMargin } from './templateStyle.js';
 
@@ -254,7 +254,7 @@ export function mountEditor() {
     pinned = null,
     atChapters = false,
     links = ['records', 'calendar', 'databox'];
-  let folders = [], favorites = [], folder = null, momentsExpanded = true, favoritesExpanded = true,
+  let folders = [], favorites = [], folder = null, favoritesExpanded = true,
     expandedFolders = new Set(), createFolderId = null, explorerClipboard = null, explorerUndo = [], selectedExplorer = null, contextFolder = null, trash = [], trashView = false;
   const openDoc = (ch) => ({ ...normalizeTextFormats(migrateCanvas(copy(ch.doc))), chapterName: ch.name });
   const emptyDoc = () => openDoc({ name: '', doc: toFlow(formDoc('', 0, false)) });
@@ -308,6 +308,16 @@ export function mountEditor() {
     lastSaved = false;
   }
   ({ folders, favorites } = normalizeExplorer(chapters, {folders, favorites}));
+  const migratedChapterRoots = migrateChapterRoots(chapters, folders);
+  for (const f of folders) if(f.collection) expandedFolders.add(f.id);
+  function expandAncestors(id) {
+    const seen = new Set();
+    while(id && !seen.has(id)) {
+      seen.add(id);expandedFolders.add(id);
+      id=folders.find(f=>f.id===id)?.parentId;
+    }
+  }
+  expandAncestors(chapters[current]?.folderId);
   function setStatus() {
     $('#saved').innerHTML =
       I(editing ? 'edit' : 'save', 17) +
@@ -386,19 +396,16 @@ export function mountEditor() {
   }
   function sidebar() {
     if (anchor?.matches('#rail .jump')) closePop();
-    $('#chapterName').textContent = atChapters ? 'Moments' : D.chapterName;
+    $('#chapterName').textContent = atChapters ? 'Chapters' : D.chapterName;
     $('#chapterName').title = $('#chapterName').textContent;
     const favoriteSection=$('#short');
     favoriteSection.remove();
     $('#mainnav').innerHTML =
       navItem('home', 'home', 'Home', !atChapters && current === (pinned ?? 0) ? 'aria-current="page"' : '') +
-      navItem('make', 'plus', '새 Moment', 'data-root="true" aria-haspopup="dialog" aria-controls="chapterDialog"') +
+      navItem('exNewChapter', 'plus', '새 Chapter', 'aria-haspopup="dialog"') +
       navItem('none', 'search', '검색', 'disabled') +
-      '<div class="explorerTreeRow explorerRoot"><button class="explorerToggle" data-act="exRootToggle" aria-label="Moments 접기 또는 펼치기" aria-expanded="'+momentsExpanded+'">'+I(momentsExpanded?'down':'next',14)+'</button>'+
-      navItem('chapters', 'collection', 'Moments', atChapters && !trashView && folder===null ? 'aria-current="page"' : '')+'</div>'+
-      (momentsExpanded ? treeHTML(chapters,folders,expandedFolders,atChapters?folder:undefined,atChapters?-1:current,1) : '')+
       collectionTreeHTML(chapters,folders,expandedFolders,atChapters?folder:undefined,atChapters?-1:current) +
-      navItem('none','share','공유된 Moments','disabled') +
+      navItem('none','share','공유된 항목','disabled') +
       navItem('exTrash','trash','휴지통',trashView?'aria-current="page"':'') + navItem('grid','grid','기존 그리드');
     $('#mainnav').insertBefore(favoriteSection,$('#mainnav').children[3]);
     $('#favoriteHead').innerHTML = '<button class="explorerToggle" data-act="exFavToggle" aria-label="즐겨찾기 접기 또는 펼치기" aria-expanded="'+favoritesExpanded+'">'+I(favoritesExpanded?'down':'next',14)+'</button>'+navItem('exFavToggle','star','즐겨찾기','aria-label="즐겨찾기 접기 또는 펼치기"');
@@ -406,9 +413,9 @@ export function mountEditor() {
       const f=folders.find(x=>x.id===id), i=chapters.findIndex(x=>x.explorerId===id);
       if(!f&&i<0)return '';
       return '<div class="explorerTreeRow" style="--depth:1" data-ex-id="'+E(id)+'" data-ex-type="'+(f?'folder':'moment')+'">'+
-        '<span class="explorerToggle"></span>'+navItem(f?'exFolder':'choose',f?(f.collection?'collection':'folder'):'note',f?f.name:chapters[i].name,(f?'data-id="'+E(id)+'"':'data-index="'+i+'"')+' title="'+E(f?f.name:chapters[i].name)+'"')+'</div>';
+        '<span class="explorerToggle"></span>'+navItem(f?'exFolder':'choose',f?(f.collection?'book':'folder'):'note',f?f.name:chapters[i].name,(f?'data-id="'+E(id)+'"':'data-index="'+i+'"')+' title="'+E(f?f.name:chapters[i].name)+'"')+'</div>';
     }).join('') : '';
-    if(atChapters && folder) $('#chapterName').textContent = folders.find(f=>f.id===folder)?.name || 'Moments';
+    if(atChapters && folder) $('#chapterName').textContent = folders.find(f=>f.id===folder)?.name || 'Chapters';
     if(trashView)$('#chapterName').textContent='휴지통';
   }
   const exMenu = $('#explorerMenu');
@@ -422,7 +429,7 @@ export function mountEditor() {
   function exBrowse(id=null) {
     if(editing){toast('편집을 완료하거나 취소한 뒤 이동하세요.');return;}
     closeExplorerMenu(); closePop(); trashView=false; folder=id; atChapters=true; managingChapters=false; selectedChapters.clear();
-    if(id) expandedFolders.add(id);
+    if(id) expandAncestors(id);
     document.body.classList.remove('railOpen'); render(); window.scrollTo(0,0);
   }
   function exTarget(id) {
@@ -437,23 +444,28 @@ export function mountEditor() {
     const action=(key,icon,label,disabled=false)=>'<button class="jump '+(key==='delete'?'danger':'')+'" data-ex-action="'+key+'" '+(disabled?'disabled':'')+'>'+I(icon,17)+'<span>'+E(label)+'</span></button>';
     const sep='<hr>';
     exMenu.innerHTML = t
-      ? action('open',isFolder?(t.item.collection?'collection':'folder'):'note','열기')+action('rename','edit','이름 바꾸기')+action('favorite','star',favorites.includes(target)?'즐겨찾기 해제':'즐겨찾기')+
+      ? action('open',isFolder?(t.item.collection?'book':'folder'):'note','열기')+action('rename','edit','이름 바꾸기')+action('favorite','star',favorites.includes(target)?'즐겨찾기 해제':'즐겨찾기')+
         (isFolder?sep+action('create','note','새 Moment')+action('newFolder','folder','새 폴더'):'')+sep+
         action('cut','scissors','잘라내기',t.item.collection===true)+action('copy','copy','복사',t.item.collection===true)+(isFolder?action('paste','clipboard','붙여넣기',!explorerClipboard):'')+sep+
         action('share','share','공유',true)+(isFolder?'':action('export','download','내보내기',true))+action('properties','info','속성')+sep+action('delete','trash','삭제')
-      : action('create','note','새 Moment')+action('newFolder','folder','새 폴더')+sep+action('paste','clipboard','붙여넣기',!explorerClipboard)+sep+action('more','ellipsis','더보기');
+      : (base ? action('create','note','새 Moment')+action('newFolder','folder','새 폴더')+sep+action('paste','clipboard','붙여넣기',!explorerClipboard) : action('newChapter','book','새 Chapter'))+sep+action('more','ellipsis','더보기');
     exMenu.hidden=false;
     exMenu.style.left=Math.max(8,Math.min(x,innerWidth-exMenu.offsetWidth-8))+'px';
     exMenu.style.top=Math.max(8,Math.min(y,innerHeight-exMenu.offsetHeight-8))+'px';
   }
+  function exNewChapter(a) {
+    if(editing){toast('편집을 완료하거나 취소한 뒤 만들어 주세요.');return;}
+    showPop(a,'새 Chapter','<label for="newChapterName">이름</label><input id="newChapterName" maxlength="100" placeholder="Chapter 이름"><div class="popRow"><button class="btn primary" data-act="exCreateChapter">생성</button></div>');
+    $('#newChapterName').focus();
+  }
   function exNewFolder(parent=folder) {
-    if(editing)return;
+    if(editing || !folders.some(f=>f.id===parent))return;
     const name=window.prompt('새 폴더 이름','새 폴더')?.trim().slice(0,100);
     if(!name)return;
     exSnapshot(); folders.push({id:newId(),name,parentId:parent}); if(parent)expandedFolders.add(parent); exRefresh();
   }
   function exMove(id,destination) {
-    const t=exTarget(id); if(!t)return false;
+    const t=exTarget(id); if(!t || !folders.some(f=>f.id===destination))return false;
     if(t.type==='folder'&&!canMoveFolder(folders,id,destination)){toast('자기 자신 또는 하위 폴더로 이동할 수 없습니다.');return false;}
     exSnapshot();
     if(t.type==='folder')t.item.parentId=destination;else t.item.folderId=destination;
@@ -463,7 +475,8 @@ export function mountEditor() {
     const id=selectedExplorer,t=exTarget(id),dest=t?.type==='folder'?id:contextFolder;
     closeExplorerMenu();
     if(editing)return;
-    if(action==='create'){createFolderId=dest; makeForm();return;}
+    if(action==='newChapter'){exNewChapter($('#chapterHome [data-act=exNewChapter]') || $('#mainnav [data-act=exNewChapter]'));return;}
+    if(action==='create'){if(folders.some(f=>f.id===dest)){createFolderId=dest; makeForm();}return;}
     if(action==='newFolder'){exNewFolder(dest);return;}
     if(action==='more'){exMenu.innerHTML='<button class="jump" data-ex-action="undo" '+(!explorerUndo.length?'disabled':'')+'>'+I('undo')+' 실행 취소</button>';exMenu.hidden=false;return;}
     if(action==='undo'){
@@ -472,6 +485,7 @@ export function mountEditor() {
       D=current<0?emptyDoc():openDoc(chapters[current]); undo=[];redo=[];overrides.clear(); atChapters=true;trashView=false;exRefresh();return;
     }
     if(action==='paste'){
+      if(!folders.some(f=>f.id===dest))return;
       const clip=explorerClipboard,source=clip&&exTarget(clip.id);if(!source)return;
       if(clip.cut){if(exMove(clip.id,dest))explorerClipboard=null;}
       else if(source.type==='moment'){exSnapshot();chapters.push({...copy(source.item),name:source.item.name+' (복사)',explorerId:newId(),folderId:dest});exRefresh();}
@@ -492,7 +506,7 @@ export function mountEditor() {
     }
     if(action==='favorite'){exSnapshot();favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];exRefresh();return;}
     if(action==='cut'||action==='copy'){if(t.item.collection===true)return;explorerClipboard={id,cut:action==='cut'};toast(action==='cut'?'잘라냈습니다.':'복사했습니다.');return;}
-    if(action==='properties'){window.alert((t.type==='folder'?(t.item.collection?'Moments 그룹':'폴더'):'Moment')+' · '+t.item.name);return;}
+    if(action==='properties'){window.alert((t.type==='folder'?(t.item.collection?'Chapter':'폴더'):'Moment')+' · '+t.item.name);return;}
     if(action==='delete'){
       const subtree=t.type==='folder'?descendants(folders,id):new Set();
       const indices=t.type==='moment'?[t.index]:chapters.flatMap((c,i)=>subtree.has(c.folderId)?[i]:[]);
@@ -537,6 +551,7 @@ export function mountEditor() {
     selectedChapters.clear();
     atChapters = false;
     trashView=false;
+    expandAncestors(chapters[i].folderId);
     if (current !== i) {
       persist();
       current = i;
@@ -1436,6 +1451,7 @@ export function mountEditor() {
   const chapterDialog = $('#chapterDialog');
   listen($('#exportDialogClose'), 'click', () => closeExport(true));
   const makeForm = initChapterDialog(chapterDialog, listen, (name, form, title) => {
+    if(!folders.some(f=>f.id===createFolderId))return;
     exSnapshot();
     chapters.push({ name, explorerId:newId(), folderId:createFolderId, doc: migrateCanvas(toFlow(formDoc(name, form, title))) });
     goChapter(chapters.length - 1);
@@ -1517,9 +1533,19 @@ export function mountEditor() {
         folders.push(...entry.folders.map(f=>({...f,parentId:available.has(f.parentId)?f.parentId:null})));
         chapters.push(...entry.chapters.map(c=>({...c,folderId:available.has(c.folderId)?c.folderId:null})));
         favorites=[...new Set([...favorites,...entry.favorites])];trash=trash.filter(t=>t!==entry);
+        migrateChapterRoots(chapters,folders);
         exRefresh();break;
       }
-      case 'exRootToggle': momentsExpanded=!momentsExpanded;sidebar();break;
+      case 'exNewChapter': exNewChapter(a);break;
+      case 'exCreateChapter': {
+        if(editing)break;
+        const input=$('#newChapterName'),name=input?.value.trim().slice(0,100);
+        if(!name){input?.focus();break;}
+        exSnapshot();
+        const id=newId();
+        folders.push({id,name,parentId:null,collection:true});
+        exBrowse(id);persist();break;
+      }
       case 'exFavToggle': favoritesExpanded=!favoritesExpanded;sidebar();break;
       case 'exToggle': expandedFolders.has(a.dataset.id)?expandedFolders.delete(a.dataset.id):expandedFolders.add(a.dataset.id);sidebar();break;
       case 'exFolder': exBrowse(a.dataset.id);break;
@@ -1567,7 +1593,8 @@ export function mountEditor() {
         }
         closePop();
         document.body.classList.remove('railOpen');
-        createFolderId=a.dataset.root==='true'?null:(atChapters?folder:null);
+        createFolderId=atChapters?folder:chapters[current]?.folderId;
+        if(!folders.some(f=>f.id===createFolderId)){toast('먼저 Chapter를 선택하세요.');break;}
         makeForm();
         break;
       case 'pickBg':
@@ -2214,6 +2241,7 @@ export function mountEditor() {
   );
 
   render();
+  if(migratedChapterRoots)persist();
   const standardClock=setInterval(()=>{if(atChapters)return;for(const c of D.cards.filter(x=>x.kind==='timer'&&x.standard)){const el=getEl(c.id)?.querySelector('[data-timer-display]');if(el)el.textContent=timerText(c.standard);}},250);
   listen(window, 'beforeunload', (event) => {
     if (editing || !lastSaved) {
