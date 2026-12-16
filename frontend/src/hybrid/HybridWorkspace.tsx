@@ -24,7 +24,7 @@ export default function HybridWorkspace() {
         <div className="railBody">
           <nav id="mainnav" aria-label="주 메뉴"></nav>
           <section id="short">
-            <h2>바로가기</h2>
+            <h2>즐겨찾기</h2>
             <div id="links"></div>
           </section>
           <div className="railFoot">
@@ -82,8 +82,10 @@ export default function HybridWorkspace() {
         </div>
       </dialog>
       <div id="pop" hidden></div>
+      <div id="explorerMenu" hidden></div>
       <div id="toast" role="status" aria-live="polite"></div>
       <div id="floating"></div>
     </>
   );
 }
+
