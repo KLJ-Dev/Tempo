@@ -847,8 +847,8 @@ body #workspace{width:min(calc(100% - clamp(16px,4%,48px)),calc(100% - var(--tem
 #pop .styleSides{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px}
 #pop .chapterMarginLabel{margin-top:12px}
 
-/* Keep shared formatting separate from template-specific functionality. */
-#pop .propertyScopes{margin-bottom:8px;gap:4px}
-#pop .propertyScopes button{font-size:13px;padding:5px 9px}
-#pop .commonTabs{margin-bottom:12px;border-bottom:0;padding-bottom:0}
-#pop [data-style-scope-panel=connection] .dbLockArea{margin:0;padding:0;border:0}
+/* Chapter export candidates are visible but unavailable until implemented. */
+#pop .chapterExportOptions{margin:0 0 4px 12px;padding-left:8px;border-left:1px solid #dce1e6}
+#pop [data-act=chapterExport]>svg:last-child{margin-left:auto;transition:transform .15s ease}
+#pop [data-act=chapterExport][aria-expanded=true]>svg:last-child{transform:rotate(180deg)}
+#pop [data-style-panel=connection] .dbLockArea{margin:0;padding:0;border:0}

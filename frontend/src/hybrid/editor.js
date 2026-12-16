@@ -1360,8 +1360,24 @@ export function mountEditor() {
         );
         break;
       case 'chapterMenu':
-        if (!editing && !atChapters) showPop(a, D.chapterName, navItem('begin', 'edit', '수정') + navItem('none', 'share', '공유', 'disabled title="공유 기능은 아직 사용할 수 없습니다"'));
+        if (!editing && !atChapters) showPop(a, D.chapterName,
+          navItem('begin', 'edit', '수정') +
+          navItem('chapterExport', 'download', '내보내기', 'aria-expanded="false" aria-controls="chapterExportOptions"', I('down',16)) +
+          '<div id="chapterExportOptions" class="chapterExportOptions" hidden>'+
+          navItem('none','table','Excel (.xlsx)','disabled title="내보내기 준비 중"')+
+          navItem('none','code','HTML (.html)','disabled title="내보내기 준비 중"')+
+          navItem('none','note','Notion','disabled title="내보내기 준비 중"')+
+          '</div>'+
+          navItem('none', 'share', '공유', 'disabled title="공유 기능은 아직 사용할 수 없습니다"'));
         break;
+      case 'chapterExport': {
+        const options=$('#chapterExportOptions',pop);
+        if(!options||editing||atChapters)break;
+        options.hidden=!options.hidden;
+        a.setAttribute('aria-expanded',String(!options.hidden));
+        placePop();
+        break;
+      }
       case 'create':
         showPop(a, '새로 만들기', navItem('make', 'book', 'Chapter'));
         break;
@@ -1798,11 +1814,6 @@ export function mountEditor() {
       case 'edit':
         editCard(a, c);
         break;
-      case 'styleScope': {
-        for(const tab of $$('[data-act=styleScope]',pop))tab.setAttribute('aria-pressed',String(tab===a));
-        for(const panel of $$('[data-style-scope-panel]',pop))panel.hidden=panel.dataset.styleScopePanel!==a.dataset.scope;
-        placePop();break;
-      }
       case 'styleTab': {
         for(const tab of $$('[data-act=styleTab]',pop))tab.setAttribute('aria-pressed',String(tab===a));
         for(const panel of $$('[data-style-panel]',pop))panel.hidden=panel.dataset.stylePanel!==a.dataset.tab;

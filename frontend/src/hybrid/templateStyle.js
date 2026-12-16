@@ -43,16 +43,14 @@ const group=(key,label,active,content)=>`${check('style'+key,label,active)}<fiel
 
 export function propertiesHTML(c,name,specific=[]) {
   const s=normalizeStyle(c.commonStyle), b=s.border??{color:'#a0aab6',kind:'solid',width:1,radius:8,sides}, bg=s.background??{color:'#ffffff',opacity:100}, f=s.font??{family:'system-ui',size:14,color:'#374151',bold:false};
-  const tabs=[['basic','기본'],['border','테두리'],['background','배경'],['font','글꼴'],['padding','여백']];
-  const scopeTabs=[['common','공통 속성'],...specific.map(({key,label})=>[key,label])];
-  const scopeNav=specific.length?`<div class="styleTabs propertyScopes" aria-label="속성 분류">${scopeTabs.map(([key,label])=>`<button class="flat" data-act="styleScope" data-scope="${E(key)}" aria-pressed="${key==='common'}">${E(label)}</button>`).join('')}</div>`:'';
-  return scopeNav+'<section data-style-scope-panel="common">'+`<div class="styleTabs commonTabs" aria-label="템플릿 속성">${tabs.map(([key,label])=>`<button class="flat" data-act="styleTab" data-tab="${key}" aria-pressed="${key==='basic'}">${label}</button>`).join('')}</div>`+
+  const tabs=[['basic','기본'],['border','테두리'],['background','배경'],['font','글꼴'],['padding','여백'],...specific.map(({key,label})=>[key,label])];
+  return `<div class="styleTabs" aria-label="템플릿 속성">${tabs.map(([key,label])=>`<button class="flat" data-act="styleTab" data-tab="${E(key)}" aria-pressed="${key==='basic'}">${E(label)}</button>`).join('')}</div>`+
     panel('basic',`<label>이름<input id="rename" maxlength="60" value="${E(name)}"></label><label>제목 표시<select id="styleTitle">${option('auto','기본값',s.showTitle===undefined?'auto':String(s.showTitle))}${option('true','표시',String(s.showTitle))}${option('false','숨김',String(s.showTitle))}</select></label>${check('sizeLock','크기 잠금',c.sizeLocked===true)}`)+
     panel('border',group('Border','테두리 직접 설정',!!s.border,`<div class="stylePair">${color('borderColor','선 색상',b.color)}<label>선 모양<select id="borderKind">${borderKinds.map((key,i)=>option(key,['실선','파선','점선','이중선','없음'][i],b.kind)).join('')}</select></label>${number('borderWidth','선 두께 (px)',0,8,b.width)}${number('borderRadius','모서리 (px)',0,24,b.radius)}</div><div class="styleSides">${sides.map((side,i)=>check('border-'+side,['위','오른쪽','아래','왼쪽'][i],b.sides.includes(side))).join('')}</div>`))+
     panel('background',group('Background','배경색 직접 설정',!!s.background,`<div class="stylePair">${color('backgroundColor','색상',bg.color)}${number('backgroundOpacity','불투명도 (%)',0,100,bg.opacity)}</div>`))+
     panel('font',group('Font','글꼴 직접 설정',!!s.font,`<div class="stylePair"><label>글꼴<select id="fontFamily">${fonts.map((font,i)=>option(font,['시스템 기본','Arial','명조 계열','고정폭'][i],f.family)).join('')}</select></label>${number('fontSize','크기 (px)',10,40,f.size)}${color('fontColor','글자 색상',f.color)}${check('fontBold','굵게',f.bold)}</div>`))+
     panel('padding',`<label>내부 여백 (px)<input type="number" id="stylePadding" min="0" max="40" step="1" value="${s.padding??''}" placeholder="기본값"></label>`)+
-    '</section>'+specific.map(({key,html})=>`<section class="stylePanel" data-style-scope-panel="${E(key)}" hidden>${html}</section>`).join('');
+    specific.map(({key,html})=>panel(E(key),html)).join('');
 }
 
 export function readProperties(pop) {
