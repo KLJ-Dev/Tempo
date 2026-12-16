@@ -21,7 +21,7 @@ import { pointerGhostRect } from './dragGeometry.js';
 import { snapPlacement, sameNeighborPlan, alignmentSegments } from './alignmentGuides.js';
 import { combineSelection, selectionBounds, rectangleSelection, planGroupMove } from './templateSelection.js';
 import { initChapterDialog, removeChapters } from './chapterHome.js';
-import { newId, normalizeExplorer, migrateChapterRoots, reorderChapters, descendants, canMoveFolder, collectionTreeHTML, explorerHTML } from './explorer.js';
+import { newId, normalizeExplorer, migrateChapterRoots, reorderChapters, descendants, canMoveFolder, collectionTreeHTML, favoriteHeaderHTML, explorerHTML } from './explorer.js';
 import scene from './cover.svg';
 import { propertiesHTML, readProperties, styleAttributes, sideMargin } from './templateStyle.js';
 
@@ -409,8 +409,9 @@ export function mountEditor() {
       navItem('none','share','공유된 항목','disabled') +
       navItem('exTrash','trash','휴지통',trashView?'aria-current="page"':'');
     $('#mainnav').insertBefore(favoriteSection,$('#mainnav').children[3]);
-    $('#favoriteHead').innerHTML = '<button class="explorerToggle" data-act="exFavToggle" aria-label="즐겨찾기 접기 또는 펼치기" aria-expanded="'+favoritesExpanded+'">'+I(favoritesExpanded?'down':'next',14)+'</button>'+navItem('exFavToggle','star','즐겨찾기','aria-label="즐겨찾기 접기 또는 펼치기"');
-    $('#links').innerHTML = favoritesExpanded ? favorites.map(id=>{
+    const visibleFavorites=favorites.filter(id=>folders.some(f=>f.id===id)||chapters.some(c=>c.explorerId===id));
+    $('#favoriteHead').innerHTML = favoriteHeaderHTML(visibleFavorites.length>0,favoritesExpanded);
+    $('#links').innerHTML = favoritesExpanded ? visibleFavorites.map(id=>{
       const f=folders.find(x=>x.id===id), i=chapters.findIndex(x=>x.explorerId===id);
       if(!f&&i<0)return '';
       return '<div class="explorerTreeRow" style="--depth:1" data-ex-id="'+E(id)+'" data-ex-type="'+(f?'folder':'moment')+'">'+
