@@ -31,7 +31,7 @@ function lineInfo(l, i, j) {
 }
 
 const inlinePattern =
-  /(\*\*[^*\n]+\*\*|~~[^~\n]+~~|`[^`\n]+`|==[^=\n]+==|\*[^*\n]+\*|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\))/g;
+  /(<u>[^<\n]+<\/u>|<span style="color:#[0-9a-fA-F]{6}">[^<\n]+<\/span>|\*\*[^*\n]+\*\*|~~[^~\n]+~~|`[^`\n]+`|==[^=\n]+==|\*[^*\n]+\*|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\))/g;
 
 // DOM text ranges use UTF-16 offsets, including two code units for a supplementary emoji.
 export function sourceLine(s) {
@@ -54,7 +54,7 @@ function rich(s) {
     push(s.slice(last, m.index));
     const raw = m[0],
       first = raw[0];
-    let tag = raw.startsWith('**')
+    let tag = raw.startsWith('<u>') ? 'underline' : raw.startsWith('<span ') ? 'color' : raw.startsWith('**')
       ? 'strong'
       : first === '~'
         ? 's'
@@ -65,26 +65,33 @@ function rich(s) {
             : first === '*'
               ? 'em'
               : 'u';
-    const l = ['strong', 's', 'mark'].includes(tag) ? 2 : 1,
-      end = tag === 'u' ? raw.indexOf('](') : raw.length - l;
+    const l = tag==='underline'||tag==='color' ? raw.indexOf('>')+1 : ['strong', 's', 'mark'].includes(tag) ? 2 : 1,
+      end = tag==='underline'||tag==='color' ? raw.lastIndexOf('</') : tag === 'u' ? raw.indexOf('](') : raw.length - l;
     push(raw.slice(l, end), tag, raw.slice(0, l), raw.slice(end));
     last = m.index + raw.length;
   }
   push(s.slice(last));
   return a;
 }
+function htmlOpen(t) {
+  if(t.tag==='underline')return '<u>';
+  if(t.tag==='color')return '<span style="color:'+t.pre.match(/#[0-9a-fA-F]{6}/)[0]+'">';
+  if(t.tag==='u')return '<a href="'+E(t.post.slice(2,-1))+'" target="_blank" rel="noopener noreferrer">';
+  return '<'+t.tag+'>';
+}
+const htmlClose=t=>'</'+({underline:'u',color:'span',u:'a'}[t.tag]||t.tag)+'>';
 function printChars(tokens, html = false) {
   let s = '',
     old;
   for (let t of tokens) {
-    if (t.tag !== old?.tag || t.post !== old?.post) {
-      if (old?.tag) s += html ? '</' + old.tag + '>' : old.post;
-      if (t.tag) s += html ? '<' + t.tag + '>' : t.pre;
+    if (t.tag !== old?.tag || t.post !== old?.post || t.pre !== old?.pre) {
+      if (old?.tag) s += html ? htmlClose(old) : old.post;
+      if (t.tag) s += html ? htmlOpen(t) : t.pre;
     }
     s += html ? E(t.ch) : t.ch;
     old = t;
   }
-  if (old?.tag) s += html ? '</' + old.tag + '>' : old.post;
+  if (old?.tag) s += html ? htmlClose(old) : old.post;
   return s;
 }
 function info(l) {

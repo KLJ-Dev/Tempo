@@ -23,6 +23,7 @@ import { combineSelection, selectionBounds, rectangleSelection, planGroupMove } 
 import { initChapterDialog, removeChapters } from './chapterHome.js';
 import { newId, normalizeExplorer, migrateChapterRoots, reorderChapters, descendants, canMoveFolder, collectionTreeHTML, favoriteHeaderHTML, treeMenuButtonHTML, socialNavHTML, johnnyPopupHTML, explorerHTML } from './explorer.js';
 import scene from './cover.svg';
+import { mountTextTools, formatSelection } from './textTools.js';
 import { propertiesHTML, readProperties, styleAttributes, sideMargin, updateBorderEditor } from './templateStyle.js';
 
 export function mountEditor() {
@@ -240,7 +241,7 @@ export function mountEditor() {
   const paper = $('#paper'),
     pop = $('#pop'),
     exportDialog = $('#exportDialog');
-  let exportAnchor = null;
+  let exportAnchor = null, textTools;
   const card = (id) => (id === 'story' ? D.story : D.cards.find((c) => c.id === id)),
     getEl = (id) => (id === 'story' ? $('.story', paper) : $('.widget[data-id="' + id + '"]', paper));
   const rect = (e) => e.getBoundingClientRect(),
@@ -825,6 +826,7 @@ export function mountEditor() {
     render();$('.rawInput',getEl(id))?.focus();
   },true);
   function render() {
+    textTools?.hide();
     if (anchor?.matches('[data-act=chapterMenu]')) closePop();
     $('#chapterHome').hidden = !atChapters;
     $('#workspace').hidden = atChapters;
@@ -1388,7 +1390,7 @@ export function mountEditor() {
     if(!object){startMarquee(e,surface);return;}
     const a=e.target.closest('[data-grab],[data-canvas-resize]');
     const mode=selectionMode(e),id=object.dataset.object;
-    const interactive=e.target.closest('input,select,textarea,button,a,[data-db-col]');
+    const interactive=e.target.closest('input,select,textarea,button,a,[contenteditable],[data-db-col]');
     if(mode!=='replace'&&(!interactive||a)){
       e.preventDefault();closePop();selectTemplates([id],mode);focusCanvas();return;
     }
@@ -2291,6 +2293,9 @@ export function mountEditor() {
       if(ctrl&&e.key.toLowerCase()==='a'){e.preventDefault();selectTemplates(D.cards.map(c=>c.id));focusCanvas();return;}
       if(e.key==='Delete'&&selectedTemplates.size){e.preventDefault();deleteSelectedTemplates();return;}
     }
+    if (editing && el.matches('.rawInput') && ctrl && ['z','y'].includes(e.key.toLowerCase())) {
+      e.preventDefault();step(e.key.toLowerCase()==='z'&&!e.shiftKey);return;
+    }
     if (el.matches('input,textarea')) {
       if (e.key === 'Enter' && el.matches('input')) {
         const b = el.closest('#pop')?.querySelector('.btn.primary');
@@ -2361,6 +2366,52 @@ export function mountEditor() {
     { passive: true },
   );
 
+  textTools=mountTextTools({
+    paper,signal:lifecycle.signal,enabled:()=>editing&&!atChapters&&!drag&&pop.hidden,
+    message:toast,
+    apply(target,action,value){
+      const {el,start,end,text,rich}=target;
+      if(!el.isConnected||!editing)return false;
+      const c=card(el.closest('article')?.dataset.id);
+      if(!c)return false;
+      const command=target.query!==undefined;
+      // Emoji selected from the toolbar is appended to the selected text;
+      // a typed command is replaced by the Unicode character.
+      const a=action==='emoji'&&!command?end:start;
+      if(!rich){
+        if(action!=='emoji')return false;
+        commitLive();
+        el.focus({preventScroll:true});
+        el.setRangeText(value,a,end,'end');
+        el.dispatchEvent(new Event('input',{bubbles:true}));
+        commitLive();
+        return true;
+      }
+      const row=el.matches('.rowText');
+      const line=row?+el.dataset.line:0;
+      const lines=c.text.split('\n');
+      const offset=row?lines.slice(0,line).reduce((sum,l)=>sum+l.length+1,0):0;
+      const absoluteStart=offset+a,absoluteEnd=offset+end;
+      if(row&&templateTextFormat(c)==='markdown')return false; // Markdown normally edits its raw source.
+      if(action==='emoji'){
+        const next=c.text.slice(0,absoluteStart)+value+c.text.slice(absoluteEnd);
+        change(()=>setBody(c,next),false);
+        if(row){redraw(c,line,a+value.length);}
+        else{el.value=next;el.focus({preventScroll:true});el.setSelectionRange(absoluteStart+value.length,absoluteStart+value.length);layout();}
+        return true;
+      }
+      if(templateTextFormat(c)==='text'&&templateTextFormat({...c,textFormat:undefined})==='markdown'){
+        toast('기존 Markdown 기호가 포함된 일반 텍스트입니다. 원문을 보호하기 위해 서식 변환을 적용하지 않았습니다.');
+        return true;
+      }
+      const result=formatSelection(c.text,absoluteStart,absoluteEnd,action,value);
+      if(!result)return false;
+      change(()=>{c.textFormat='markdown';setBody(c,result.text);},false);
+      if(row)render();else{el.value=result.text;layout();}
+      const raw=$('.rawInput',getEl(c.id));raw?.focus({preventScroll:true});raw?.setSelectionRange(result.end,result.end);
+      return true;
+    },
+  });
   render();
   if(migratedChapterRoots)persist();
   const standardClock=setInterval(()=>{if(atChapters)return;for(const c of D.cards.filter(x=>x.kind==='timer'&&x.standard)){const el=getEl(c.id)?.querySelector('[data-timer-display]');if(el)el.textContent=timerText(c.standard);}},250);
