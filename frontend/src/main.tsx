@@ -1,5 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import './theme.css';
 
 // Account pages retain their independent styles; the document editor is the only workspace entry.
 const workspace = new URLSearchParams(location.search).get('workspace');

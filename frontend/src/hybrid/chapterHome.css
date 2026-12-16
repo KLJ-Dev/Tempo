@@ -33,13 +33,13 @@
   padding: 3px;
   border-radius: 11px;
   gap: 0;
-  background: #eef1f4;
+  background: var(--tempo-hover);
 }
 .homeTools button,
 .homePin {
   width: 42px;
   height: 38px;
-  color: #737e8b;
+  color: var(--tempo-muted);
   border-radius: 9px;
 }
 .homeTools [aria-pressed='true'] {
@@ -61,7 +61,7 @@
 }
 .chapterCard {
   border-radius: 14px;
-  border: 1px solid #dfe4ea;
+  border: 1px solid var(--tempo-border);
   position: relative;
   min-width: 0;
   background: white;
@@ -93,8 +93,8 @@
 .chapterIcon {
   display: grid;
   place-items: center;
-  background: #edf0f3;
-  color: #607183;
+  background: var(--tempo-hover);
+  color: var(--tempo-muted);
   border-radius: 11px;
   width: 46px;
   height: 46px;
@@ -121,7 +121,7 @@
   right: 12px;
   top: 12px;
   height: 42px;
-  color: #8392a2;
+  color: var(--tempo-muted);
 }
 .homePin:hover,
 .homeTools button:hover {
@@ -129,8 +129,8 @@
   color: var(--accent);
 }
 .homePin[aria-pressed='true'] {
-  background: #e7f1fa;
-  color: #32648b;
+  background: var(--tempo-active-soft);
+  color: var(--tempo-active);
 }
 .homePin[aria-pressed='true'] svg {
   fill: currentColor;
@@ -142,7 +142,7 @@
   line-height: 1.6;
   text-align: left;
   background: #fff;
-  color: #647181;
+  color: var(--tempo-muted);
   padding: 1em;
   overflow-wrap: anywhere;
   border-radius: 9px;
@@ -151,7 +151,7 @@
 .chapterOpen .snapshot {
   margin-top: 15px;
   height: 17em;
-  background: #fafbfd;
+  background: var(--tempo-surface);
 }
 .grid .chapterOpen .snapshot {
   height: 14em;
@@ -195,7 +195,7 @@
   display: grid;
   align-items: center;
   min-height: 6em;
-  background: #edf2f7;
+  background: var(--tempo-hover);
 }
 .snapshotBlock.seoul {
   background: url('./cover.svg') center / cover;
@@ -225,7 +225,7 @@
   display: block;
   height: 0.6em;
   margin: 0.6em 0;
-  background: #e5ebf1;
+  background: var(--tempo-border);
 }
 .snapshotBlock .monthDots {
   display: grid;
@@ -234,7 +234,7 @@
   margin-top: 0.6em;
 }
 .monthDots i {
-  background: #c9d6e2;
+  background: var(--tempo-border);
   border-radius: 2px;
   height: 0.58em;
 }
@@ -281,7 +281,7 @@ body:has(#chapterDialog[open]) {
   display: block;
   width: 100%;
   margin: 8px 0 18px;
-  border: 1px solid #d6dee6;
+  border: 1px solid var(--tempo-border);
   border-radius: 9px;
   padding: 10px 13px;
 }
@@ -312,7 +312,7 @@ body:has(#chapterDialog[open]) {
   display: grid;
   container-type: inline-size;
   align-items: center;
-  background: #f0f3f6;
+  background: var(--tempo-surface);
   padding: 7%;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -334,7 +334,7 @@ body:has(#chapterDialog[open]) {
   position: absolute;
   right: 6px;
   top: 6px;
-  background: #39698d;
+  background: var(--tempo-active);
   color: white;
   border-radius: 50%;
   width: 22px;
@@ -346,9 +346,9 @@ body:has(#chapterDialog[open]) {
 }
 .chapterOptions :checked + .miniPage,
 .miniPage:hover {
-  outline: 2px solid #477696;
+  outline: 2px solid var(--tempo-active);
   outline-offset: -2px;
-  background: #e6f0f7;
+  background: var(--tempo-active-soft);
 }
 .chapterOptions :focus-visible + .miniPage {
   outline: 3px solid var(--accent);
@@ -498,7 +498,7 @@ body:has(#chapterDialog[open]) {
 .chapterCards.list .homePin, .chapterDelete { position: static; flex: none; width: 34px; height: 34px; border-radius: 7px; }
 .chapterDelete { color: var(--red); }
 .chapterDelete:hover { background: #fff1f2; }
-.chapterSelect { display: inline-flex; align-items: center; justify-content: center; width: 19px; height: 19px; flex: none; border: 1px solid #9eacb8; border-radius: 4px; background: white; color: white; }
+.chapterSelect { display: inline-flex; align-items: center; justify-content: center; width: 19px; height: 19px; flex: none; border: 1px solid var(--tempo-disabled); border-radius: 4px; background: white; color: white; }
 .chapterSelect[aria-checked='true'], .selectAll:not([aria-checked='false']) .chapterSelect { background: var(--accent); border-color: var(--accent); }
 .selectAll { gap: 8px; padding: 6px 4px; color: var(--ink); font-size: 14px; }
 .chapterListTools .danger { color: var(--red); }
@@ -525,7 +525,7 @@ body:has(#chapterDialog[open]) {
   max-height: calc(100dvh - 20px);
   overflow-y: auto;
   padding: 14px;
-  border: 1px solid #e1e3eb;
+  border: 1px solid var(--tempo-border);
   border-radius: 15px;
   color: var(--ink);
   background: #fff;
@@ -555,10 +555,10 @@ body:has(#chapterDialog[open]) {
   justify-content: flex-start;
   gap: 10px;
   padding: 10px 12px;
-  border: 1px solid #e1e6eb;
+  border: 1px solid var(--tempo-border);
   border-radius: 9px;
-  background: #f6f8fa;
-  color: #727f8e;
+  background: var(--tempo-surface);
+  color: var(--tempo-muted);
   text-align: left;
 }
 .exportOptions button:disabled {
@@ -582,7 +582,7 @@ body:has(#chapterDialog[open]) {
 #explorerMenu[hidden] { display:none; }
 #explorerMenu .jump { width:100%; text-align:left; }
 #explorerMenu hr { border:0; border-top:1px solid var(--line); margin:4px; }
-#explorerMenu .danger { color:#b33b3b; }
+#explorerMenu .danger { color:var(--tempo-danger); }
 @media(max-width:600px) { .explorerTools { flex-wrap:wrap; } .explorerTools div { margin-left:0; } }
 
 /* One alignment grid: disclosure slot, icon, then title on every root row. */
@@ -624,5 +624,23 @@ body:has(#chapterDialog[open]) {
 .explorerRow .explorerOpen { justify-content:flex-start; text-align:left; }
 .explorerOpen > .ic { flex:none; }
 .explorerItemText { flex:1; align-items:stretch; text-align:left; }
-.explorerHomeMark { display:inline-flex; flex:none; align-items:center; justify-content:center; width:32px; height:32px; color:#32648b; }
+.explorerHomeMark { position:static; display:inline-flex; flex:none; align-items:center; justify-content:center; width:32px; height:32px; color:var(--tempo-disabled); border-radius:8px; }
 .explorerRow > .icon { flex:none; }
+
+/* Chapter list header: view options sit below the title and create buttons. */
+.explorerPanel { border:1px solid var(--tempo-border); border-radius:9px; overflow:hidden; background:var(--tempo-bg); }
+.explorerListHeader { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; background:var(--tempo-surface); border-bottom:1px solid var(--tempo-border); color:var(--tempo-muted); }
+.explorerListHeader .explorerViewOptions { display:flex; align-items:center; gap:2px; border:1px solid var(--tempo-border); border-radius:9px; padding:2px; background:var(--tempo-hover); }
+.explorerListHeader .explorerViewOptions button { display:grid; place-items:center; width:36px; height:36px; border:0; color:var(--tempo-muted); }
+.explorerListHeader .explorerViewOptions button[aria-pressed=true] { background:var(--tempo-bg); color:var(--tempo-active); }
+.explorerListHeader .explorerViewOptions button:hover { color:var(--tempo-active); }
+.explorerPanel .explorerList { min-height:0; }
+.explorerPanel .explorerView-windows { padding:12px; }
+.explorerPanel .explorerRow:last-child { border-bottom-color:transparent; }
+.explorerPanel .explorerView-windows .explorerRow:last-child { border-bottom-color:var(--tempo-border); }
+.explorerPanel .chapterEmpty { margin:12px; }
+.explorerHomeMark[aria-pressed=true] { color:var(--tempo-active); }
+.explorerHomeMark[aria-pressed=true] svg { fill:currentColor; }
+.explorerHomeMark:hover { background:var(--tempo-hover); color:var(--tempo-active); }
+.homeTools .explorerCreate .btn { background:var(--tempo-bg); border-color:var(--tempo-border); }
+#exportDialog, #explorerMenu, #chapterDialog { background:var(--tempo-surface); border-color:var(--tempo-border); }
