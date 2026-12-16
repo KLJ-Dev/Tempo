@@ -18,6 +18,7 @@ import { groups } from './flow.js';
 import { newTextBlock, removeBlock } from './blockLayout.js';
 import { CANVAS_VERSION, COLS, STEP, GAP, plain, initialHeight, migrateCanvas, insertTemplate, bottom, canPlace, moveRect, resizeRect, viewportRect, planInsertion, planResize } from './templateCanvas.js';
 import { pointerGhostRect } from './dragGeometry.js';
+import { snapPlacement, sameNeighborPlan, alignmentSegments } from './alignmentGuides.js';
 import { homeHTML, initChapterDialog, removeChapters } from './chapterHome.js';
 import scene from './cover.svg';
 
@@ -484,6 +485,7 @@ export function mountEditor() {
     $('#actionbar').hidden = atChapters;
     for (const button of $$('.barR [data-act=undo],.barR [data-act=redo]')) button.hidden = atChapters || !editing;
     paper.style.zoom = String(zoomPercent(D.zoom) / 100);
+    paper.style.setProperty('--tempo-canvas-zoom',paper.style.zoom);
     if (atChapters) {
       paper.innerHTML = '';
       $('#chapterHome').innerHTML = homeHTML(chapters, pinned, managingChapters, selectedChapters);
@@ -867,18 +869,43 @@ export function mountEditor() {
   function canvasBase(){const el=$('.canvasSurface',paper);return el?rect(el):null;}
   function dragCandidate(d){
     const base=canvasBase(),scale=zoomPercent(D.zoom)/100;if(!base||!base.width||!d.base)return null;
-    const dx=(d.x-d.sx)/ (base.width/COLS),dy=(d.y-d.sy+ d.base.top-base.top)/(STEP*scale);
+    const cellX=base.width/COLS,cellY=STEP*scale;
+    const dx=(d.x-d.sx)/cellX,dy=(d.y-d.sy+d.base.top-base.top)/cellY;
     const p=d.dir?resizeRect(d.c,d.start,d.dir,dx,dy):moveRect(d.c,d.start,dx,dy);
     const inside=d.y>=rect($('#bar')).bottom&&d.x>=base.left&&d.x<=base.right&&d.y>=base.top;
-    if(d.dir){
-      const allowed=d.y>=rect($('#bar')).bottom&&d.x>=base.left-20&&d.x<=base.right+20;
-      const plan=allowed?planResize(D.cards,d.c,p):null;
-      return plan?{...plan,r:viewportRect(plan.p,base,scale),valid:true}:{p,r:viewportRect(p,base,scale),valid:false};
+    const allowed=d.dir?d.y>=rect($('#bar')).bottom&&d.x>=base.left-20&&d.x<=base.right+20:inside;
+    if(!allowed)return {p,r:viewportRect(p,base,scale),valid:false};
+    const pointer={x:(d.x-base.left)/cellX,y:(d.y-base.top)/cellY};
+    const planFor=proposed=>d.dir?planResize(D.cards,d.c,proposed):planInsertion(D.cards,d.c,proposed,pointer);
+    let plan=planFor(p);
+    // Never invent a new insertion or push another template merely to snap.
+    if(plan&&!d.altKey&&(d.dir||plan.mode==='free')){
+      const snapped=snapPlacement(D.cards,d.c,p,d.dir,cellX,cellY);
+      if(['x','y','w','h'].some(k=>snapped[k]!==p[k])){
+        const candidate=planFor(snapped);
+        if(sameNeighborPlan(D.cards,d.c,plan,candidate))plan=candidate;
+      }
     }
-    if(!inside)return {p,r:viewportRect(p,base,scale),valid:false};
-    const pointer={x:(d.x-base.left)/(base.width/COLS),y:(d.y-base.top)/(STEP*scale)};
-    const plan=planInsertion(D.cards,d.c,p,pointer);
-    return plan?{...plan,r:viewportRect(plan.p,base,scale),valid:true}:{p,r:viewportRect(p,base,scale),valid:false};
+    return plan?{...plan,r:viewportRect(plan.p,base,scale),valid:true,guides:d.altKey?[]:alignmentSegments(D.cards,d.c,plan,base,scale,d.dir)}:{p,r:viewportRect(p,base,scale),valid:false};
+  }
+  function paintAlignment(d,q){
+    if(!q?.valid||!q.guides?.length){if(d.guideLayer)d.guideLayer.setAttribute('hidden','');return;}
+    const ns='http://www.w3.org/2000/svg';
+    if(!d.guideLayer){
+      d.guideLayer=document.createElementNS(ns,'svg');
+      d.guideLayer.setAttribute('class','canvasAlignment');
+      d.guideLayer.setAttribute('aria-hidden','true');
+      $('#floating').append(d.guideLayer);
+    }
+    const layer=d.guideLayer;
+    layer.removeAttribute('hidden');
+    layer.style.clipPath='inset('+Math.max(0,rect($('#bar')).bottom)+'px 0 0 0)';
+    layer.replaceChildren(...q.guides.map(g=>{
+      const line=document.createElementNS(ns,'line');
+      for(const k of ['x1','y1','x2','y2'])line.setAttribute(k,String(g[k]));
+      line.setAttribute('class','guide-'+g.kind);
+      return line;
+    }));
   }
   function paintCanvasTarget(d,q){
     if(!q?.valid||d.dir){if(d.targetHighlight)d.targetHighlight.hidden=true;return;}
@@ -926,6 +953,7 @@ export function mountEditor() {
     d.point=dragCandidate(d);
     previewNeighbors(d,d.point);
     paintCanvasTarget(d,d.point);
+    paintAlignment(d,d.point);
     paintGhost(d,d.dir&&d.point?d.point.r:pointerGhostRect(d.r,d.x,d.y,d.sx,d.sy),!d.point?.valid);
   }
   let dragPreviewFrame=0;
@@ -938,6 +966,7 @@ export function mountEditor() {
     $('#floating').innerHTML = '';
     d.el.classList.remove('moving');
     document.body.classList.remove('dragging','inserting');
+    delete document.body.dataset.resizeDirection;
     if (!d.live) return;
     swallow = true;
     setTimeout(() => (swallow = false), 60);
@@ -953,6 +982,8 @@ export function mountEditor() {
   }
   function beginDrag(d) {
     d.live = true;
+    if(d.dir)document.body.dataset.resizeDirection=d.dir;
+    else delete document.body.dataset.resizeDirection;
     document.body.classList.add('dragging');
     d.el.classList.add('moving');
     d.previewNodes=new Map($$('.canvasItem',paper).map(el=>[el.dataset.object,el]));
@@ -999,9 +1030,11 @@ export function mountEditor() {
       sx: e.clientX,
       sy: e.clientY,
       pid: e.pointerId,
-      dir: a.dataset.canvasResize?a.dataset.dir:undefined,
+      dir: a.hasAttribute('data-canvas-resize')?a.dataset.dir:undefined,
+      altKey:e.altKey,
       start:{...card(el.dataset.object).placement},base:canvasBase(),
     };
+    if(drag.dir)document.body.dataset.resizeDirection=drag.dir;
     a.setPointerCapture(e.pointerId);
   });
   listen(document, 'pointermove', (e) => {
@@ -1009,6 +1042,7 @@ export function mountEditor() {
     if (!d || (!d.armed && d.pid !== e.pointerId)) return;
     d.x = e.clientX;
     d.y = e.clientY;
+    d.altKey=e.altKey;
     if (!d.live && Math.hypot(d.x - d.sx, d.y - d.sy) < 4) return;
     if (!d.live) beginDrag(d);
     queueDragPreview();
@@ -1019,10 +1053,14 @@ export function mountEditor() {
     if (d.live) {
       d.x = e.clientX;
       d.y = e.clientY;
+      d.altKey=e.altKey;
       previewDrag();
       finishDrag();
-    } else drag = null;
+    } else finishDrag();
   });
+  listen(document,'lostpointercapture',e=>{if(drag?.pid===e.pointerId)cancelDrag();});
+  listen(document,'keydown',e=>{if(drag&&e.key==='Alt'){e.preventDefault();drag.altKey=true;queueDragPreview();}});
+  listen(document,'keyup',e=>{if(drag&&e.key==='Alt'){e.preventDefault();drag.altKey=false;queueDragPreview();}});
   listen(window, 'blur', cancelDrag);
   listen(document, 'pointercancel', cancelDrag);
   function keyMove(el,key){
@@ -1850,5 +1888,6 @@ export function mountEditor() {
     clearTimeout(toastTimer);
     $('#upload').onchange = null;
     document.body.classList.remove('reading', 'editing', 'railOpen', 'railOff', 'dragging', 'inserting');
+    delete document.body.dataset.resizeDirection;
   };
 }

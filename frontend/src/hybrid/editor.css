@@ -1429,13 +1429,22 @@ u {
 }
 .dragging,
 .dragging * {
-  cursor: grabbing !important;
+  cursor: var(--tempo-drag-cursor, grabbing) !important;
   user-select: none !important;
   overflow-anchor: none;
 }
-.dragging.scaling,
-.dragging.scaling * {
-  cursor: nwse-resize !important;
+body[data-resize-direction], body[data-resize-direction] * { cursor: var(--tempo-drag-cursor) !important; }
+body:is([data-resize-direction="n"], [data-resize-direction="s"]) {
+  --tempo-drag-cursor: ns-resize;
+}
+body:is([data-resize-direction="e"], [data-resize-direction="w"]) {
+  --tempo-drag-cursor: ew-resize;
+}
+body:is([data-resize-direction="nw"], [data-resize-direction="se"]) {
+  --tempo-drag-cursor: nwse-resize;
+}
+body:is([data-resize-direction="ne"], [data-resize-direction="sw"]) {
+  --tempo-drag-cursor: nesw-resize;
 }
 .dragOrigin {
   opacity: 0.32 !important;
