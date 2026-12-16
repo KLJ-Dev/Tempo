@@ -870,13 +870,15 @@ body #workspace{width:min(calc(100% - clamp(16px,4%,48px)),calc(100% - var(--tem
 #pop .borderBrush,#pop .borderArea{display:flex;flex-direction:column;gap:8px;min-width:0}
 #pop .borderBrush>strong,#pop .borderArea>strong{font-size:12px;color:var(--tempo-text,#24292f)}
 #pop .borderStyles{display:grid;grid-template-columns:1fr;gap:3px}
-#pop .borderStyles button{display:grid;align-items:center;min-height:20px;padding:4px 6px;border:1px solid transparent;background:transparent;border-radius:5px}
+#pop .borderStyles button{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:24px;padding:3px 6px;border:1px solid transparent;background:transparent;border-radius:5px;color:var(--tempo-text,#24292f)}
 #pop .borderStyles button[aria-pressed=true],#pop .borderDirection[aria-pressed=true]{background:var(--pale);border-color:var(--accent);color:var(--accent)}
-#pop .borderStyles button span{display:block;width:100%}
+#pop .borderStyles .borderLineSample{display:block;width:100%;min-width:0;height:18px;flex:1 1 auto;overflow:visible}
 #pop .borderPresets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#pop .borderEditor[data-table=false] .borderPresets{grid-template-columns:repeat(2,minmax(0,1fr))}
 #pop .borderPresets button,#pop .borderDirection{display:grid;place-items:center;gap:3px;padding:4px;min-width:0;border:1px solid var(--tempo-border);border-radius:6px;background:transparent;color:inherit}
 #pop .borderPresets small{font-size:11px;white-space:nowrap}
 #pop .borderGlyph{display:block;width:22px;height:22px;border:1px solid #aeb6bf;background:linear-gradient(#d0d7de,#d0d7de) center/1px 100% no-repeat,linear-gradient(#d0d7de,#d0d7de) center/100% 1px no-repeat;border-radius:2px}
+#pop .borderEditor[data-table=false] .borderGlyph{background:none}
 #pop .glyph-outline{border:2px solid currentColor}
 #pop .glyph-inside{background:linear-gradient(currentColor,currentColor) center/1px 100% no-repeat,linear-gradient(currentColor,currentColor) center/100% 1px no-repeat}
 #pop .glyph-top{border-top:2px solid currentColor}

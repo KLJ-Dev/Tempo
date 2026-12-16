@@ -71,23 +71,31 @@ const color=(id,label,value)=>`<label>${label}<input id="${id}" type="color" val
 const panel=(key,content)=>`<section class="stylePanel" data-style-panel="${key}" ${key==='basic'?'':'hidden'}>${content}</section>`;
 const group=(key,label,active,content)=>`${check('style'+key,label,active)}<fieldset id="styleFields${key}" ${active?'':'disabled'}>${content}</fieldset>`;
 
+// Explicit SVG geometry avoids zero-width CSS-only line samples in compact popovers.
+function lineSample(kind,width) {
+  const dash=kind==='dashed'? '7 4':kind==='dotted'?'1 4':'none';
+  const line=(y,w)=>`<line x1="4" x2="108" y1="${y}" y2="${y}" stroke="currentColor" stroke-width="${w}" stroke-dasharray="${dash}" stroke-linecap="${kind==='dotted'?'round':'butt'}" vector-effect="non-scaling-stroke"/>`;
+  return `<svg class="borderLineSample" viewBox="0 0 112 18" width="112" height="18" preserveAspectRatio="none" aria-hidden="true" focusable="false">${kind==='double'?line(6,1)+line(12,1):line(9,width)}</svg>`;
+}
+
 // The preview and direction buttons share one draft; changing the brush alone never overwrites a line.
 function borderEditor(b,table) {
   const lines=resolveBorderLines(b,table);
   const available=table?allSides:sides;
-  const direction=side=>`<button type="button" class="borderDirection" data-border-side="${side}" aria-label="${sideNames[side]} 테두리" title="${sideNames[side]}" aria-pressed="${enabled(lines[side])}" ${available.includes(side)?'':'disabled'}><span class="borderGlyph glyph-${side}"></span></button>`;
+  const presets=[['none','없음'],['outline','윤곽선'],...(table?[['inside','안쪽']]:[])];
+  const direction=side=>`<button type="button" class="borderDirection" data-border-side="${side}" aria-label="${sideNames[side]} 테두리" title="${sideNames[side]}" aria-pressed="${enabled(lines[side])}" ><span class="borderGlyph glyph-${side}"></span></button>`;
   const preview=side=>`<button type="button" class="borderPreviewHit hit-${side}" data-border-side="${side}" aria-label="${sideNames[side]} 미리보기" aria-pressed="${enabled(lines[side])}" style="--preview-line:${enabled(lines[side])?lineCSS(lines[side]):'1px dashed #d0d7de'}"></button>`;
   return `<div class="borderEditor" data-table="${table}">
     <input type="hidden" id="borderDraft" value="${E(JSON.stringify(lines))}">
     <input type="hidden" id="borderKind" value="${b.kind==='none'?'solid':b.kind}">
-    <div class="borderBrush"><strong>선</strong><div class="borderStyles" aria-label="선 스타일">${lineChoices.map(([kind,width,label])=>`<button type="button" data-border-brush="${kind}" data-width="${width}" title="${label}" aria-label="${label}" aria-pressed="${b.kind===kind&&b.width===width}"><span style="border-top:${width}px ${kind} currentColor"></span></button>`).join('')}</div>
+    <div class="borderBrush"><strong>선</strong><div class="borderStyles" aria-label="선 스타일">${lineChoices.map(([kind,width,label])=>`<button type="button" data-border-brush="${kind}" data-width="${width}" title="${label}" aria-label="${label}" aria-pressed="${b.kind===kind&&b.width===width}">${lineSample(kind,width)}</button>`).join('')}</div>
     ${color('borderColor','색상',b.color)}
     ${number('borderWidth','두께 (px)',1,8,Math.max(1,b.width))}
     ${number('borderRadius','모서리 (px)',0,24,b.radius)}</div>
-    <div class="borderArea"><strong>테두리</strong><div class="borderPresets">${[['none','없음'],['outline','윤곽선'],['inside','안쪽']].map(([key,label])=>`<button type="button" data-border-preset="${key}" ${key==='inside'&&!table?'disabled':''}><span class="borderGlyph glyph-${key}"></span><small>${label}</small></button>`).join('')}</div>
-    <div class="borderPreviewGrid"><div class="borderVerticalTools">${direction('top')}${direction('horizontal')}${direction('bottom')}</div>
+    <div class="borderArea"><strong>테두리</strong><div class="borderPresets">${presets.map(([key,label])=>`<button type="button" data-border-preset="${key}"><span class="borderGlyph glyph-${key}"></span><small>${label}</small></button>`).join('')}</div>
+    <div class="borderPreviewGrid"><div class="borderVerticalTools">${direction('top')}${table?direction('horizontal'):''}${direction('bottom')}</div>
       <div class="borderPreview ${table?'isTable':''}"><span class="borderPreviewText">${table?'텍스트　　텍스트':'텍스트'}</span>${available.map(preview).join('')}</div>
-      <div class="borderHorizontalTools">${direction('left')}${direction('vertical')}${direction('right')}</div>
+      <div class="borderHorizontalTools">${direction('left')}${table?direction('vertical'):''}${direction('right')}</div>
     </div></div></div>`;
 }
 export function updateBorderEditor(pop,event) {
