@@ -16,7 +16,7 @@ import { defs, clamp, copy, make, formDoc, toFlow } from './documents.js';
 import { exampleChapters, loadExampleWorkspace, EXAMPLE_REVISION } from './exampleChapters.js';
 import { groups } from './flow.js';
 import { newTextBlock, removeBlock } from './blockLayout.js';
-import { CANVAS_VERSION, COLS, STEP, GAP, plain, initialHeight, migrateCanvas, insertTemplate, bottom, canPlace, moveRect, resizeRect, viewportRect, planInsertion, planResize } from './templateCanvas.js';
+import { CANVAS_VERSION, COLS, STEP, GAP, plain, initialHeight, migrateCanvas, insertTemplate, bottom, canPlace, moveRect, resizeRect, viewportRect, planInsertion, planResize, planContentGrowth } from './templateCanvas.js';
 import { pointerGhostRect } from './dragGeometry.js';
 import { snapPlacement, sameNeighborPlan, alignmentSegments } from './alignmentGuides.js';
 import { combineSelection, selectionBounds, rectangleSelection, planGroupMove } from './templateSelection.js';
@@ -722,9 +722,67 @@ export function mountEditor() {
   function flowHTML(){
     return '<div class="canvasSurface" tabindex="0" aria-label="템플릿 배치 영역" style="height:'+Math.max(120,bottom(D.cards)*STEP+(editing?160:8))+'px">'+D.cards.map(itemHTML).join('')+'</div>';
   }
+  // Measure only overflowing templates, using a temporary intrinsic-height copy at the same width.
+  // The live DOM and input focus are kept intact while the layout model is updated.
+  const contentScrollNodes='.wBody,.blockBody,.rawInput,.dataScroll,.connectionScroll,.standardTemplate,.calendarMemoList,.protected,.stdHabit,textarea';
+  function growTextareas(widget){
+    for(const t of widget.querySelectorAll('textarea:not(.rawInput)')){
+      if(t.scrollHeight>t.clientHeight+1){
+        t.style.height=(t.scrollHeight+Math.max(0,t.offsetHeight-t.clientHeight))+'px';
+      }
+    }
+  }
+  function contentHeight(widget,c){
+    if(c.sizeLocked===true||c.kind==='image'||!widget.clientWidth)return null;
+    growTextareas(widget);
+    const overflows=el=>el.clientHeight>0&&el.scrollHeight>el.clientHeight+1;
+    if(!overflows(widget)&&![...widget.querySelectorAll(contentScrollNodes)].some(overflows))return null;
+    const item=widget.parentElement, clone=item.cloneNode(true);
+    clone.classList.add('measureTemplate');
+    clone.setAttribute('aria-hidden','true');
+    item.parentElement.appendChild(clone);
+    try{
+      const measured=clone.querySelector('.widget');
+      for(const t of measured.querySelectorAll('textarea')){
+        t.style.setProperty('box-sizing','border-box','important');
+        t.style.setProperty('height','auto','important');
+        const needed=t.scrollHeight+Math.max(0,t.offsetHeight-t.clientHeight);
+        t.style.setProperty('height',needed+'px','important');
+      }
+      let height=measured.offsetHeight;
+      // The regular text padding replaces compact padding once the card reaches 32px.
+      if(clone.classList.contains('compactText')&&height>=32){
+        clone.classList.remove('compactText'); height=measured.offsetHeight;
+      }
+      return height;
+    }finally{clone.remove();}
+  }
   function layout(){
     if(atChapters)return;
-    const surface=$('.canvasSurface',paper);if(surface)surface.style.height=Math.max(120,bottom(D.cards)*STEP+(editing?160:8))+'px';
+    const surface=$('.canvasSurface',paper);if(!surface)return;
+    // Never reposition the canvas while a user is dragging or resizing.
+    if(!drag&&!marquee&&!columnDrag){
+      const heights=new Map();
+      for(const c of D.cards){
+        const el=getEl(c.id);
+        if(el){const h=contentHeight(el,c);if(h!==null)heights.set(c.id,h);}
+      }
+      const positions=planContentGrowth(D.cards,heights);
+      if(positions.size){
+        for(const c of D.cards){
+          const r=positions.get(c.id);if(!r)continue;
+          c.placement={...r};
+          const item=getEl(c.id)?.parentElement;if(!item)continue;
+          item.style.left=r.x/COLS*100+'%';
+          item.style.top=r.y*STEP+'px';
+          item.style.width='calc('+r.w/COLS*100+'% - '+GAP+'px)';
+          item.style.height=(r.h*STEP-GAP)+'px';
+          item.classList.toggle('compactText',plain(c)&&r.h*STEP-GAP<32);
+        }
+        if(!editing)persist();
+      }
+    }
+    surface.style.height=Math.max(120,bottom(D.cards)*STEP+(editing?160:8))+'px';
   }
   function fitTemplate(c){
     if(c.sizeLocked===true)return;
@@ -2275,6 +2333,8 @@ export function mountEditor() {
   });
 
   listen(window, 'resize', () => { if (!pop.hidden) placePop(); });
+  listen(paper,'load',()=>{if(!atChapters)layout();},true);
+  if(document.fonts?.addEventListener)listen(document.fonts,'loadingdone',()=>{if(!atChapters)layout();});
 
   // Layout writes the canvas height. Only a width change requires a new pass.
   let previousWidth = paper.clientWidth;
