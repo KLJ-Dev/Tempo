@@ -19,7 +19,7 @@ test('folder tree prevents cycles, lists only direct children',()=>{
   assert.doesNotMatch(treeHTML(chapters,folders,new Set(),null,-1),/onerror/);
   assert.match(treeHTML(chapters,folders,new Set(['a','b']),null,-1),/&lt;img/);
   const html=explorerHTML(chapters,folders,'b',0,['c']);
-  assert.doesNotMatch(html,/<img/);assert.match(html,/aria-pressed="true"/);
+  assert.doesNotMatch(html,/<img/);assert.match(html,/class="explorerHomeMark"/);
 });
 
 test('named groups stay separate from default Moments and display indented children',()=>{
@@ -116,4 +116,18 @@ test('Chapter view switches between list, windows and summary with same Moment I
     assert.equal((html.match(/data-act="exView"/g)||[]).length,3);
     if(i===2)assert.match(html,/&lt;hello&gt;/);
   }
+});
+
+
+test('only the explicitly pinned Moment displays a Home marker, independent of view',()=>{
+ const folders=[{id:'c',name:'Chapter',collection:true,parentId:null}];
+ const moments=[{explorerId:'one',name:'First',folderId:'c',doc:{cards:[]}},{explorerId:'two',name:'Second',folderId:'c',doc:{cards:[]}}];
+ for(const view of [0,1,2]){
+   const html=explorerHTML(moments,folders,'c',1,[],view);
+   assert.equal((html.match(/class="explorerHomeMark"/g)||[]).length,1);
+   assert.match(html,/data-ex-id="two"[^]*class="explorerHomeMark"/);
+   assert.doesNotMatch(html.slice(0,html.indexOf('data-ex-id="two"')),/explorerHomeMark/);
+   assert.doesNotMatch(explorerHTML(moments,folders,'c',null,[],view),/explorerHomeMark/);
+   assert.doesNotMatch(html,/data-act="homePin"/);
+ }
 });

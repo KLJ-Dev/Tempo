@@ -619,3 +619,10 @@ body:has(#chapterDialog[open]) {
 .explorerView-summary .explorerItemText small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .explorerView-windows .chapterEmpty { grid-column:1/-1; }
 @media(max-width:600px) { .homeTools .explorerCommands { margin-left:0; justify-content:flex-start; } }
+
+/* Moment names stay aligned regardless of the Home marker or view. */
+.explorerRow .explorerOpen { justify-content:flex-start; text-align:left; }
+.explorerOpen > .ic { flex:none; }
+.explorerItemText { flex:1; align-items:stretch; text-align:left; }
+.explorerHomeMark { display:inline-flex; flex:none; align-items:center; justify-content:center; width:32px; height:32px; color:#32648b; }
+.explorerRow > .icon { flex:none; }
