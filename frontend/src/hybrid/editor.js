@@ -11,7 +11,7 @@ import { $, $$, E, I, bIcon } from './dom.js';
 import { columnDesign, setColumnDesign, clampWidth, fitWidth, hybridTracks, designForm } from './columnDesign.js';
 import { isStandard, standardHTML, updateStandard, standardAction, output as standardOutput, timerText } from './standardTemplates.js';
 import { ensureIdentity, dataset, validSource, createDraft, chooseSource, saveConnection, connectionHTML, connectionPreview, linkedHTML } from './dataConnection.js';
-import { info, printChars, sourceLine, sourceHasFormat } from './markdown.js';
+import { info, printChars, templateTextFormat, normalizeTextFormats, templateLine, showMarkdownSource } from './markdown.js';
 import { defs, clamp, copy, make, formDoc, toFlow } from './documents.js';
 import { exampleChapters, loadExampleWorkspace, EXAMPLE_REVISION } from './exampleChapters.js';
 import { groups } from './flow.js';
@@ -167,11 +167,11 @@ export function mountEditor() {
   function buttonSettings(c){
     const s=c.standard, target=D.cards.find(x=>x.dataUid&&x.dataUid===s.targetUid);
     const options=D.cards.filter(x=>x!==c).map(x=>'<option value="'+E(x.id)+'" '+(x===target?'selected':'')+'>'+E(label(x))+'</option>').join('');
-    return '<label>실행 동작<select id="buttonAction"><option value="message" '+(s.action==='message'?'selected':'')+'>안내 메시지</option><option value="navigate" '+(s.action==='navigate'?'selected':'')+'>이 챕터의 템플릿으로 이동</option></select></label><label id="buttonMessageField" '+(s.action==='navigate'?'hidden':'')+'>메시지<input id="buttonMessage" maxlength="160" value="'+E(s.message??'')+'"></label><label id="buttonTargetField" '+(s.action==='navigate'?'':'hidden')+'>이동 대상<select id="buttonTarget"><option value="">선택</option>'+options+'</select></label>';
+    return '<label>실행 동작<select id="buttonAction"><option value="message" '+(s.action==='message'?'selected':'')+'>안내 메시지</option><option value="navigate" '+(s.action==='navigate'?'selected':'')+'>이 모먼트의 템플릿으로 이동</option></select></label><label id="buttonMessageField" '+(s.action==='navigate'?'hidden':'')+'>메시지<input id="buttonMessage" maxlength="160" value="'+E(s.message??'')+'"></label><label id="buttonTargetField" '+(s.action==='navigate'?'':'hidden')+'>이동 대상<select id="buttonTarget"><option value="">선택</option>'+options+'</select></label>';
   }
   function editCard(a, c) {
     const text = isText(c),
-      title = text ? (c.kind === 'textbox' ? '텍스트 박스' : 'Markdown') : defs[c.kind][1];
+      title = text ? (templateTextFormat(c) === 'markdown' ? 'Markdown' : 'Text') : defs[c.kind][1];
     const name = text ? label(c) : c.title;
     const specific=[];
     if(text) specific.push({key:'textTools',label:'텍스트 설정',html:textSettings(c)});
@@ -223,7 +223,7 @@ export function mountEditor() {
     pinned = null,
     atChapters = false,
     links = ['records', 'calendar', 'databox'];
-  const openDoc = (ch) => ({ ...migrateCanvas(copy(ch.doc)), chapterName: ch.name });
+  const openDoc = (ch) => ({ ...normalizeTextFormats(migrateCanvas(copy(ch.doc))), chapterName: ch.name });
   const emptyDoc = () => openDoc({ name: '', doc: toFlow(formDoc('', 0, false)) });
   let D = openDoc(chapters[0]),
     quick = true,
@@ -349,14 +349,14 @@ export function mountEditor() {
   }
   function sidebar() {
     if (anchor?.matches('#rail .jump')) closePop();
-    $('#chapterName').textContent = atChapters ? 'Chapters' : D.chapterName;
+    $('#chapterName').textContent = atChapters ? 'Moments' : D.chapterName;
     $('#chapterName').title = $('#chapterName').textContent;
     $('#mainnav').innerHTML =
       navItem('create', 'plus', '새로 만들기', 'aria-expanded="false"', I('next', 15)) +
       navItem('home', 'home', 'Home', !atChapters && current === (pinned ?? 0) ? 'aria-current="page"' : '') +
       navItem('none', 'search', '검색', 'disabled') +
       navItem('none', 'plug', '플러그인', 'disabled') +
-      navItem('chapters', 'book', 'Chapters', atChapters ? 'aria-current="page"' : '') +
+      navItem('chapters', 'book', 'Moments', atChapters ? 'aria-current="page"' : '') +
       navItem('grid', 'grid', '기존 그리드');
     $('#links').innerHTML =
       links
@@ -373,7 +373,7 @@ export function mountEditor() {
       return;
     }
     if (editing && current !== i) {
-      toast('다른 Chapter로 이동하려면 편집을 완료하거나 취소하세요.');
+      toast('다른 Moment로 이동하려면 편집을 완료하거나 취소하세요.');
       return;
     }
     closePop();
@@ -397,9 +397,8 @@ export function mountEditor() {
   }
   let overrides = new Set(),
     activeLine = null;
-  // The palette exposes TextBox as Markdown; legacy kind 'markdown' is ordinary Text.
-  const autoMarkdownSource = c => editing && c.kind==='textbox';
-  const isSource = (c) => autoMarkdownSource(c) || (overrides.has(c.id) ? !rawOpen : rawOpen);
+  // Markdown source is shown during editing; plain Text remains literal.
+  const isSource = c => showMarkdownSource(c,editing);
   const isText = (c) => c?.kind === 'markdown' || c?.kind === 'textbox';
 
   const background = (c) => (c.background === 'seoul' ? scene : c.background || '');
@@ -419,7 +418,7 @@ export function mountEditor() {
       raw = md && isSource(c);
     let body = md
       ? raw
-        ? `<textarea class="rawInput" aria-label="${title} Markdown 원문" spellcheck="false" placeholder="Markdown 입력" ${editing ? '' : 'readonly'}>${E(c.text)}</textarea>${autoMarkdownSource(c)?'':'<button class="rawDone btn" data-act="finishRaw">원문 편집 완료</button>'}`
+        ? `<textarea class="rawInput" aria-label="${title} Markdown 원문" spellcheck="false" placeholder="Markdown 입력" ${editing ? '' : 'readonly'}>\n${E(c.text)}</textarea>`
         : rowsHTML(c)
       : c.url
         ? `<img class="photo" alt="${title}" src="${E(c.url)}">`
@@ -523,6 +522,7 @@ export function mountEditor() {
     if(!editing)startEdit({skip:true});
     if(kind==='markdown'||kind==='title'){
       const c=newTextBlock(D.cards,kind==='title'?'# '+D.chapterName:'');
+      c.textFormat=kind==='title'?'markdown':'text';
       change(()=>insertTemplate(D.cards,c,afterId));
       setCaret(c.id,0,9999);return;
     }
@@ -567,8 +567,8 @@ export function mountEditor() {
         ? `<button class="btn ${!has ? 'primary' : ''}" data-act="add" aria-label="템플릿 추가">${I('plus')}<span class="addLong">템플릿${!has ? ' 추가' : ''}</span></button>`
         : '';
     $('#viewActions').innerHTML = editing
-      ? `<button class="btn selectedDelete" data-act="deleteSelection" hidden>${I('trash',16)}<span></span></button>${bIcon('chapterSettings', 'gear', '챕터 설정')}<button class="btn primary" data-act="finish">${I('check')}완료</button>`
-      : bIcon('chapterMenu', 'ellipsis', '챕터 메뉴', 'aria-expanded="false"');
+      ? `<button class="btn selectedDelete" data-act="deleteSelection" hidden>${I('trash',16)}<span></span></button>${bIcon('chapterSettings', 'gear', '모먼트 설정')}<button class="btn primary" data-act="finish">${I('check')}완료</button>`
+      : bIcon('chapterMenu', 'ellipsis', '모먼트 메뉴', 'aria-expanded="false"');
     $('#viewActions').hidden = false;
     paper.className = 'newCanvas ' + (showGuides ? 'guides' : '');
     paper.innerHTML = '<article data-id="story" class="story templateStory">' + flowHTML() + '</article>';
@@ -657,7 +657,7 @@ export function mountEditor() {
   }
   function rowsHTML(c){
     const lines=c.text.split('\n'),ranges=groups(lines);
-    if(c.kind!=='markdown')return lines.map((l,j)=>rowHTMLAt(l,j,c)).join('');
+    if(templateTextFormat(c)!=='markdown')return lines.map((l,j)=>rowHTMLAt(l,j,c)).join('');
     let out='';
     for(let i=0;i<lines.length;i++){
       const g=ranges[i],t=g?.t;
@@ -673,14 +673,11 @@ export function mountEditor() {
     return out;
   }
   function rowHTMLAt(l, j, c) {
-    if (rawOpen && c === story()) {
-      return `<div class="mdline sourceLine"><div class="rowText" contenteditable="plaintext-only" role="textbox" data-line="${j}" spellcheck="false" aria-label="본문 Markdown ${j + 1}행">${E(l) || '<br>'}</div></div>`;
-    }
-    const m = info(l);
-    return `<div class="mdline ${m.cls} ${l ? '' : 'blank'}">${m.mark.replace('data-ln="0"', 'data-ln="' + j + '"')}<div class="rowText" data-line="${j}" ${editing ? 'contenteditable="true" role="textbox" spellcheck="false" aria-label="' + E(label(c)) + ' ' + (j + 1) + '행"' : m.cls.startsWith('head') ? 'role="heading" aria-level="' + m.cls.slice(-1) + '"' : ''}>${printChars(m.tokens, true) || '<br>'}</div></div>`;
+    const m = templateLine(c,l);
+    return `<div class="mdline ${m.cls} ${l ? '' : 'blank'}">${m.mark.replace('data-ln="0"', 'data-ln="' + j + '"')}<div class="rowText" data-line="${j}" ${editing ? 'contenteditable="plaintext-only" role="textbox" spellcheck="false" aria-label="' + E(label(c)) + ' ' + (j + 1) + '행"' : m.cls.startsWith('head') ? 'role="heading" aria-level="' + m.cls.slice(-1) + '"' : ''}>${printChars(m.tokens, true) || '<br>'}</div></div>`;
   }
   function lineModel(c, text) {
-    return rawOpen && c === story() ? sourceLine(text) : info(text);
+    return templateLine(c,text);
   }
   function ctxRow(r) {
     const c = card(r.closest('article').dataset.id),
@@ -691,7 +688,7 @@ export function mountEditor() {
   function setCaret(id, j, n) {
     const el=getEl(id);if(!el)return;
     const row = $('[data-line="' + j + '"]', el);
-    if (!row){const raw=$('.rawInput',el);if(raw){raw.focus({preventScroll:true});const pos=clamp(n,0,raw.value.length);raw.setSelectionRange(pos,pos);}return;}
+    if (!row){const raw=$('.rawInput',el);if(raw){raw.focus({preventScroll:true});const lines=raw.value.split('\n');const line=clamp(j,0,lines.length-1);const pos=lines.slice(0,line).reduce((sum,l)=>sum+l.length+1,0)+clamp(n,0,lines[line].length);raw.setSelectionRange(pos,pos);}return;}
     row.focus({ preventScroll: true });
     const w = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
     let t = w.nextNode();
@@ -784,6 +781,7 @@ export function mountEditor() {
       e.preventDefault();
       return;
     }
+    if (templateTextFormat(c)==='text' && (e.ctrlKey||e.metaKey) && ['b','i'].includes(e.key.toLowerCase())) { e.preventDefault(); return; }
     if (!rawOpen && e.ctrlKey && ['b', 'i'].includes(e.key) && a !== b) {
       e.preventDefault();
       const mark = e.key === 'b' ? '**' : '*',
@@ -1200,7 +1198,7 @@ export function mountEditor() {
     showPop(
       a,
       '문서 편집',
-      `<p>글을 더블클릭하면 편집을 시작합니다. 표와 코드 블록은 더블클릭하면 원문이 열립니다.</p><p>여섯 점을 끌어 원하는 위치에 템플릿을 놓습니다. 텍스트도 같은 방식으로 배치합니다.</p><p>빈 공간은 자유 배치하고, 템플릿 위아래에 끼워 넣으면 주변 템플릿이 아래로 이동합니다. 좌우 가장자리에는 너비를 나눠 배치합니다. 이동 중 배치 후보와 주변 이동을 미리 보여주며 불가능한 배치는 빨간색입니다. Esc로 취소합니다.</p><p>테두리와 모서리를 끌어 크기를 조절합니다. 확대하면 주변 템플릿도 같은 방향으로 밀려나며, 상단·좌우 공간이 부족하면 아래로 이동합니다. 축소할 때는 주변 위치를 유지합니다.</p><p>수정 중 톱니바퀴를 누르면 챕터 이름과 본문 배율을 바꾸거나 수정을 취소할 수 있습니다.</p>`,
+      `<p>글을 더블클릭하면 편집을 시작합니다. Markdown은 원문으로 편집하고 일반 Text는 입력한 그대로 표시합니다.</p><p>여섯 점을 끌어 원하는 위치에 템플릿을 놓습니다. 텍스트도 같은 방식으로 배치합니다.</p><p>빈 공간은 자유 배치하고, 템플릿 위아래에 끼워 넣으면 주변 템플릿이 아래로 이동합니다. 좌우 가장자리에는 너비를 나눠 배치합니다. 이동 중 배치 후보와 주변 이동을 미리 보여주며 불가능한 배치는 빨간색입니다. Esc로 취소합니다.</p><p>테두리와 모서리를 끌어 크기를 조절합니다. 확대하면 주변 템플릿도 같은 방향으로 밀려나며, 상단·좌우 공간이 부족하면 아래로 이동합니다. 축소할 때는 주변 위치를 유지합니다.</p><p>수정 중 톱니바퀴를 누르면 모먼트 이름과 본문 배율을 바꾸거나 수정을 취소할 수 있습니다.</p>`,
     );
   }
   let photoId;
@@ -1265,7 +1263,7 @@ export function mountEditor() {
     change(() => {
       if (name !== d.name) {
         const target = /^#[ \t]+/m.test(c.text) ? /^(#[ \t]+).*$/m : /^(#{1,6}[ \t]+).*/;
-        if (target.test(c.text) && !c.boxName) c.text = c.text.replace(target, (_, prefix) => prefix + name);
+        if (templateTextFormat(c)==='markdown' && target.test(c.text) && !c.boxName) c.text = c.text.replace(target, (_, prefix) => prefix + name);
         else c.boxName = name;
       }
       if (d.bg !== (c.background || '')) {
@@ -1383,7 +1381,7 @@ export function mountEditor() {
         break;
       }
       case 'create':
-        showPop(a, '새로 만들기', navItem('make', 'book', 'Chapter'));
+        showPop(a, '새로 만들기', navItem('make', 'book', 'Moment'));
         break;
       case 'make':
         if (editing) {
@@ -1443,6 +1441,7 @@ export function mountEditor() {
         while (card(c.kind + '-' + n)) n++;
         closePop();
         const next = make(c.kind, n, c.x, c.y + 1, c.w, 0, l.slice(k).join('\n'), id);
+        next.textFormat=templateTextFormat(c);
         change(() => {
           c.text = l.slice(0, k).join('\n');
           c.h = 0;
@@ -1519,7 +1518,7 @@ export function mountEditor() {
         if (!atChapters || !managingChapters) break;
         const indices = (act === 'chapterDelete' ? [Number(a.dataset.index)] : [...selectedChapters]).filter(i => chapters[i]);
         if (!indices.length) break;
-        showPop(a, '챕터 삭제 확인', `<p>${indices.length}개 챕터의 본문과 템플릿도 함께 삭제됩니다.</p><div class="chapterDeleteNames">${indices.map(i => '<p>' + E(chapters[i].name) + '</p>').join('')}</div><div class="popRow"><button class="flat" data-act="close">취소</button><button class="btn danger" data-act="chapterDeleteConfirm">삭제</button></div>`);
+        showPop(a, '모먼트 삭제 확인', `<p>${indices.length}개 모먼트의 본문과 템플릿도 함께 삭제됩니다.</p><div class="chapterDeleteNames">${indices.map(i => '<p>' + E(chapters[i].name) + '</p>').join('')}</div><div class="popRow"><button class="flat" data-act="close">취소</button><button class="btn danger" data-act="chapterDeleteConfirm">삭제</button></div>`);
         pendingChapterDelete = indices;
         break;
       }
@@ -1540,7 +1539,7 @@ export function mountEditor() {
         if (!chapters.length) managingChapters = false;
         render();
         persist();
-        toast(lastSaved ? '챕터를 삭제했습니다.' : '삭제는 현재 창에만 반영되었습니다.');
+        toast(lastSaved ? '모먼트를 삭제했습니다.' : '삭제는 현재 창에만 반영되었습니다.');
         break;
       }
       case 'records':
@@ -1608,12 +1607,12 @@ export function mountEditor() {
           break;
         }
         document.body.classList.remove('railOpen');
-        if (!chapters.length) { toast('먼저 챕터를 생성하세요.'); break; }
+        if (!chapters.length) { toast('먼저 모먼트를 생성하세요.'); break; }
         if (atChapters) goChapter(current);
         if (rawOpen) showView(false);
         const target = D.cards.find((c) => c.kind === k);
         if (target) navigate(getEl(target.id));
-        else toast('이 Chapter에 해당 템플릿이 없습니다.');
+        else toast('이 Moment에 해당 템플릿이 없습니다.');
         break;
       }
 
@@ -1661,7 +1660,7 @@ export function mountEditor() {
         startEdit({ skip: true });
         break;
       case 'chapterSettings':
-        showPop(a, '챕터 설정', settingsHTML(D.chapterName, zoomPercent(D.zoom), sideMargin(D.sideMargin)), 'propertyPop');
+        showPop(a, '모먼트 설정', settingsHTML(D.chapterName, zoomPercent(D.zoom), sideMargin(D.sideMargin)), 'propertyPop');
         break;
       case 'zoomDown':
       case 'zoomUp':
@@ -1677,7 +1676,7 @@ export function mountEditor() {
         const name = $('#chapterRename').value.trim();
         if (!name) {
           $('#chapterRename').focus();
-          toast('챕터 이름을 입력하세요.');
+          toast('모먼트 이름을 입력하세요.');
           break;
         }
         const zoom = zoomPercent(parseInt($('#chapterZoom').value, 10));
@@ -1879,7 +1878,7 @@ export function mountEditor() {
         showPop(
           anchor,
           '템플릿을 삭제할까요?',
-          `<p>이 챕터에서 ‘${E(label(c))}’과 안에 있는 내용을 삭제합니다. 실행 취소로 복원할 수 있습니다.</p><div class="popRow"><button class="flat" data-act="close">취소</button><button class="btn danger" data-act="delYes">삭제</button></div>`,
+          `<p>이 모먼트에서 ‘${E(label(c))}’과 안에 있는 내용을 삭제합니다. 실행 취소로 복원할 수 있습니다.</p><div class="popRow"><button class="flat" data-act="close">취소</button><button class="btn danger" data-act="delYes">삭제</button></div>`,
         );
         pop.dataset.id = c.id;
         break;
@@ -1940,7 +1939,7 @@ export function mountEditor() {
       }
       if (atChapters && managingChapters) { managingChapters = false; selectedChapters.clear(); render(); return; }
       if(editing&&selectedTemplates.size){selectTemplates([]);e.preventDefault();return;}
-      if (editing) toast('완료로 저장하거나 챕터 설정에서 수정을 취소하세요.');
+      if (editing) toast('완료로 저장하거나 모먼트 설정에서 수정을 취소하세요.');
       return;
     }
     if (drag) {

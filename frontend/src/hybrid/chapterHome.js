@@ -79,7 +79,7 @@ export function homeHTML(chapters, pinned, managing, selected) {
   const cards = chapters.map(({ name, doc }, i) => {
     const home = i === pinned;
     const checked = selected.has(i);
-    const action = home ? '홈 챕터 지정 해제' : '홈 챕터로 설정';
+    const action = home ? '홈 모먼트 지정 해제' : '홈 모먼트로 설정';
     const [title, , icon] = forms[doc.form] || ['자유 양식', '', 'book'];
     return `<article class="chapterCard${managing && checked ? ' selected' : ''}">
       ${managing ? `<button class="chapterSelect" role="checkbox" aria-checked="${checked}" aria-label="${E(name)} 선택" data-act="chapterSelect" data-index="${i}">${checked ? I('check', 16) : ''}</button>` : ''}
@@ -92,12 +92,12 @@ export function homeHTML(chapters, pinned, managing, selected) {
     </article>`;
   }).join('');
   const all = chapters.length > 0 && selected.size === chapters.length;
-  return `<div class="homeTools"><h1>Chapters</h1>
+  return `<div class="homeTools"><h1>Moments</h1>
     <div class="chapterCommands"><button class="flat" data-act="chapterManage" aria-pressed="${managing}" ${!chapters.length && !managing ? 'disabled' : ''}>${managing ? I('check', 17) + '완료' : I('edit', 17) + '수정'}</button>
     <button class="btn" data-act="make">${I('plus', 18)}생성</button></div></div>
     <div class="chapterListTools">${managing && chapters.length ? `<button class="selectAll" data-act="chapterSelectAll" role="checkbox" aria-checked="${all ? 'true' : selected.size ? 'mixed' : 'false'}"><span class="chapterSelect">${all ? I('check', 16) : selected.size ? I('minus', 16) : ''}</span>전체 선택</button>
-      ${selected.size ? `<button class="flat danger" data-act="chapterDeleteSelected">선택 삭제 (${selected.size})</button>` : ''}` : `<small>전체 ${chapters.length}개 챕터</small>`}</div>
-    <div class="chapterCards list">${cards || '<div class="chapterEmpty">등록된 챕터가 없습니다.<button class="btn" data-act="make">새 챕터 만들기</button></div>'}</div>`;
+      ${selected.size ? `<button class="flat danger" data-act="chapterDeleteSelected">선택 삭제 (${selected.size})</button>` : ''}` : `<small>전체 ${chapters.length}개 모먼트</small>`}</div>
+    <div class="chapterCards list">${cards || '<div class="chapterEmpty">등록된 모먼트가 없습니다.<button class="btn" data-act="make">새 모먼트 만들기</button></div>'}</div>`;
 }
 
 // Preserve existing chapter order and remap every index-based reference.
@@ -120,7 +120,7 @@ export function removeChapters(chapters, current, pinned, links, indices) {
 }
 
 export function initChapterDialog(dialog, listen, onCreate) {
-  const sampleNames = ['새 챕터', '나의 일상', '이번 주 계획', '프로젝트 노트', '오늘의 기록'];
+  const sampleNames = ['새 모먼트', '나의 일상', '이번 주 계획', '프로젝트 노트', '오늘의 기록'];
   const sample = (i, name, title) => {
     const doc = toFlow(formDoc(name, i, title));
     // Keep the right-hand work table beside the decisions in the compact sample.
@@ -128,10 +128,10 @@ export function initChapterDialog(dialog, listen, onCreate) {
     return preview(migrateCanvas(doc), true);
   };
   dialog.innerHTML = `<form>
-    <div class="chapterHeading"><h2 id="newTitle">새 챕터</h2><button type="button" class="icon" aria-label="닫기">${I('close', 22)}</button></div>
+    <div class="chapterHeading"><h2 id="newTitle">새 모먼트</h2><button type="button" class="icon" aria-label="닫기">${I('close', 22)}</button></div>
     <div class="chapterBody">
-    <label for="newChapter">챕터 이름</label>
-    <input id="newChapter" required maxlength="42" autocomplete="off" placeholder="챕터 이름을 입력하세요">
+    <label for="newChapter">모먼트 이름</label>
+    <input id="newChapter" required maxlength="42" autocomplete="off" placeholder="모먼트 이름을 입력하세요">
     <fieldset><legend>시작 양식</legend><div class="chapterOptions">${forms
       .map(
         ([name], i) => `<label>
@@ -160,7 +160,7 @@ export function initChapterDialog(dialog, listen, onCreate) {
   listen(form, 'submit', (e) => {
     e.preventDefault();
     if (!name.value.trim()) {
-      name.setCustomValidity('챕터 이름을 입력하세요.');
+      name.setCustomValidity('모먼트 이름을 입력하세요.');
       name.reportValidity();
       return;
     }
