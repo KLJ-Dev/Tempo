@@ -79,13 +79,13 @@ function lineSample(kind,width) {
 }
 
 // The preview and direction buttons share one draft; changing the brush alone never overwrites a line.
-function borderEditor(b,table) {
-  const lines=resolveBorderLines(b,table);
-  const available=table?allSides:sides;
-  const presets=[['none','없음'],['outline','윤곽선'],...(table?[['inside','안쪽']]:[])];
+function borderEditor(b) {
+  // Preserve previously stored inner lines in the draft without exposing editing controls.
+  const lines=resolveBorderLines(b,true);
+  const presets=[['none','없음'],['outline','윤곽선']];
   const direction=side=>`<button type="button" class="borderDirection" data-border-side="${side}" aria-label="${sideNames[side]} 테두리" title="${sideNames[side]}" aria-pressed="${enabled(lines[side])}" ><span class="borderGlyph glyph-${side}"></span></button>`;
   const preview=side=>`<button type="button" class="borderPreviewHit hit-${side}" data-border-side="${side}" aria-label="${sideNames[side]} 미리보기" aria-pressed="${enabled(lines[side])}" style="--preview-line:${enabled(lines[side])?lineCSS(lines[side]):'1px dashed #d0d7de'}"></button>`;
-  return `<div class="borderEditor" data-table="${table}">
+  return `<div class="borderEditor">
     <input type="hidden" id="borderDraft" value="${E(JSON.stringify(lines))}">
     <input type="hidden" id="borderKind" value="${b.kind==='none'?'solid':b.kind}">
     <div class="borderBrush"><strong>선</strong><div class="borderStyles" aria-label="선 스타일">${lineChoices.map(([kind,width,label])=>`<button type="button" data-border-brush="${kind}" data-width="${width}" title="${label}" aria-label="${label}" aria-pressed="${b.kind===kind&&b.width===width}">${lineSample(kind,width)}</button>`).join('')}</div>
@@ -93,9 +93,9 @@ function borderEditor(b,table) {
     ${number('borderWidth','두께 (px)',1,8,Math.max(1,b.width))}
     ${number('borderRadius','모서리 (px)',0,24,b.radius)}</div>
     <div class="borderArea"><strong>테두리</strong><div class="borderPresets">${presets.map(([key,label])=>`<button type="button" data-border-preset="${key}"><span class="borderGlyph glyph-${key}"></span><small>${label}</small></button>`).join('')}</div>
-    <div class="borderPreviewGrid"><div class="borderVerticalTools">${direction('top')}${table?direction('horizontal'):''}${direction('bottom')}</div>
-      <div class="borderPreview ${table?'isTable':''}"><span class="borderPreviewText">${table?'텍스트　　텍스트':'텍스트'}</span>${available.map(preview).join('')}</div>
-      <div class="borderHorizontalTools">${direction('left')}${table?direction('vertical'):''}${direction('right')}</div>
+    <div class="borderPreviewGrid"><div class="borderVerticalTools">${direction('top')}${direction('bottom')}</div>
+      <div class="borderPreview"><span class="borderPreviewText">텍스트</span>${sides.map(preview).join('')}</div>
+      <div class="borderHorizontalTools">${direction('left')}${direction('right')}</div>
     </div></div></div>`;
 }
 export function updateBorderEditor(pop,event) {
@@ -112,12 +112,14 @@ export function updateBorderEditor(pop,event) {
   }
   const brush=normalizeLine({color:el('borderColor').value,kind:el('borderKind').value,width:el('borderWidth').value},{color:'#a0aab6',kind:'solid',width:1});
   let lines=JSON.parse(draft.value);
-  if(target.dataset.borderSide)lines=toggleBorderLine(lines,target.dataset.borderSide,brush);
+  if(target.dataset.borderSide){
+    if(!sides.includes(target.dataset.borderSide))return;
+    lines=toggleBorderLine(lines,target.dataset.borderSide,brush);
+  }
   else {
     const preset=target.dataset.borderPreset;
-    const table=target.closest('.borderEditor').dataset.table==='true';
-    const selected=preset==='none'?(table?allSides:sides):preset==='outline'?sides:table?innerSides:[];
-    for(const side of selected)lines[side]=preset==='none'?{...brush,width:0}:brush;
+    if(preset!=='none'&&preset!=='outline')return;
+    for(const side of sides)lines[side]=preset==='none'?{...brush,width:0}:brush;
   }
   draft.value=JSON.stringify(lines);
   for(const button of pop.querySelectorAll('[data-border-side]')){
@@ -132,7 +134,7 @@ export function propertiesHTML(c,name,specific=[]) {
   const tabs=[['basic','기본'],['border','테두리'],['background','배경'],['font','글꼴'],['padding','여백'],...specific.map(({key,label})=>[key,label])];
   return `<div class="styleTabs" aria-label="템플릿 속성">${tabs.map(([key,label])=>`<button class="flat" data-act="styleTab" data-tab="${E(key)}" aria-pressed="${key==='basic'}">${E(label)}</button>`).join('')}</div>`+
     panel('basic',`<label>이름<input id="rename" maxlength="60" value="${E(name)}"></label><label>제목 표시<select id="styleTitle">${option('auto','기본값',s.showTitle===undefined?'auto':String(s.showTitle))}${option('true','표시',String(s.showTitle))}${option('false','숨김',String(s.showTitle))}</select></label>${check('sizeLock','크기 잠금',c.sizeLocked===true)}`)+
-    panel('border',group('Border','테두리 직접 설정',!!s.border,borderEditor(b,c.kind==='databox')))+
+    panel('border',group('Border','테두리 직접 설정',!!s.border,borderEditor(b)))+
     panel('background',group('Background','배경색 직접 설정',!!s.background,`<div class="stylePair">${color('backgroundColor','색상',bg.color)}${number('backgroundOpacity','불투명도 (%)',0,100,bg.opacity)}</div>`))+
     panel('font',group('Font','글꼴 직접 설정',!!s.font,`<div class="stylePair"><label>글꼴<select id="fontFamily">${fonts.map((font,i)=>option(font,['시스템 기본','Arial','명조 계열','고정폭'][i],f.family)).join('')}</select></label>${number('fontSize','크기 (px)',10,40,f.size)}${color('fontColor','글자 색상',f.color)}${check('fontBold','굵게',f.bold)}</div>`))+
     panel('padding',`<label>내부 여백 (px)<input type="number" id="stylePadding" min="0" max="40" step="1" value="${s.padding??''}" placeholder="기본값"></label>`)+
