@@ -150,6 +150,7 @@ export function mountEditor() {
     button.setAttribute('aria-expanded', String(expanded));
   }
   function showPop(a, title, html, cls = '') {
+    textTools?.hide();
     closeExport();
     setRailPopup(anchor, false);
     anchor = a;
@@ -1122,8 +1123,34 @@ export function mountEditor() {
           clamp(e.clientX, b.left + 1, b.right - 1),
           clamp(e.clientY, b.top + 1, b.bottom - 1),
         );
+      const line=+r.dataset.line,selection=window.getSelection();
+      const selected=selection?.rangeCount&&r.contains(selection.anchorNode)&&r.contains(selection.focusNode)?caretIn(r):[pos,pos];
       startEdit({ skip: true });
-      setCaret(id, +r.dataset.line, pos);
+      setCaret(id,line,pos);
+      // A double-click selected a word just before render replaced the row.
+      // Restore that selection in the newly created editor, not the detached node.
+      if(selected[0]!==selected[1]){
+        const raw=$('.rawInput',getEl(id)),next=$('[data-line="'+line+'"]',getEl(id));
+        if(raw){
+          const lines=raw.value.split('\n'),source=lines[line]??'',word=r.textContent.slice(...selected);
+          const n=source.indexOf(word);
+          if(word&&n>=0&&source.indexOf(word,n+1)===-1){
+            const offset=lines.slice(0,line).reduce((sum,l)=>sum+l.length+1,0)+n;
+            raw.setSelectionRange(offset,offset+word.length);
+          }
+        }else if(next){
+          const range=document.createRange(),walker=document.createTreeWalker(next,NodeFilter.SHOW_TEXT);
+          let node,offset=0,first=null,last=null;
+          while((node=walker.nextNode())){
+            const end=offset+node.length;
+            if(!first&&selected[0]<=end)first=[node,selected[0]-offset];
+            if(selected[1]<=end){last=[node,selected[1]-offset];break;}
+            offset=end;
+          }
+          if(first&&last){range.setStart(...first);range.setEnd(...last);selection.removeAllRanges();selection.addRange(range);}
+        }
+      }
+      textTools?.refresh();
       return;
     }
     if (e.target.matches('input,textarea')) {
@@ -2367,7 +2394,7 @@ export function mountEditor() {
   );
 
   textTools=mountTextTools({
-    paper,signal:lifecycle.signal,enabled:()=>editing&&!atChapters&&!drag&&pop.hidden,
+    paper,signal:lifecycle.signal,enabled:()=>editing&&!atChapters&&!drag&&!marquee&&!columnDrag&&pop.hidden&&exMenu.hidden&&!chapterDialog.open&&!exportDialog.open,
     message:toast,
     apply(target,action,value){
       const {el,start,end,text,rich}=target;

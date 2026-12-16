@@ -68,26 +68,64 @@ export function mountTextTools({paper, signal, enabled, apply, message}) {
   const emojiIcon='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M8 14q4 5 8 0M9 9h.1M15 9h.1" stroke-linecap="round"/></svg>';
   const fullTools=button('bold','굵게','<b>B</b>')+button('italic','기울임','<i>I</i>')+button('underline','밑줄','<u>U</u>')+button('strike','취소선','<s>S</s>')+button('color','글자색','<span class="textColorIcon">A</span>')+button('link','링크','<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m10 13 4-4m-6 7-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m2 2 2-2a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(1 0) scale(.92)"/></svg>');
   function hide(){toolbar.hidden=popup.hidden=true;saved=null;mode='';}
-  function place(el,r,preferAbove=false){
-    const topLimit=(document.querySelector('#bar')?.getBoundingClientRect().bottom||0)+5;
-    const width=el.offsetWidth,height=el.offsetHeight;
-    el.style.left=Math.max(6,Math.min(innerWidth-width-6,(r.left+r.right-width)/2))+'px';
-    const above=r.top-height-7,below=r.bottom+7;
-    el.style.top=Math.max(topLimit,Math.min(innerHeight-height-6,preferAbove&&above>=topLimit?above:below+height<=innerHeight?below:above))+'px';
+  // The visual viewport can shrink or move independently of the layout
+  // viewport when the OS keyboard or native text-selection handles appear.
+  function viewport(){
+    const v=window.visualViewport;
+    const left=v?.offsetLeft??0,top=v?.offsetTop??0;
+    return {left,top,right:left+(v?.width??innerWidth),bottom:top+(v?.height??innerHeight)};
   }
+  function place(el,r,preferAbove=false){
+    const v=viewport(),bar=document.querySelector('#bar')?.getBoundingClientRect().bottom??0;
+    const topLimit=Math.min(v.bottom-6,Math.max(v.top,bar)+5);
+    el.style.maxWidth=Math.max(0,v.right-v.left-12)+'px';
+    el.style.maxHeight=Math.max(0,Math.min(el===popup?320:Infinity,v.bottom-topLimit-6))+'px';
+    const width=el.offsetWidth,height=el.offsetHeight;
+    el.style.left=Math.max(v.left+6,Math.min(v.right-width-6,(r.left+r.right-width)/2))+'px';
+    const above=r.top-height-7,below=r.bottom+7;
+    el.style.top=Math.max(topLimit,Math.min(v.bottom-height-6,preferAbove&&above>=topLimit?above:below+height<=v.bottom?below:above))+'px';
+  }
+  const editableRow='.rowText[contenteditable]:not([contenteditable=false])';
+  const textField='textarea,input:not([type]),input[type=text],input[type=search]';
+  const valid=el=>el?.isConnected&&paper.contains(el)&&!el.closest('.measureTemplate')&&!el.readOnly&&!el.disabled;
+  const currentText=el=>el.matches(editableRow)?el.textContent:el.value;
   function snapshot(){
-    const el=document.activeElement;
-    if(!enabled()||!el||!paper.contains(el)||el.readOnly||el.disabled)return null;
-    if(el.matches('.rowText[contenteditable]')){
-      const sel=getSelection();if(!sel?.rangeCount||!el.contains(sel.anchorNode)||!el.contains(sel.focusNode))return null;
-      const range=sel.getRangeAt(0),before=range.cloneRange();before.selectNodeContents(el);before.setEnd(range.startContainer,range.startOffset);
-      const start=before.toString().length,end=start+range.toString().length;
-      return {el,start,end,text:el.textContent,rich:true,rect:range.getBoundingClientRect().width||range.getBoundingClientRect().height?range.getBoundingClientRect():el.getBoundingClientRect()};
+    if(!enabled())return null;
+    const active=document.activeElement;
+    // Textarea selection isn't reflected in window.getSelection().
+    if(valid(active)&&active.matches(textField)&&active.selectionStart!==null){
+      return {el:active,start:active.selectionStart,end:active.selectionEnd,text:active.value,rich:active.matches('.rawInput'),rect:fieldRect(active,active.selectionStart)};
     }
-    if(el.matches('textarea,input:not([type]),input[type=text],input[type=search]')&&el.selectionStart!==null){
-      return {el,start:el.selectionStart,end:el.selectionEnd,text:el.value,rich:el.matches('.rawInput'),rect:fieldRect(el,el.selectionStart)};
+    const sel=window.getSelection();
+    if(!sel?.rangeCount)return null;
+    const node=sel.anchorNode;
+    const el=(node?.nodeType===1?node:node?.parentElement)?.closest(editableRow);
+    // Native touch selection can update its range before focusing the row.
+    // Never use an old range when another control actually has focus.
+    if(!valid(el)||(active!==el&&active!==document.body&&active!==paper))return null;
+    if(!el.contains(sel.focusNode))return null;
+    const range=sel.getRangeAt(0),before=range.cloneRange();
+    before.selectNodeContents(el);before.setEnd(range.startContainer,range.startOffset);
+    const start=before.toString().length,end=start+range.toString().length;
+    const rect=range.getBoundingClientRect();
+    return {el,start,end,text:el.textContent,rich:true,range:range.cloneRange(),rect:rect.width||rect.height?rect:el.getBoundingClientRect()};
+  }
+  function savedRect(){
+    if(saved.range){
+      const r=saved.range.getBoundingClientRect();
+      return r.width||r.height?r:saved.el.getBoundingClientRect();
     }
-    return null;
+    return fieldRect(saved.el,saved.start);
+  }
+  function validSaved(){return saved&&enabled()&&valid(saved.el)&&currentText(saved.el)===saved.text;}
+  function reposition(){
+    if(!validSaved()){hide();return;}
+    if(!toolbar.hidden)place(toolbar,savedRect(),true);
+    if(!popup.hidden){
+      const act=mode==='link'||mode==='color'?mode:'emoji';
+      const anchor=toolbar.hidden?null:toolbar.querySelector('[data-text-tool='+act+']');
+      place(popup,anchor?.getBoundingClientRect()??savedRect());
+    }
   }
   function results(){
     const list=searchEmojis(query,category);
@@ -102,7 +140,11 @@ export function mountTextTools({paper, signal, enabled, apply, message}) {
   }
   function refresh(){
     frame=0;
-    if(composing||mode==='emoji'||mode==='link'||mode==='color'||popup.contains(document.activeElement))return;
+    if(!enabled()){hide();return;}
+    if(composing)return;
+    if(mode==='emoji'||mode==='link'||mode==='color'||popup.contains(document.activeElement)||toolbar.contains(document.activeElement)){
+      reposition();return;
+    }
     const next=snapshot();
     if(!next){hide();return;}
     const cmd=next.start===next.end?emojiCommand(next.text,next.start):null;
@@ -111,18 +153,29 @@ export function mountTextTools({paper, signal, enabled, apply, message}) {
       emojiPopup(cmd.picker?'emoji':'suggest',cmd.query);return;
     }
     if(next.start===next.end||(dismissed?.el===next.el&&dismissed.text===next.text&&dismissed.start===next.start&&dismissed.end===next.end)){hide();return;}
+    const v=viewport();
+    if(next.rect.bottom<v.top||next.rect.top>v.bottom||next.rect.right<v.left||next.rect.left>v.right){hide();return;}
     saved=next;popup.hidden=true;mode='';
-    toolbar.innerHTML=(next.rich?fullTools:'')+button('emoji','이모지',emojiIcon);
+    const kind=next.rich?'rich':'emoji';
+    if(toolbar.dataset.kind!==kind){
+      toolbar.innerHTML=(next.rich?fullTools:'')+button('emoji','이모지',emojiIcon);
+      toolbar.dataset.kind=kind;
+    }
     toolbar.hidden=false;place(toolbar,next.rect,true);
   }
   function schedule(){if(!frame)frame=requestAnimationFrame(refresh);}
   function execute(action,value){
-    if(!saved||!saved.el.isConnected||!enabled()||(saved.el.matches('.rowText')?saved.el.textContent:saved.el.value)!==saved.text){hide();return;}
+    if(!validSaved()){hide();return;}
     const target=saved;hide();
     if(!apply(target,action,value))message('선택한 텍스트에 적용할 수 없습니다.');
   }
   listen(document,'selectionchange',schedule);
-  for(const type of ['select','keyup','pointerup','focusin'])listen(paper,type,schedule);
+  for(const type of ['select','keyup','focusin'])listen(paper,type,schedule,{capture:true});
+  // Drag selection can end outside the editor. Touch selection may finish
+  // after pointerup or via the native context menu without an editor keyup.
+  for(const type of ['pointerup','touchend','contextmenu'])listen(document,type,e=>{
+    if(paper.contains(e.target)||paper.contains(document.activeElement))schedule();
+  },{capture:true,passive:true});
   listen(paper,'input',()=>{if(mode==='emoji'||mode==='link'||mode==='color')hide();schedule();});
   listen(paper,'compositionstart',()=>{composing=true;hide();});
   listen(paper,'compositionend',()=>{composing=false;schedule();});
@@ -156,7 +209,14 @@ export function mountTextTools({paper, signal, enabled, apply, message}) {
       const first=popup.querySelector('[data-emoji]');if(first){e.preventDefault();e.stopImmediatePropagation();execute('emoji',first.dataset.emoji);}
     }
   },{capture:true});
-  listen(window,'resize',hide);listen(window,'scroll',hide,{passive:true});
+  // Scrolling and keyboard resize are geometry changes, not dismissal.
+  // Capture scroll on nested input/canvas containers too, but ignore picker scrolling.
+  listen(window,'resize',schedule);
+  listen(document,'scroll',e=>{if(!popup.contains(e.target)&&!toolbar.contains(e.target))schedule();},{capture:true,passive:true});
+  if(window.visualViewport){
+    listen(window.visualViewport,'resize',schedule);
+    listen(window.visualViewport,'scroll',schedule,{passive:true});
+  }
   signal.addEventListener('abort',()=>{cancelAnimationFrame(frame);toolbar.remove();popup.remove();},{once:true});
-  return {hide};
+  return {hide,refresh:schedule};
 }

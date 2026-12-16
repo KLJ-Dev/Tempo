@@ -936,15 +936,15 @@ body #workspace{width:min(calc(100% - clamp(16px,4%,48px)),calc(100% - var(--tem
 #paper .canvasItem:not(:has(> .sizeLockIcon)) .calendarMemoList {max-height:none;}
 
 /* Selection-only text tools. The picker is a separate, button-anchored popup. */
-.contextTextTools,.contextTextPopup{position:fixed;z-index:55;background:var(--tempo-bg);color:var(--tempo-text);border:1px solid var(--tempo-border);border-radius:10px;box-shadow:0 5px 20px #24292f26;box-sizing:border-box;max-width:calc(100vw - 12px)}
+.contextTextTools,.contextTextPopup{position:fixed;z-index:1000;background:var(--tempo-bg);color:var(--tempo-text);border:1px solid var(--tempo-border);border-radius:10px;box-shadow:0 5px 20px #24292f26;box-sizing:border-box;max-width:calc(100vw - 12px)}
 .contextTextTools[hidden],.contextTextPopup[hidden]{display:none!important}
-.contextTextTools{display:flex;align-items:center;gap:3px;padding:4px}
+.contextTextTools{display:flex;align-items:center;gap:3px;padding:4px;overflow-x:auto;overscroll-behavior:contain}
 .contextTextTools button,.contextTextPopup button{border:0;background:transparent;color:inherit;border-radius:5px;cursor:pointer;font:inherit}
-.contextTextTools button{width:32px;height:32px;display:grid;place-items:center;font-size:16px}
+.contextTextTools button{flex:0 0 32px;width:32px;height:32px;display:grid;place-items:center;font-size:16px}
 .contextTextTools button:hover,.contextTextPopup button:hover,.contextTextPopup button[aria-pressed=true]{background:var(--tempo-hover)}
 .contextTextTools button:focus-visible,.contextTextPopup button:focus-visible{outline:2px solid var(--tempo-active)}
 .textColorIcon{border-bottom:3px solid var(--tempo-active);font-weight:600;line-height:1}
-.contextTextPopup{width:min(330px,calc(100vw - 12px));padding:10px;max-height:min(320px,calc(100dvh - 80px));overflow:auto}
+.contextTextPopup{width:min(330px,calc(100vw - 12px));padding:10px;max-height:min(320px,calc(100dvh - 80px));overflow:auto;overscroll-behavior:contain}
 .contextPopupHead,.contextLinkForm{display:flex;align-items:center;gap:6px}
 .contextPopupHead input,.contextLinkForm input{min-width:0;flex:1;border:1px solid var(--tempo-border);border-radius:6px;padding:7px;color:inherit;background:var(--tempo-surface);font:inherit}
 .contextPopupHead button{font-size:22px;width:25px;height:32px}
@@ -956,3 +956,6 @@ body #workspace{width:min(calc(100% - clamp(16px,4%,48px)),calc(100% - var(--tem
 .contextColorGrid{display:flex;gap:6px;flex-wrap:wrap}
 .contextColorGrid button{width:25px;height:25px;border:1px solid var(--tempo-border)}
 .contextLinkForm button{padding:7px;background:var(--tempo-active);color:white}
+
+/* Native text selection must remain available independently of canvas drag handles. */
+.editing #paper :is(.rowText[contenteditable],.rawInput){user-select:text;-webkit-user-select:text;touch-action:auto}
