@@ -54,13 +54,16 @@ export function reorderChapters(folders, sourceId, targetId, after=false) {
   const result=folders.map(f=>f.collection===true?roots[i++]:f);
   return result.every((f,i)=>f===folders[i])?null:result;
 }
+export function treeMenuButtonHTML(name) {
+  return '<button type="button" class="explorerTreeMenu" data-act="exMenu" aria-label="'+E(name)+' 더보기" aria-expanded="false" aria-controls="explorerMenu" title="더보기">'+I('ellipsis',17)+'</button>';
+}
 export function treeHTML(chapters, folders, expanded, active, current, depth=0, parent=null, ancestors=new Set()) {
   return explorerItems(chapters, folders, parent).map(item => {
     if (ancestors.has(item.id)) return '';
     const folder = item.type === 'folder', open = expanded.has(item.id), hasChildren=folder&&explorerItems(chapters,folders,item.id).length>0;
     return '<div class="explorerTreeRow" style="--depth:'+Math.min(depth,8)+'" data-ex-id="'+E(item.id)+'" data-ex-type="'+item.type+'">'+
       (hasChildren ? '<button class="explorerToggle" data-act="exToggle" data-id="'+E(item.id)+'" aria-label="'+E(item.name)+' '+(open?'접기':'펼치기')+'" aria-expanded="'+open+'">'+I(open?'down':'next',14)+'</button>' : '<span class="explorerToggle"></span>')+
-      '<button class="jump" title="'+E(item.name)+'" data-act="'+(folder?'exFolder':'choose')+'" '+(folder?'data-id="'+E(item.id)+'"':'data-index="'+item.index+'"')+' '+((folder?active===item.id:current===item.index)?'aria-current="page"':'')+'>'+I(folder?'folder':'note',17)+'<span>'+E(item.name)+'</span></button></div>'+
+      '<button class="jump" title="'+E(item.name)+'" data-act="'+(folder?'exFolder':'choose')+'" '+(folder?'data-id="'+E(item.id)+'"':'data-index="'+item.index+'"')+' '+((folder?active===item.id:current===item.index)?'aria-current="page"':'')+'>'+I(folder?'folder':'note',17)+'<span>'+E(item.name)+'</span></button>'+treeMenuButtonHTML(item.name)+'</div>'+
       (folder && open ? treeHTML(chapters,folders,expanded,active,current,depth+1,item.id,new Set([...ancestors,item.id])) : '');
   }).join('');
 }
@@ -76,7 +79,7 @@ export function collectionTreeHTML(chapters, folders, expanded, active, current)
     const open=expanded.has(f.id),hasChildren=explorerItems(chapters,folders,f.id).length>0;
     return '<div class="explorerTreeRow explorerRoot" data-ex-id="'+E(f.id)+'" data-ex-type="folder" data-ex-chapter="true" draggable="true">'+
       (hasChildren?'<button class="explorerToggle" data-act="exToggle" data-id="'+E(f.id)+'" aria-label="'+E(f.name)+' '+(open?'접기':'펼치기')+'" aria-expanded="'+open+'">'+I(open?'down':'next',14)+'</button>':'<span class="explorerToggle"></span>')+
-      '<button class="jump" title="'+E(f.name)+'" data-act="exFolder" data-id="'+E(f.id)+'" '+(active===f.id?'aria-current="page"':'')+'>'+I('book',18)+'<span>'+E(f.name)+'</span></button></div>'+
+      '<button class="jump" title="'+E(f.name)+'" data-act="exFolder" data-id="'+E(f.id)+'" '+(active===f.id?'aria-current="page"':'')+'>'+I('book',18)+'<span>'+E(f.name)+'</span></button>'+treeMenuButtonHTML(f.name)+'</div>'+
       (open?treeHTML(chapters,folders,expanded,active,current,1,f.id,new Set([f.id])):'');
   }).join('');
 }

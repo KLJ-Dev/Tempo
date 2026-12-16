@@ -21,7 +21,7 @@ import { pointerGhostRect } from './dragGeometry.js';
 import { snapPlacement, sameNeighborPlan, alignmentSegments } from './alignmentGuides.js';
 import { combineSelection, selectionBounds, rectangleSelection, planGroupMove } from './templateSelection.js';
 import { initChapterDialog, removeChapters } from './chapterHome.js';
-import { newId, normalizeExplorer, migrateChapterRoots, reorderChapters, descendants, canMoveFolder, collectionTreeHTML, favoriteHeaderHTML, explorerHTML } from './explorer.js';
+import { newId, normalizeExplorer, migrateChapterRoots, reorderChapters, descendants, canMoveFolder, collectionTreeHTML, favoriteHeaderHTML, treeMenuButtonHTML, explorerHTML } from './explorer.js';
 import scene from './cover.svg';
 import { propertiesHTML, readProperties, styleAttributes, sideMargin } from './templateStyle.js';
 
@@ -415,13 +415,21 @@ export function mountEditor() {
       const f=folders.find(x=>x.id===id), i=chapters.findIndex(x=>x.explorerId===id);
       if(!f&&i<0)return '';
       return '<div class="explorerTreeRow" style="--depth:1" data-ex-id="'+E(id)+'" data-ex-type="'+(f?'folder':'moment')+'">'+
-        '<span class="explorerToggle"></span>'+navItem(f?'exFolder':'choose',f?(f.collection?'book':'folder'):'note',f?f.name:chapters[i].name,(f?'data-id="'+E(id)+'"':'data-index="'+i+'"')+' title="'+E(f?f.name:chapters[i].name)+'"')+'</div>';
+        '<span class="explorerToggle"></span>'+navItem(f?'exFolder':'choose',f?(f.collection?'book':'folder'):'note',f?f.name:chapters[i].name,(f?'data-id="'+E(id)+'"':'data-index="'+i+'"')+' title="'+E(f?f.name:chapters[i].name)+'"')+treeMenuButtonHTML(f?f.name:chapters[i].name)+'</div>';
     }).join('') : '';
     if(atChapters && folder) $('#chapterName').textContent = folders.find(f=>f.id===folder)?.name || 'Chapters';
     if(trashView)$('#chapterName').textContent='휴지통';
   }
   const exMenu = $('#explorerMenu');
-  const closeExplorerMenu = () => { exMenu.hidden = true; };
+  let explorerMenuTrigger=null;
+  const closeExplorerMenu = (restoreFocus=false) => {
+    exMenu.hidden=true;
+    if(explorerMenuTrigger){
+      explorerMenuTrigger.setAttribute('aria-expanded','false');
+      if(restoreFocus && explorerMenuTrigger.isConnected)explorerMenuTrigger.focus({preventScroll:true});
+      explorerMenuTrigger=null;
+    }
+  };
   function exSnapshot() {
     persist();
     explorerUndo.push(copy({chapters,folders,favorites,current,pinned,links,folder,trash}));
@@ -438,8 +446,11 @@ export function mountEditor() {
     const f=folders.find(x=>x.id===id), i=chapters.findIndex(x=>x.explorerId===id);
     return f?{type:'folder',item:f}:i>=0?{type:'moment',item:chapters[i],index:i}:null;
   }
-  function contextExplorer(target,x,y,base=folder) {
+  function contextExplorer(target,x,y,base=folder,trigger=null,keyboard=false) {
     if(editing)return;
+    closeExplorerMenu();
+    explorerMenuTrigger=trigger;
+    if(trigger)trigger.setAttribute('aria-expanded','true');
     closePop();
     selectedExplorer=target; contextFolder=base;
     const t=exTarget(target), isFolder=t?.type==='folder';
@@ -454,6 +465,7 @@ export function mountEditor() {
     exMenu.hidden=false;
     exMenu.style.left=Math.max(8,Math.min(x,innerWidth-exMenu.offsetWidth-8))+'px';
     exMenu.style.top=Math.max(8,Math.min(y,innerHeight-exMenu.offsetHeight-8))+'px';
+    if(keyboard)exMenu.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
   }
   function exNewChapter(a) {
     if(editing){toast('편집을 완료하거나 취소한 뒤 만들어 주세요.');return;}
@@ -475,7 +487,7 @@ export function mountEditor() {
   }
   function exAction(action) {
     const id=selectedExplorer,t=exTarget(id),dest=t?.type==='folder'?id:contextFolder;
-    closeExplorerMenu();
+    closeExplorerMenu(exMenu.contains(document.activeElement));
     if(editing)return;
     if(action==='newChapter'){exNewChapter($('#chapterHome [data-act=exNewChapter]') || $('#mainnav [data-act=exNewChapter]'));return;}
     if(action==='create'){if(folders.some(f=>f.id===dest)){createFolderId=dest; makeForm();}return;}
@@ -527,10 +539,10 @@ export function mountEditor() {
     if(editing||trashView||!e.target.closest('#chapterHome,#mainnav,#links'))return;
     const row=e.target.closest('[data-ex-id]');
     if(!row&&!e.target.closest('#chapterHome')&&!e.target.closest('[data-act=chapters]'))return;
-    e.preventDefault();contextExplorer(row?.dataset.exId??null,e.clientX,e.clientY,e.target.closest('[data-act=chapters]')?null:folder);
+    e.preventDefault();contextExplorer(row?.dataset.exId??null,e.clientX,e.clientY,e.target.closest('[data-act=chapters]')?null:folder,row?.querySelector('.explorerTreeMenu')||null);
   });
   listen(exMenu,'click',e=>{const b=e.target.closest('[data-ex-action]');if(b&&!b.disabled)exAction(b.dataset.exAction);});
-  listen(document,'pointerdown',e=>{if(!exMenu.contains(e.target))closeExplorerMenu();},true);
+  listen(document,'pointerdown',e=>{if(!exMenu.contains(e.target)&&!explorerMenuTrigger?.contains(e.target))closeExplorerMenu();},true);
   const chapterDragType='application/x-tempo-chapter';
   const explorerDragType='application/x-tempo-explorer';
   let chapterDragId=null;
@@ -540,6 +552,7 @@ export function mountEditor() {
   listen(document,'dragstart',e=>{
     const row=e.target.closest('[data-ex-id][draggable=true]');
     if(!row||editing||trashView)return;
+    if(e.target.closest('.explorerTreeMenu')){e.preventDefault();return;}
     if(row.dataset.exChapter==='true'){
       chapterDragId=row.dataset.exId;
       e.dataTransfer.setData(chapterDragType,chapterDragId);
@@ -1599,7 +1612,13 @@ export function mountEditor() {
         $('#chapterHome [data-act="exView"][data-view="'+next+'"]')?.focus({preventScroll:true});break;
       }
       case 'exNewFolder': exNewFolder();break;
-      case 'exMenu': {const r=a.getBoundingClientRect();contextExplorer(a.closest('[data-ex-id]')?.dataset.exId,r.left,r.bottom);break;}
+      case 'exMenu': {
+        const trigger=a.matches('.explorerTreeMenu')?a:null;
+        if(trigger && explorerMenuTrigger===trigger && !exMenu.hidden){closeExplorerMenu(true);break;}
+        const r=a.getBoundingClientRect();
+        contextExplorer(a.closest('[data-ex-id]')?.dataset.exId,r.left,r.bottom,folder,trigger,e.detail===0);
+        break;
+      }
       case 'account':
         showPop(
           a,
@@ -2158,7 +2177,7 @@ export function mountEditor() {
     (e) => {
       if (exportDialog.open && !exportDialog.contains(e.target) && !exportAnchor?.contains(e.target)) closeExport();
       if (!pop.hidden && !pop.contains(e.target) && !exportDialog.contains(e.target) && !anchor?.contains(e.target)) closePop();
-      if (innerWidth <= 920 && !e.target.closest('#rail,[data-act=rail],#pop,#exportDialog'))
+      if (innerWidth <= 920 && !e.target.closest('#rail,[data-act=rail],#pop,#exportDialog,#explorerMenu'))
         document.body.classList.remove('railOpen');
     },
     true,
@@ -2183,7 +2202,7 @@ export function mountEditor() {
     const el = e.target,
       ctrl = e.ctrlKey || e.metaKey;
     if (e.key === 'Escape') {
-      if(!exMenu.hidden){closeExplorerMenu();return;}
+      if(!exMenu.hidden){e.preventDefault();closeExplorerMenu(true);return;}
       if(marquee){finishMarquee(true);e.preventDefault();return;}
       if (drag) {
         cancelDrag();
