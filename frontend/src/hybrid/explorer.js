@@ -64,6 +64,13 @@ export function treeHTML(chapters, folders, expanded, active, current, depth=0, 
       (folder && open ? treeHTML(chapters,folders,expanded,active,current,depth+1,item.id,new Set([...ancestors,item.id])) : '');
   }).join('');
 }
+// Empty favorites preserve the disclosure slot without exposing a toggle.
+export function favoriteHeaderHTML(hasItems, expanded) {
+  if (!hasItems) return '<span class="explorerToggle" aria-hidden="true"></span><div class="jump" style="display:flex;align-items:center">'+I('star',18)+'<span>즐겨찾기</span></div>';
+  const label='즐겨찾기 접기 또는 펼치기';
+  return '<button class="explorerToggle" data-act="exFavToggle" aria-label="'+label+'" aria-expanded="'+expanded+'">'+I(expanded?'down':'next',14)+'</button>'+
+    '<button class="jump" data-act="exFavToggle" aria-label="'+label+'">'+I('star',18)+'<span>즐겨찾기</span></button>';
+}
 export function collectionTreeHTML(chapters, folders, expanded, active, current) {
   return folders.filter(f => f.collection === true).map(f => {
     const open=expanded.has(f.id),hasChildren=explorerItems(chapters,folders,f.id).length>0;

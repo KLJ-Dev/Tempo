@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeExplorer, migrateChapterRoots, reorderChapters, descendants, canMoveFolder, explorerItems, treeHTML, collectionTreeHTML, explorerHTML } from '../src/hybrid/explorer.js';
+import { normalizeExplorer, migrateChapterRoots, reorderChapters, descendants, canMoveFolder, explorerItems, treeHTML, collectionTreeHTML, favoriteHeaderHTML, explorerHTML } from '../src/hybrid/explorer.js';
 test('legacy Moment shortcuts migrate without altering documents or other metadata',()=>{
   const doc={cards:[{id:'a',text:'saved'}]}, chapters=[{name:'one',doc},{name:'two',doc}];
   const state=normalizeExplorer(chapters,{links:['records','c1']});
@@ -130,5 +130,18 @@ test('all Moments have Home buttons; only the pinned one is active, with view co
    assert.doesNotMatch(explorerHTML(moments,folders,'c',null,[],view),/data-act="homePin" data-index="\d+" aria-pressed="true"/);
    assert.match(html,/class="explorerListHeader"[^]*보기 옵션/);
    assert.doesNotMatch(html.slice(0,html.indexOf('class="explorerListHeader"')),/data-act="exView"/);
+ }
+});
+
+
+test('empty favorites have no toggle and retain the alignment slot',()=>{
+ for(const expanded of [false,true]){
+   const empty=favoriteHeaderHTML(false,expanded);
+   assert.match(empty,/class="explorerToggle" aria-hidden="true"/);
+   assert.match(empty,/즐겨찾기/);
+   assert.doesNotMatch(empty,/data-act="exFavToggle"|aria-expanded/);
+   const populated=favoriteHeaderHTML(true,expanded);
+   assert.equal((populated.match(/data-act="exFavToggle"/g)||[]).length,2);
+   assert.match(populated,new RegExp('aria-expanded="'+expanded+'"'));
  }
 });
