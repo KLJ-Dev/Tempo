@@ -510,7 +510,6 @@ export default function App() {
   const [data, setData] = useState<Store>(loadStore);
   const [page, setPage] = useState<Page>(() => {
     switch (new URLSearchParams(location.search).get('workspace')) {
-      case 'grid': return '전체보기';
       case 'profile': return '개인정보';
       case 'settings': return '설정';
       case 'login': return '로그인';
@@ -569,7 +568,7 @@ export default function App() {
   const weekdayLabel = new Intl.DateTimeFormat('ko-KR', { weekday: 'long' }).format(currentDate);
   const panel = (title: string, children: ReactNode, wide = false) => <TemplatePanel title={title} wide={wide} selected={drawer===title} onEdit={()=>setDrawer(current=>current===title?null:title)}>{children}</TemplatePanel>;
   const navigate = (next: Page) => { setCreateChapterRequested(false); setShortcutChapterId(null); setDrawer(null); setTaskModal(null); setPage(next); };
-  if(page==='로그인') return <AuthScreen onBack={()=>navigate('전체보기')}/>;
+  if(page==='로그인') return <AuthScreen onBack={()=>location.assign(location.pathname)}/>;
   if(page==='전체보기'||page==='챕터') return <ChapterWorkspace page={page} onPage={navigate} profileName={data.profile?.name} requestedChapterId={shortcutChapterId} requestedCreate={createChapterRequested}/>;
   return <WorkspaceShell page={page} onPage={navigate} onNew={()=>{setShortcutChapterId(null);setCreateChapterRequested(true);setDrawer(null);setTaskModal(null);setPage('챕터')}} onOpenChapter={chapterId=>{setCreateChapterRequested(false);setShortcutChapterId(chapterId);setDrawer(null);setTaskModal(null);setPage('챕터')}} profileName={data.profile?.name} drawer={drawer} onDrawer={setDrawer}>
       <div className="tw-breadcrumb">MY LIFE / {'RECORDS'}</div>

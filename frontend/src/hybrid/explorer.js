@@ -43,33 +43,53 @@ export function explorerItems(chapters, folders, parent) {
   return [...folders.filter(f => f.collection !== true && (f.parentId ?? null) === parent).map(f => ({...f, type:'folder'})),
     ...chapters.flatMap((c,i) => c.folderId === parent ? [{id:c.explorerId, name:c.name, type:'moment', index:i}] : [])];
 }
+// Reorder only top-level Chapters; leave folder hierarchy and document IDs untouched.
+export function reorderChapters(folders, sourceId, targetId, after=false) {
+  const roots=folders.filter(f=>f.collection===true);
+  const from=roots.findIndex(f=>f.id===sourceId);
+  if(from<0 || sourceId===targetId || !roots.some(f=>f.id===targetId))return null;
+  const [source]=roots.splice(from,1);
+  roots.splice(roots.findIndex(f=>f.id===targetId)+(after?1:0),0,source);
+  let i=0;
+  const result=folders.map(f=>f.collection===true?roots[i++]:f);
+  return result.every((f,i)=>f===folders[i])?null:result;
+}
 export function treeHTML(chapters, folders, expanded, active, current, depth=0, parent=null, ancestors=new Set()) {
   return explorerItems(chapters, folders, parent).map(item => {
     if (ancestors.has(item.id)) return '';
-    const folder = item.type === 'folder', open = expanded.has(item.id);
+    const folder = item.type === 'folder', open = expanded.has(item.id), hasChildren=folder&&explorerItems(chapters,folders,item.id).length>0;
     return '<div class="explorerTreeRow" style="--depth:'+Math.min(depth,8)+'" data-ex-id="'+E(item.id)+'" data-ex-type="'+item.type+'">'+
-      (folder ? '<button class="explorerToggle" data-act="exToggle" data-id="'+E(item.id)+'" aria-label="'+E(item.name)+' '+(open?'접기':'펼치기')+'" aria-expanded="'+open+'">'+I(open?'down':'next',14)+'</button>' : '<span class="explorerToggle"></span>')+
+      (hasChildren ? '<button class="explorerToggle" data-act="exToggle" data-id="'+E(item.id)+'" aria-label="'+E(item.name)+' '+(open?'접기':'펼치기')+'" aria-expanded="'+open+'">'+I(open?'down':'next',14)+'</button>' : '<span class="explorerToggle"></span>')+
       '<button class="jump" title="'+E(item.name)+'" data-act="'+(folder?'exFolder':'choose')+'" '+(folder?'data-id="'+E(item.id)+'"':'data-index="'+item.index+'"')+' '+((folder?active===item.id:current===item.index)?'aria-current="page"':'')+'>'+I(folder?'folder':'note',17)+'<span>'+E(item.name)+'</span></button></div>'+
       (folder && open ? treeHTML(chapters,folders,expanded,active,current,depth+1,item.id,new Set([...ancestors,item.id])) : '');
   }).join('');
 }
 export function collectionTreeHTML(chapters, folders, expanded, active, current) {
   return folders.filter(f => f.collection === true).map(f => {
-    const open=expanded.has(f.id);
-    return '<div class="explorerTreeRow explorerRoot" data-ex-id="'+E(f.id)+'" data-ex-type="folder">'+
-      '<button class="explorerToggle" data-act="exToggle" data-id="'+E(f.id)+'" aria-label="'+E(f.name)+' '+(open?'접기':'펼치기')+'" aria-expanded="'+open+'">'+I(open?'down':'next',14)+'</button>'+
+    const open=expanded.has(f.id),hasChildren=explorerItems(chapters,folders,f.id).length>0;
+    return '<div class="explorerTreeRow explorerRoot" data-ex-id="'+E(f.id)+'" data-ex-type="folder" data-ex-chapter="true" draggable="true">'+
+      (hasChildren?'<button class="explorerToggle" data-act="exToggle" data-id="'+E(f.id)+'" aria-label="'+E(f.name)+' '+(open?'접기':'펼치기')+'" aria-expanded="'+open+'">'+I(open?'down':'next',14)+'</button>':'<span class="explorerToggle"></span>')+
       '<button class="jump" title="'+E(f.name)+'" data-act="exFolder" data-id="'+E(f.id)+'" '+(active===f.id?'aria-current="page"':'')+'>'+I('book',18)+'<span>'+E(f.name)+'</span></button></div>'+
       (open?treeHTML(chapters,folders,expanded,active,current,1,f.id,new Set([f.id])):'');
   }).join('');
 }
-export function explorerHTML(chapters, folders, parent, pinned, favorites) {
-  const items = parent ? explorerItems(chapters,folders,parent) : folders.filter(f=>f.collection===true).map(f=>({...f,type:'folder'})), name=folders.find(f=>f.id===parent)?.name || 'Chapters';
-  return '<div class="homeTools explorerTools"><h1>'+E(name)+'</h1><div>'+
-    (parent ? '<button class="flat" data-act="exUp" title="상위 폴더">'+I('prev',18)+'</button>' : '')+
-    (parent ? '<button class="btn" data-act="make">'+I('plus',18)+'새 Moment</button><button class="btn" data-act="exNewFolder">'+I('folder',18)+'새 폴더</button>' : '<button class="btn" data-act="exNewChapter">'+I('plus',18)+'새 Chapter</button>')+'</div></div>'+
-    '<div class="explorerList" aria-label="'+E(name)+' 목록">'+items.map(item=>'<div class="explorerRow" data-ex-id="'+E(item.id)+'" data-ex-type="'+item.type+'" draggable="'+(!item.collection)+'">'+
-      '<button class="explorerOpen" title="'+E(item.name)+'" data-act="'+(item.type==='folder'?'exFolder':'choose')+'" '+(item.type==='folder'?'data-id="'+E(item.id)+'"':'data-index="'+item.index+'"')+'>'+I(item.type==='folder'?(item.collection?'book':'folder'):'note',23)+'<span>'+E(item.name)+'</span></button>'+
+export function explorerHTML(chapters, folders, parent, pinned, favorites, view=0) {
+  const owner=folders.find(f=>f.id===parent);
+  const items = parent ? explorerItems(chapters,folders,parent) : folders.filter(f=>f.collection===true).map(f=>({...f,type:'folder'})), name=owner?.name || 'Chapters';
+  const views=[['list','리스트 보기'],['windows','창형 보기'],['note','요약 보기']];
+  const mode=['list','windows','summary'][view]||'list';
+  const viewTools='<div class="explorerViewOptions" role="group" aria-label="보기 옵션">'+views.map(([icon,label],i)=>'<button type="button" class="flat" data-act="exView" data-view="'+i+'" aria-label="'+label+'" title="'+label+'" aria-pressed="'+(view===i)+'">'+I(icon,19)+'</button>').join('')+'</div>';
+  const rows=items.map(item=>{
+    const doc=item.type==='moment'?chapters[item.index]?.doc:null;
+    const excerpt=doc&&[doc.story?.text,...(doc.cards||[]).map(c=>c.text)].find(v=>typeof v==='string'&&v.trim());
+    const details=mode==='summary'?(doc?'<small>'+E(excerpt?excerpt.replace(/\s+/g,' ').trim().slice(0,140):'템플릿 '+(doc.cards?.length||0)+'개')+'</small>':'<small>'+explorerItems(chapters,folders,item.id).length+'개 항목</small>'):'';
+    return '<div class="explorerRow" data-ex-id="'+E(item.id)+'" data-ex-type="'+item.type+'" '+(item.collection?'data-ex-chapter="true" ':'')+'draggable="true">'+
+      '<button class="explorerOpen" title="'+E(item.name)+'" data-act="'+(item.type==='folder'?'exFolder':'choose')+'" '+(item.type==='folder'?'data-id="'+E(item.id)+'"':'data-index="'+item.index+'"')+'>'+I(item.type==='folder'?(item.collection?'book':'folder'):'note',23)+'<span class="explorerItemText"><span>'+E(item.name)+'</span>'+details+'</span></button>'+
       (item.type==='moment'?'<button class="homePin" data-act="homePin" data-index="'+item.index+'" aria-label="홈 모먼트 지정" title="홈 모먼트 지정" aria-pressed="'+(pinned===item.index)+'">'+I('home',19)+'</button>':'')+
-      '<button class="icon" data-act="exMenu" aria-label="'+E(item.name)+' 메뉴" title="더보기">'+I(favorites.includes(item.id)?'star':'ellipsis',19)+'</button></div>').join('')+
-    (items.length?'':'<div class="chapterEmpty">'+(parent?'폴더가 비어 있습니다.':'새 Chapter를 만들어 시작하세요.')+'</div>')+'</div>';
+      '<button class="icon" data-act="exMenu" aria-label="'+E(item.name)+' 메뉴" title="더보기">'+I(favorites.includes(item.id)?'star':'ellipsis',19)+'</button></div>';
+  }).join('');
+  return '<div class="homeTools explorerTools"><h1>'+E(name)+'</h1><div class="explorerCommands">'+viewTools+'<div class="explorerCreate">'+
+    (parent ? '<button class="btn" data-act="exNewFolder">'+I('folder',18)+'새 폴더</button><button class="btn" data-act="make">'+I('note',18)+'새 Moment</button>' : '<button class="btn" data-act="exNewChapter">'+I('plus',18)+'새 Chapter</button>')+'</div></div></div>'+
+    '<div class="explorerList explorerView-'+mode+'" aria-label="'+E(name)+' 목록">'+rows+
+    (items.length?'':'<div class="chapterEmpty">'+(parent?(owner?.collection?'챕터가 비어있습니다.':'폴더가 비어 있습니다.'):'새 Chapter를 만들어 시작하세요.')+'</div>')+'</div>';
 }

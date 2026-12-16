@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeExplorer, migrateChapterRoots, descendants, canMoveFolder, explorerItems, treeHTML, collectionTreeHTML, explorerHTML } from '../src/hybrid/explorer.js';
+import { normalizeExplorer, migrateChapterRoots, reorderChapters, descendants, canMoveFolder, explorerItems, treeHTML, collectionTreeHTML, explorerHTML } from '../src/hybrid/explorer.js';
 test('legacy Moment shortcuts migrate without altering documents or other metadata',()=>{
   const doc={cards:[{id:'a',text:'saved'}]}, chapters=[{name:'one',doc},{name:'two',doc}];
   const state=normalizeExplorer(chapters,{links:['records','c1']});
@@ -67,7 +67,7 @@ test('Chapter root lists only Chapters and name-only creation; children offer Mo
   const root=explorerHTML(moments,folders,null,null,[]);
   assert.match(root,/새 Chapter/);
   assert.match(root,/Work/);
-  assert.match(root,/draggable="false"/);
+  assert.match(root,/data-ex-chapter="true" draggable="true"/);
   assert.doesNotMatch(root,/새 Moment|새 폴더|Files|Document/);
   const child=explorerHTML(moments,folders,'chapter',null,[]);
   assert.match(child,/새 Moment/);
@@ -76,4 +76,44 @@ test('Chapter root lists only Chapters and name-only creation; children offer Mo
   assert.match(child,/Document/);
   assert.doesNotMatch(child,/새 Chapter/);
   assert.equal(migrateChapterRoots([],[]),false);
+});
+
+
+test('empty Chapters and folders have no disclosure arrow; children reveal it',()=>{
+  const roots=[{id:'a',name:'Empty',collection:true,parentId:null}];
+  let html=collectionTreeHTML([],roots,new Set(),null,-1);
+  assert.doesNotMatch(html,/data-act="exToggle"/);
+  assert.match(html,/data-ex-chapter="true" draggable="true"/);
+  const moments=[{explorerId:'m',name:'Document',folderId:'a'}];
+  html=collectionTreeHTML(moments,roots,new Set(),null,-1);
+  assert.match(html,/data-act="exToggle"/);
+  const nested=[...roots,{id:'f',name:'Folder',parentId:'a'}];
+  html=collectionTreeHTML([],nested,new Set(['a']),null,-1);
+  assert.equal((html.match(/data-act="exToggle"/g)||[]).length,1);
+  assert.match(explorerHTML([],roots,'a',null,[]),/챕터가 비어있습니다\./);
+});
+
+test('Chapter reorder is non-destructive and respects before/after target',()=>{
+  const a={id:'a',collection:true},b={id:'b',collection:true},c={id:'c',collection:true},folder={id:'f',parentId:'a'};
+  const roots=[a,folder,b,c];
+  assert.deepEqual(reorderChapters(roots,'c','a'),[c,folder,a,b]);
+  assert.deepEqual(reorderChapters(roots,'a','c',true),[b,folder,c,a]);
+  assert.deepEqual(roots,[a,folder,b,c]);
+  assert.equal(reorderChapters(roots,'f','b'),null);
+  assert.equal(reorderChapters(roots,'a','a'),null);
+  assert.equal(reorderChapters(roots,'a','b'),null);
+});
+
+test('Chapter view switches between list, windows and summary with same Moment ID',()=>{
+  const folders=[{id:'a',name:'Chapter',collection:true}];
+  const moments=[{explorerId:'m',name:'Doc',folderId:'a',doc:{cards:[{text:'<hello>'}]}}];
+  for(const [i,mode] of ['list','windows','summary'].entries()){
+    const html=explorerHTML(moments,folders,'a',null,[],i);
+    assert.match(html,new RegExp('explorerView-'+mode));
+    assert.match(html,/data-ex-id="m"/);
+    assert.match(html,/보기 옵션/);
+    assert.doesNotMatch(html,/data-act="exUp"/);
+    assert.equal((html.match(/data-act="exView"/g)||[]).length,3);
+    if(i===2)assert.match(html,/&lt;hello&gt;/);
+  }
 });
