@@ -238,7 +238,8 @@
   border-radius: 2px;
   height: 0.58em;
 }
-body:has(#chapterDialog[open]) {
+body:has(#chapterDialog[open]),
+body:has(#exportDialog[open]) {
   overflow: hidden;
 }
 #chapterDialog {
@@ -514,3 +515,52 @@ body:has(#chapterDialog[open]) {
 .snapshotRow{display:flex;gap:3px;width:100%;min-width:0}.snapshotRow>.snapshotBlock{float:none!important;flex:1;min-width:0;width:auto!important;margin:0!important}
 
 .snapshotCanvas{position:relative;display:block;height:100%;min-height:0}.snapshotPlace{position:absolute;display:block;box-sizing:border-box;padding:0 1px 1px 0;overflow:hidden}.snapshotPlace>.snapshotBlock{display:block;float:none!important;box-sizing:border-box;width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:.25em;overflow:hidden}.snapshotText>.snapshotBlock{border:0;background:transparent;padding:0}.snapshotText strong{margin:0;font-size:1em;font-weight:500}
+
+/* The Moment export choices open independently from the action menu. */
+#exportDialog {
+  width: min(400px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 22px;
+  border: 0;
+  border-radius: 18px;
+  color: var(--ink);
+  background: #fff;
+  box-shadow: 0 20px 70px #0c213840;
+}
+#exportDialog::backdrop {
+  background: #17233866;
+}
+.exportDialogHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.exportDialogHeader h2 {
+  font-size: 20px;
+}
+#exportDialogInfo {
+  margin: 4px 0 16px;
+  color: var(--grey);
+  font-size: 14px;
+}
+.exportOptions {
+  display: grid;
+  gap: 8px;
+}
+.exportOptions button {
+  width: 100%;
+  min-height: 46px;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #e1e6eb;
+  border-radius: 9px;
+  background: #f6f8fa;
+  color: #727f8e;
+  text-align: left;
+}
+.exportOptions button:disabled {
+  opacity: 1;
+}
