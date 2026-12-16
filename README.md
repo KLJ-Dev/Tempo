@@ -23,18 +23,19 @@ Tempo는 일정 관리에서 출발하여 자신의 삶을 기록하고 관리�
 
 ## 2. 서비스 구조 및 초기 목표
 
+**최신 확정 (#155) — Moment 및 텍스트 편집:** 사용자에게 표시하는 독립 기록 페이지 Chapter/챕터를 Moment/모먼트, 목록은 Moments로 통일한다. 기존 Grid의 내부 Moment는 Group으로 표시한다. 저장 키·ID·기존 이름(사용자 작성 제목)·API 및 SQL 스키마는 호환성을 위해 유지한다. 향후 ERD/DDD 재설계 시 새 Moment는 구 Chapter에 대응하며 내부 Group은 기존 Grid 호환 구조로 검토한다. `textFormat`을 `text` 또는 `markdown`으로 명시한다. 새 일반 Text는 문자 그대로, 제목 및 Markdown 텍스트 박스는 읽기에서 렌더링하고 수정에서 원문을 표시한다. 기존 `kind:markdown`은 서식 구문으로 최초 분류하며 저장 이후 분류를 유지한다. 본 정책은 아래의 구 명칭 및 이전 편집 정책보다 우선한다.
+
 ```text
 Tempo
 └─ Account
-   ├─ Chapter (Home)
-   │  └─ Moment
-   │     ├─ Calendar
-   │     ├─ DataBox (Today)
-   │     └─ DataBox (Upcoming)
-   └─ Chapter ...
+   ├─ Moment (Home)
+   │  ├─ Calendar
+   │  ├─ DataBox (Today)
+   │  └─ DataBox (Upcoming)
+   └─ Moment ...
 ```
 
-- Chapter: 웹페이지처럼 구성하는 독립 화면. Moment: 내부 템플릿을 묶는 컨테이너. Template: 배치되는 실제 기능.
+- Moment: 웹페이지처럼 구성하는 독립 기록 화면. Template: 배치되는 실제 기능. Group: 기존 Grid 모드에서만 사용하는 내부 컨테이너.
 - 예시 개편 시 기존 및 신규 하이브리드 로컬 환경을 일정 관리, 학습 노트, 가계부, 프로젝트 관리, 일상과 습관 예시 챕터 5종으로 최초 1회 교체한다. 기존 저장 JSON은 별도 백업 키에 보존하고, 교체 이후 편집/삭제/추가를 정상 저장한다. 예시 추가 버튼은 제거한다.
 - DataBox 열 구조 잠금과 기본 Button(안내 메시지/동일 Chapter 이동)을 지원한다. 잠금은 행·셀 데이터 편집을 제한하지 않으며 서버 권한과는 별개다.
 - 초기 템플릿은 Calendar와 DataBox 두 종류. 기본 하이브리드에는 TextBox/이미지/AI 및 CheckList, Timeline, Chart, Metric, Progress, Habit, D-Day, Timer, Gallery의 로컬 구현을 추가한다(Board 제외). 신규 DataBox는 빈 카드의 + 버튼에서 이미지 또는 테이블 양식을 선택합니다. 데이터 원본과 화면 인스턴스를 분리하고 일정 데이터를 복제하지 않습니다.
