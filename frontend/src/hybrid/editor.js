@@ -938,6 +938,7 @@ export function mountEditor() {
     $('#floating').innerHTML = '';
     d.el.classList.remove('moving');
     document.body.classList.remove('dragging','inserting');
+    delete document.body.dataset.resizeDirection;
     if (!d.live) return;
     swallow = true;
     setTimeout(() => (swallow = false), 60);
@@ -953,6 +954,8 @@ export function mountEditor() {
   }
   function beginDrag(d) {
     d.live = true;
+    if(d.dir)document.body.dataset.resizeDirection=d.dir;
+    else delete document.body.dataset.resizeDirection;
     document.body.classList.add('dragging');
     d.el.classList.add('moving');
     d.previewNodes=new Map($$('.canvasItem',paper).map(el=>[el.dataset.object,el]));
@@ -1850,5 +1853,6 @@ export function mountEditor() {
     clearTimeout(toastTimer);
     $('#upload').onchange = null;
     document.body.classList.remove('reading', 'editing', 'railOpen', 'railOff', 'dragging', 'inserting');
+    delete document.body.dataset.resizeDirection;
   };
 }

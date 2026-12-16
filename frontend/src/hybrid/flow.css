@@ -749,6 +749,12 @@
 .editing #paper.guides .canvasText>.plainBlock{outline:1px dashed var(--line)}
 .editing #paper .canvasText:hover>.plainBlock,.editing #paper .canvasText:focus-within>.plainBlock{outline:1px solid var(--accent-muted)}
 .canvasItem .edge{display:block;touch-action:none}
+/* Cursor follows the axis of the handle, including the four corners. */
+.canvasItem .edge:is(.e-n,.e-s){cursor:ns-resize}
+.canvasItem .edge:is(.e-e,.e-w){cursor:ew-resize}
+.canvasItem .edge:is(.e-nw,.e-se){cursor:nwse-resize}
+.canvasItem .edge:is(.e-ne,.e-sw){cursor:nesw-resize}
+.editing #paper .canvasItem .wActions .grip:active{cursor:grabbing}
 .canvasItem .edge:after{opacity:0}
 .canvasItem:hover .edge:after,.canvasItem:focus-within .edge:after{opacity:1}
 .canvasItem .edge.e-n,.canvasItem .edge.e-s{left:8px;right:8px}
