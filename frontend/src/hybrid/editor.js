@@ -392,13 +392,13 @@ export function mountEditor() {
     favoriteSection.remove();
     $('#mainnav').innerHTML =
       navItem('home', 'home', 'Home', !atChapters && current === (pinned ?? 0) ? 'aria-current="page"' : '') +
-      navItem('exNewCollection', 'plus', '새로 추가', 'aria-expanded="false"') +
+      navItem('make', 'plus', '새 Moment', 'data-root="true" aria-haspopup="dialog" aria-controls="chapterDialog"') +
       navItem('none', 'search', '검색', 'disabled') +
       '<div class="explorerTreeRow explorerRoot"><button class="explorerToggle" data-act="exRootToggle" aria-label="Moments 접기 또는 펼치기" aria-expanded="'+momentsExpanded+'">'+I(momentsExpanded?'down':'next',14)+'</button>'+
       navItem('chapters', 'collection', 'Moments', atChapters && !trashView && folder===null ? 'aria-current="page"' : '')+'</div>'+
       (momentsExpanded ? treeHTML(chapters,folders,expandedFolders,atChapters?folder:undefined,atChapters?-1:current,1) : '')+
       collectionTreeHTML(chapters,folders,expandedFolders,atChapters?folder:undefined,atChapters?-1:current) +
-      navItem('none','share','공유','disabled') +
+      navItem('none','share','공유된 Moments','disabled') +
       navItem('exTrash','trash','휴지통',trashView?'aria-current="page"':'') + navItem('grid','grid','기존 그리드');
     $('#mainnav').insertBefore(favoriteSection,$('#mainnav').children[3]);
     $('#favoriteHead').innerHTML = '<button class="explorerToggle" data-act="exFavToggle" aria-label="즐겨찾기 접기 또는 펼치기" aria-expanded="'+favoritesExpanded+'">'+I(favoritesExpanded?'down':'next',14)+'</button>'+navItem('exFavToggle','star','즐겨찾기','aria-label="즐겨찾기 접기 또는 펼치기"');
@@ -1509,20 +1509,6 @@ export function mountEditor() {
       return;
     }
     switch (act) {
-      case 'exNewCollection':
-        if(editing){toast('편집을 완료하거나 취소한 뒤 이동하세요.');break;}
-        showPop(a,'새로 추가','<label>이름<input id="newCollectionName" maxlength="100" placeholder="예: 개인 기록"></label><div class="popRow"><button class="flat" data-act="close">취소</button><button class="btn primary" data-act="exCreateCollection">추가</button></div>');
-        $('#newCollectionName').focus();
-        break;
-      case 'exCreateCollection': {
-        if(!inside||editing)break;
-        const name=$('#newCollectionName')?.value.trim();
-        if(!name){toast('이름을 입력하세요.');break;}
-        if(name.toLowerCase()==='moments'||folders.some(f=>f.collection===true&&f.name.toLowerCase()===name.toLowerCase())){toast('이미 사용 중인 이름입니다.');break;}
-        const id=newId();closePop();exSnapshot();
-        folders.push({id,name,parentId:null,collection:true});
-        expandedFolders.add(id);exBrowse(id);persist();break;
-      }
       case 'exTrash': if(!editing){exBrowse();trashView=true;render();}break;
       case 'exRestore': {
         const entry=trash.find(t=>t.id===a.dataset.id);if(!entry||editing)break;
@@ -1581,7 +1567,7 @@ export function mountEditor() {
         }
         closePop();
         document.body.classList.remove('railOpen');
-        createFolderId=atChapters?folder:null;
+        createFolderId=a.dataset.root==='true'?null:(atChapters?folder:null);
         makeForm();
         break;
       case 'pickBg':
