@@ -6,6 +6,9 @@ const E = (s) =>
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   );
 const icons = {
+  folder: '<path d="M3 7V5a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 13 13M8 16 21 3"/>',
+  clipboard: '<rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="2" width="6" height="5" rx="1"/>',
   ellipsis: '<circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="m10 2-.6 2.3-2 .9-2.1-1.1-2.4 3.8 1.8 1.7v4.8l-1.8 1.7 2.4 3.8 2.1-1.1 2 .9L10 22h4l.6-2.3 2-.9 2.1 1.1 2.4-3.8-1.8-1.7V9.6l1.8-1.7-2.4-3.8-2.1 1.1-2-.9L14 2z"/>',
   ai: '<path d="M10 3q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9ZM19 2v6m-3-3h6M19 17v5m-2.5-2.5h5"/>',
@@ -86,3 +89,4 @@ icons.image =
   '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="2"/><path d="m4 18 6-6 4 4 3-3 4 4"/>';
 
 export { $, $$, E, I, bIcon };
+

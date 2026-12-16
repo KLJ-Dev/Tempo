@@ -564,3 +564,26 @@ body:has(#chapterDialog[open]) {
 .exportOptions button:disabled {
   opacity: 1;
 }
+
+
+/* Tempo explorer: keep the editor's own neutral palette. */
+.explorerTreeRow { display:flex; align-items:center; min-width:0; padding-left:calc(var(--depth,0)*12px); }
+.explorerTreeRow .jump { flex:1; min-width:0; }
+.explorerToggle { flex:0 0 19px; width:19px; border:0; background:transparent; color:inherit; padding:0; }
+.explorerTreeRow .jump[aria-current="page"], #mainnav .jump[aria-current="page"] { background:var(--pale); color:var(--accent); }
+.explorerTreeRow .jump span, .explorerOpen span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.explorerTools h1 { font-size:26px; overflow-wrap:anywhere; }
+.explorerTools .btn { width:auto; padding:0 12px; white-space:nowrap; }
+.explorerList { min-height:50vh; }
+.explorerRow { display:flex; align-items:center; border-bottom:1px solid var(--line); min-height:50px; gap:8px; }
+.explorerRow:hover { background:var(--pale); }
+.explorerOpen { display:flex; align-items:center; gap:12px; flex:1; min-width:0; text-align:left; border:0; background:transparent; color:inherit; padding:12px; }
+#explorerMenu { position:fixed; z-index:1500; min-width:205px; max-width:calc(100vw - 16px); max-height:calc(100vh - 16px); overflow:auto; padding:6px; border:1px solid var(--line); border-radius:10px; background:var(--paper,#fff); box-shadow:0 8px 28px #0002; }
+#explorerMenu[hidden] { display:none; }
+#explorerMenu .jump { width:100%; text-align:left; }
+#explorerMenu hr { border:0; border-top:1px solid var(--line); margin:4px; }
+#explorerMenu .danger { color:#b33b3b; }
+@media(max-width:600px) { .explorerTools { flex-wrap:wrap; } .explorerTools div { margin-left:0; } }
+
+#mainnav #short { margin:6px 0; padding:4px 0; border:0; }
+#mainnav #short h2 { display:flex; align-items:center; gap:5px; }

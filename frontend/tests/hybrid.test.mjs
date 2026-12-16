@@ -132,13 +132,13 @@ test('Home 세 보기에서 챕터마다 집 버튼을 분리하고 하나만 �
   const chapters = forms.map((_, i) => ({ name: '챕터 ' + i, doc: toFlow(formDoc('제목', i)) }));
   const before = JSON.stringify(chapters);
   for (const view of [0, 1, 2]) {
-    const html = homeHTML(chapters, 2, view);
+    const html = homeHTML(chapters, 2, false, new Set());
     const buttons = html.match(/<button class="homePin"[^>]+>/g);
     assert.equal(buttons.length, chapters.length);
     assert.equal(buttons.filter(b => b.includes('aria-pressed="true"')).length, 1);
     assert.match(buttons[2], /aria-pressed="true"/);
     assert.doesNotMatch(html.replace(/<[^>]*>/g, ''), /시작 페이지/);
-    assert.doesNotMatch(homeHTML(chapters, null, view), /class="homePin"[^>]*aria-pressed="true"/);
+    assert.doesNotMatch(homeHTML(chapters, null, false, new Set()), /class="homePin"[^>]*aria-pressed="true"/);
   }
   assert.equal(JSON.stringify(chapters), before);
 });
@@ -146,7 +146,7 @@ test('Home 세 보기에서 챕터마다 집 버튼을 분리하고 하나만 �
 test('Home 미리보기에서 이름과 본문을 HTML로 해석하지 않는다', () => {
   const name = '<img onerror="test">';
   const doc = toFlow(formDoc(name, 0));
-  const html = homeHTML([{ name, doc }], null, 2);
+  const html = homeHTML([{ name, doc }], null, false, new Set());
   assert.doesNotMatch(html, /<img/);
   assert.match(html, /&lt;img/);
 });
@@ -180,3 +180,4 @@ test('챕터 배율은 50~150 사이의 10 단위를 허용하고 기본값은 1
   for (let n = 50; n <= 150; n += 10) assert.equal(zoomPercent(n), n);
   for (const n of [undefined, 0, 55, 160, '120']) assert.equal(zoomPercent(n), 100);
 });
+
