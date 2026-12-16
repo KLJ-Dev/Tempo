@@ -22,11 +22,23 @@ export default function HybridWorkspace() {
         </div>
 
         <div className="railBody">
-          <nav id="mainnav" aria-label="주 메뉴"></nav>
-          <section id="short">
-            <div id="favoriteHead" className="explorerTreeRow explorerRoot"></div>
-            <div id="links"></div>
-          </section>
+          <button id="johnny" type="button" className="jump johnnyTrigger" data-act="johnny" aria-label="Johnny, 비활성화 상태" aria-expanded="false" aria-controls="pop" title="Johnny · 비활성화 상태">
+            <span className="johnnyAvatar" data-i="bot" aria-hidden="true"></span>
+            <span>Johnny</span>
+            <span className="johnnyStatus" data-state="inactive" aria-hidden="true"></span>
+          </button>
+          <details id="flowGroup" className="railGroup" open>
+            <summary><span>Flow</span><span data-i="next" aria-hidden="true"></span></summary>
+            <nav id="mainnav" aria-label="Flow"></nav>
+            <section id="short">
+              <div id="favoriteHead" className="explorerTreeRow explorerRoot"></div>
+              <div id="links"></div>
+            </section>
+          </details>
+          <details id="socialGroup" className="railGroup" open>
+            <summary><span>Social</span><span data-i="next" aria-hidden="true"></span></summary>
+            <nav id="socialnav" aria-label="Social"></nav>
+          </details>
           <div className="railFoot">
             <div id="saved" role="status"></div>
             <button id="account" className="jump" data-act="account" title="계정 메뉴" aria-label="계정 메뉴" aria-expanded="false">

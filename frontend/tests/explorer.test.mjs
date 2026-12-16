@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeExplorer, migrateChapterRoots, reorderChapters, descendants, canMoveFolder, explorerItems, treeHTML, collectionTreeHTML, favoriteHeaderHTML, treeMenuButtonHTML, explorerHTML } from '../src/hybrid/explorer.js';
+import { readFileSync } from 'node:fs';
+import { normalizeExplorer, migrateChapterRoots, reorderChapters, descendants, canMoveFolder, explorerItems, treeHTML, collectionTreeHTML, favoriteHeaderHTML, treeMenuButtonHTML, socialNavHTML, johnnyPopupHTML, explorerHTML } from '../src/hybrid/explorer.js';
 test('legacy Moment shortcuts migrate without altering documents or other metadata',()=>{
   const doc={cards:[{id:'a',text:'saved'}]}, chapters=[{name:'one',doc},{name:'two',doc}];
   const state=normalizeExplorer(chapters,{links:['records','c1']});
@@ -157,4 +158,22 @@ test('sidebar Chapter, Folder and Moment rows expose an independent accessible m
   assert.match(html,/aria-label="Moment &quot;title&quot; 더보기"/);
   assert.match(treeMenuButtonHTML('<unsafe>'),/&lt;unsafe&gt; 더보기/);
   assert.doesNotMatch(favoriteHeaderHTML(false,false),/explorerTreeMenu/);
+});
+
+test('Flow precedes Social, and existing explorer targets remain in Flow',()=>{
+  const ui=readFileSync(new URL('../src/hybrid/HybridWorkspace.tsx',import.meta.url),'utf8');
+  assert.ok(ui.indexOf('id="johnny"') < ui.indexOf('id="flowGroup"'));
+  assert.ok(ui.indexOf('id="flowGroup"') < ui.indexOf('id="mainnav"'));
+  assert.ok(ui.indexOf('id="links"') < ui.indexOf('id="socialGroup"'));
+  assert.match(ui,/data-state="inactive"/);
+});
+test('Social actions and Johnny composer are disabled without affecting Flow navigation',()=>{
+  const social=socialNavHTML(), johnny=johnnyPopupHTML();
+  assert.equal((social.match(/<button[^>]* disabled/g)||[]).length,8);
+  for(const name of ['Home','Search','Explore','Shorts','DM','Notifications','Create','Profile'])assert.ok(social.includes('>'+name+'</span>'));
+  assert.doesNotMatch(social,/data-act=/);
+  assert.match(johnny,/data-state="inactive"/);
+  assert.match(johnny,/<input disabled/);
+  assert.match(johnny,/<button[^>]* disabled/);
+  assert.match(johnny,/비활성화 상태/);
 });
