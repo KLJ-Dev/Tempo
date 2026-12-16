@@ -23,18 +23,21 @@ Tempo는 일정 관리에서 출발하여 자신의 삶을 기록하고 관리�
 
 ## 2. 서비스 구조 및 초기 목표
 
-**최신 확정 (#159):** Moments는 Folder/Moment 탐색기, 즐겨찾기, 우클릭 및 로컬 휴지통으로 관리한다. Home 아래 새 Moment에서 기존 5종 양식 생성 팝업 직접 표시, 검색과 공유된 Moments는 비활성, Projects 메뉴는 제거, 사용자 설정에 플러그인 연결(비활성)을 표시한다. [최신 회원 ERD 및 백엔드 개발 순서](제작지시서.md#00-최신-확정--탐색기-및-회원-도메인-issue-159)를 우선한다. User/UserSetting ERD → Java Entity/DTO → Azure PostgreSQL → Flyway → JPA CRUD → Spring Security/OAuth2/OIDC 순이며 기존 DB와 Java 소스는 보존한다.
+**최신 확정 (#165):** Chapter → 선택적 Folder → Moment → Template 구조를 사용한다. Home 아래 새 Chapter는 이름만 입력하며, Chapter/Folder 안에서 기존 5가지 Moment 양식을 선택한다. 기존 루트 기록은 기본 Chapter로 이관하고 기존 사용자 그룹은 Chapter로 유지한다. 검색과 공유된 항목은 비활성, Projects 메뉴는 제거, 플러그인 연결은 비활성이다. [최신 회원 ERD 및 백엔드 개발 순서](제작지시서.md#00-최신-확정--탐색기-및-회원-도메인-issue-159)를 우선한다. User/UserSetting ERD → Java Entity/DTO → Azure PostgreSQL → Flyway → JPA CRUD → Spring Security/OAuth2/OIDC 순이며 기존 DB와 Java 소스는 보존한다.
 
-**최신 확정 (#155) — Moment 및 텍스트 편집:** 사용자에게 표시하는 독립 기록 페이지 Chapter/챕터를 Moment/모먼트, 목록은 Moments로 통일한다. 기존 Grid의 내부 Moment는 Group으로 표시한다. 저장 키·ID·기존 이름(사용자 작성 제목)·API 및 SQL 스키마는 호환성을 위해 유지한다. 향후 ERD/DDD 재설계 시 새 Moment는 구 Chapter에 대응하며 내부 Group은 기존 Grid 호환 구조로 검토한다. `textFormat`을 `text` 또는 `markdown`으로 명시한다. 새 일반 Text는 문자 그대로, 제목 및 Markdown 텍스트 박스는 읽기에서 렌더링하고 수정에서 원문을 표시한다. 기존 `kind:markdown`은 서식 구문으로 최초 분류하며 저장 이후 분류를 유지한다. 본 정책은 아래의 구 명칭 및 이전 편집 정책보다 우선한다.
+**최신 확정 (#155) — Moment 및 텍스트 편집:** 독립 기록 페이지는 Moment/모먼트로 표시하며 #165에 따라 최상위 공간은 Chapter로 구분한다. 기존 Grid의 내부 Moment는 Group으로 표시한다. 저장 키·ID·기존 이름(사용자 작성 제목)·API 및 SQL 스키마는 호환성을 위해 유지한다. 향후 ERD/DDD 재설계 시 새 Moment는 구 Chapter에 대응하며 내부 Group은 기존 Grid 호환 구조로 검토한다. `textFormat`을 `text` 또는 `markdown`으로 명시한다. 새 일반 Text는 문자 그대로, 제목 및 Markdown 텍스트 박스는 읽기에서 렌더링하고 수정에서 원문을 표시한다. 기존 `kind:markdown`은 서식 구문으로 최초 분류하며 저장 이후 분류를 유지한다. 본 정책은 아래의 구 명칭 및 이전 편집 정책보다 우선한다.
 
 ```text
 Tempo
 └─ Account
-   ├─ Moment (Home)
-   │  ├─ Calendar
-   │  ├─ DataBox (Today)
-   │  └─ DataBox (Upcoming)
-   └─ Moment ...
+   ├─ Chapter
+   │  ├─ Moment (Home)
+   │  │  ├─ Calendar
+   │  │  ├─ DataBox (Today)
+   │  │  └─ DataBox (Upcoming)
+   │  └─ Folder (선택)
+   │     └─ Moment ...
+   └─ Chapter ...
 ```
 
 - Moment: 웹페이지처럼 구성하는 독립 기록 화면. Template: 배치되는 실제 기능. Group: 기존 Grid 모드에서만 사용하는 내부 컨테이너.
