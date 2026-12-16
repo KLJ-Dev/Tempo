@@ -101,3 +101,14 @@ test('선 스타일 견본은 크기가 명시된 SVG로 실선·파선·점선�
   assert.match(html,/stroke-dasharray="1 4"/);
   assert.match(html,/data-border-brush="double"[^>]*><svg[^>]*><line[^>]*y1="6"[^>]*\/><line[^>]*y1="12"/);
 });
+
+
+test('캔버스 템플릿의 스크롤바만 숨기고 overflow는 변경하지 않는다',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const css=readFileSync(new URL('../src/hybrid/flow.css',import.meta.url),'utf8');
+  const rule=css.slice(css.lastIndexOf('/* Hide only template scroll indicators'));
+  assert.match(rule,/#paper \.canvasItem > \.widget,\s*#paper \.canvasItem > \.widget \*\s*\{\s*scrollbar-width: none/);
+  assert.match(rule,/#paper \.canvasItem > \.widget::\-webkit-scrollbar,\s*#paper \.canvasItem > \.widget \*::\-webkit-scrollbar\s*\{\s*display: none/);
+  assert.doesNotMatch(rule,/overflow\s*:|#pop|#rail/);
+  assert.match(css,/\.plainBlock \.blockBody\{[^}]*overflow:auto/);
+});
