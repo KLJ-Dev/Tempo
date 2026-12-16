@@ -62,7 +62,7 @@ export function zoomPercent(value) {
 }
 
 export function settingsHTML(name, zoom, margin=10) {
-  return `<label>챕터 이름<input id="chapterRename" maxlength="42" value="${E(name)}"></label>
+  return `<label>모먼트 이름<input id="chapterRename" maxlength="42" value="${E(name)}"></label>
     <div class="zoomLine">본문 배율
       <button class="icon" data-act="zoomDown" aria-label="배율 줄이기" ${zoom === 50 ? 'disabled' : ''}>${I('minus')}</button>
       <output id="chapterZoom" aria-live="polite">${zoom}%</output>
