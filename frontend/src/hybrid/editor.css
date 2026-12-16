@@ -1433,16 +1433,17 @@ u {
   user-select: none !important;
   overflow-anchor: none;
 }
-body.dragging:is([data-resize-direction="n"], [data-resize-direction="s"]) {
+body[data-resize-direction], body[data-resize-direction] * { cursor: var(--tempo-drag-cursor) !important; }
+body:is([data-resize-direction="n"], [data-resize-direction="s"]) {
   --tempo-drag-cursor: ns-resize;
 }
-body.dragging:is([data-resize-direction="e"], [data-resize-direction="w"]) {
+body:is([data-resize-direction="e"], [data-resize-direction="w"]) {
   --tempo-drag-cursor: ew-resize;
 }
-body.dragging:is([data-resize-direction="nw"], [data-resize-direction="se"]) {
+body:is([data-resize-direction="nw"], [data-resize-direction="se"]) {
   --tempo-drag-cursor: nwse-resize;
 }
-body.dragging:is([data-resize-direction="ne"], [data-resize-direction="sw"]) {
+body:is([data-resize-direction="ne"], [data-resize-direction="sw"]) {
   --tempo-drag-cursor: nesw-resize;
 }
 .dragOrigin {
