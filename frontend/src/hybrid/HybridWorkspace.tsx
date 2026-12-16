@@ -30,7 +30,7 @@ export default function HybridWorkspace() {
           <div className="railFoot">
             <div id="saved" role="status"></div>
             <button id="account" className="jump" data-act="account" title="계정 메뉴" aria-label="계정 메뉴" aria-expanded="false">
-              <span className="accountAvatar" aria-hidden="true">T</span><span>내 계정</span><span className="accountChevron" data-i="down"></span>
+              <span className="accountAvatar" aria-hidden="true">T</span><span>내 계정</span>
             </button>
           </div>
         </div>
