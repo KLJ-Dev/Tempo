@@ -174,3 +174,21 @@ export function planResize(cards,source,proposed){
  // Canvas is bounded on top and sides but can grow downwards.
  return directions.includes('s')?null:pack('s');
 }
+
+
+/** Expand to the measured content height at the current width; preserve intentionally larger sizes. */
+export function planContentGrowth(cards, measuredHeights) {
+ const draft=cards.map(c=>({...c,placement:c.placement?{...c.placement}:null}));
+ const originals=new Map(cards.map(c=>[c.id,c.placement]));
+ const order=draft.filter(c=>c.placement).sort((a,b)=>a.placement.y-b.placement.y||a.placement.x-b.placement.x);
+ for(const c of order){
+  const pixels=measuredHeights.get(c.id);
+  if(c.sizeLocked===true||!Number.isFinite(pixels)||pixels<=0)continue;
+  const h=Math.max(c.placement.h,minH(c),Math.ceil((pixels+GAP)/STEP));
+  if(h===c.placement.h)continue;
+  const plan=planResize(draft,c,{...c.placement,h});
+  if(!plan)continue;
+  for(const other of draft){const pos=plan.positions.get(other.id);if(pos)other.placement={...pos};}
+ }
+ return new Map(draft.filter(c=>c.placement&&['x','y','w','h'].some(k=>c.placement[k]!==originals.get(c.id)?.[k])).map(c=>[c.id,c.placement]));
+}

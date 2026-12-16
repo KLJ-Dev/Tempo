@@ -917,3 +917,20 @@ body #workspace{width:min(calc(100% - clamp(16px,4%,48px)),calc(100% - var(--tem
 #paper .canvasItem > .widget *::-webkit-scrollbar {
   display: none !important;
 }
+
+
+/* Intrinsic height measurement at unchanged width. Only the temporary copy is unconstrained. */
+#paper .canvasItem.measureTemplate {
+  height:auto !important; top:0 !important; visibility:hidden !important; pointer-events:none !important;
+}
+#paper .canvasItem.measureTemplate > .widget,
+#paper .canvasItem.measureTemplate :is(.wBody,.blockBody,.dataScroll,.connectionScroll,.standardTemplate,.calendarMemoList,.protected,.stdHabit) {
+  height:auto !important; min-height:0 !important; max-height:none !important;
+  flex:none !important; overflow:visible !important;
+}
+#paper .canvasItem.measureTemplate textarea {
+  min-height:0 !important; max-height:none !important; flex:none !important; overflow:hidden !important;
+}
+#paper .canvasItem.measureTemplate :is(.wActions,.edge,.sizeLockIcon,.rawDone) {display:none !important}
+/* Unlocked calendar memo lists expand with the containing template instead of stopping at an internal cap. */
+#paper .canvasItem:not(:has(> .sizeLockIcon)) .calendarMemoList {max-height:none;}

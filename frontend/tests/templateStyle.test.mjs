@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeStyle, styleAttributes, sideMargin, propertiesHTML, resolveBorderLines, toggleBorderLine, updateBorderEditor } from '../src/hybrid/templateStyle.js';
-import { resizeRect, planResize, planInsertion, canPlace } from '../src/hybrid/templateCanvas.js';
+import { resizeRect, planResize, planInsertion, canPlace, planContentGrowth } from '../src/hybrid/templateCanvas.js';
 
 test('기존 스타일 유지 및 공통 속성 입력값 검증',()=>{
   assert.deepEqual(normalizeStyle(),{});
@@ -106,9 +106,33 @@ test('선 스타일 견본은 크기가 명시된 SVG로 실선·파선·점선�
 test('캔버스 템플릿의 스크롤바만 숨기고 overflow는 변경하지 않는다',async()=>{
   const {readFileSync}=await import('node:fs');
   const css=readFileSync(new URL('../src/hybrid/flow.css',import.meta.url),'utf8');
-  const rule=css.slice(css.lastIndexOf('/* Hide only template scroll indicators'));
+  const rule=css.split('/* Hide only template scroll indicators')[1].split('/* Intrinsic height measurement')[0];
   assert.match(rule,/#paper \.canvasItem > \.widget,\s*#paper \.canvasItem > \.widget \*\s*\{\s*scrollbar-width: none/);
   assert.match(rule,/#paper \.canvasItem > \.widget::\-webkit-scrollbar,\s*#paper \.canvasItem > \.widget \*::\-webkit-scrollbar\s*\{\s*display: none/);
   assert.doesNotMatch(rule,/overflow\s*:|#pop|#rail/);
   assert.match(css,/\.plainBlock \.blockBody\{[^}]*overflow:auto/);
+});
+
+
+test('내용 높이에 맞춰 최소 단위로 성장하고 아래의 충돌 템플릿만 이동한다',()=>{
+ const cards=[
+  {id:'a',kind:'markdown',placement:{x:0,y:0,w:12,h:12}},
+  {id:'b',kind:'markdown',placement:{x:0,y:12,w:12,h:14}},
+  {id:'c',kind:'databox',placement:{x:12,y:0,w:12,h:50}}
+ ];
+ const result=planContentGrowth(cards,new Map([['a',69],['b',12],['c',50]]));
+ assert.deepEqual(result.get('a'),{x:0,y:0,w:12,h:19});
+ assert.deepEqual(result.get('b'),{x:0,y:19,w:12,h:14});
+ assert.equal(result.has('c'),false);
+ assert.equal(cards[0].placement.h,12);
+ const next=cards.map(c=>({...c,placement:result.get(c.id)??c.placement}));
+ assert.ok(next.every(c=>canPlace(next,c,c.placement)));
+ assert.equal(planContentGrowth(next,new Map([['a',69],['b',12]])).size,0);
+});
+test('자동 성장에서 잠긴 템플릿과 더 큰 수동 높이는 유지한다',()=>{
+ const cards=[
+  {id:'a',kind:'databox',sizeLocked:true,placement:{x:0,y:0,w:12,h:20}},
+  {id:'b',kind:'markdown',placement:{x:12,y:0,w:12,h:40}}
+ ];
+ assert.equal(planContentGrowth(cards,new Map([['a',900],['b',10]])).size,0);
 });
