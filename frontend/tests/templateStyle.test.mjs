@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeStyle, styleAttributes, sideMargin, propertiesHTML, resolveBorderLines, toggleBorderLine } from '../src/hybrid/templateStyle.js';
+import { normalizeStyle, styleAttributes, sideMargin, propertiesHTML, resolveBorderLines, toggleBorderLine, updateBorderEditor } from '../src/hybrid/templateStyle.js';
 import { resizeRect, planResize, planInsertion, canPlace } from '../src/hybrid/templateCanvas.js';
 
 test('기존 스타일 유지 및 공통 속성 입력값 검증',()=>{
@@ -69,18 +69,29 @@ test('기존 테두리에서 방향별 선으로 전환하여 독립 스타일 �
   assert.equal(lines.left.width,3);
 });
 
-test('테두리 선택 UI는 일반 템플릿에서 안쪽선을 완전히 숨긴다',()=>{
-  const plain=propertiesHTML({kind:'markdown'},'텍스트');
-  const table=propertiesHTML({kind:'databox'},'DataBox');
-  assert.doesNotMatch(plain,/data-border-preset="inside"|data-border-side="(?:horizontal|vertical)"/);
-  assert.match(table,/data-border-preset="inside"/);
-  assert.match(table,/data-border-side="horizontal"/);
-  assert.match(table,/data-border-side="vertical"/);
-  assert.match(table,/class="borderPreviewHit hit-horizontal"/);
-  assert.doesNotMatch(plain,/class="borderPreviewHit hit-horizontal"/);
-  assert.match(plain,/data-border-side="top"/);
+test('DataBox를 포함한 모든 템플릿의 테두리 설정은 외곽선만 표시한다',()=>{
+  for(const kind of ['markdown','databox','calendar','textbox','image','chart']){
+    const html=propertiesHTML({kind},'템플릿');
+    assert.doesNotMatch(html,/data-border-preset="inside"|data-border-side="(?:horizontal|vertical)"/);
+    assert.equal((html.match(/class="borderDirection"/g)||[]).length,4);
+    assert.equal((html.match(/class="borderPreviewHit /g)||[]).length,4);
+    assert.equal((html.match(/data-border-preset=/g)||[]).length,2);
+  }
 });
 
+test('외곽선 프리셋 변경 시 기존 DataBox 내부선 서식은 보존한다',()=>{
+  const old=normalizeStyle({border:{edges:{horizontal:{kind:'dotted',color:'#123456',width:2},vertical:{kind:'solid',color:'#654321',width:1}}}}).border;
+  const lines=resolveBorderLines(old,true);
+  const elements={borderDraft:{value:JSON.stringify(lines)},borderColor:{value:'#24292f'},borderKind:{value:'solid'},borderWidth:{value:'1'}};
+  const pop={contains:()=>true,querySelector:key=>elements[key.slice(1)],querySelectorAll:()=>[]};
+  for(const preset of ['none','outline']){
+    updateBorderEditor(pop,{target:{closest:()=>({dataset:{borderPreset:preset}})}});
+    const next=JSON.parse(elements.borderDraft.value);
+    assert.deepEqual(next.horizontal,lines.horizontal);
+    assert.deepEqual(next.vertical,lines.vertical);
+    assert.equal(next.top.width,preset==='none'?0:1);
+  }
+});
 
 test('선 스타일 견본은 크기가 명시된 SVG로 실선·파선·점선·이중선을 구분한다',()=>{
   const html=propertiesHTML({kind:'markdown'},'텍스트');

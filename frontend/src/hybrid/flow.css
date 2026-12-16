@@ -873,20 +873,15 @@ body #workspace{width:min(calc(100% - clamp(16px,4%,48px)),calc(100% - var(--tem
 #pop .borderStyles button{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:24px;padding:3px 6px;border:1px solid transparent;background:transparent;border-radius:5px;color:var(--tempo-text,#24292f)}
 #pop .borderStyles button[aria-pressed=true],#pop .borderDirection[aria-pressed=true]{background:var(--pale);border-color:var(--accent);color:var(--accent)}
 #pop .borderStyles .borderLineSample{display:block;width:100%;min-width:0;height:18px;flex:1 1 auto;overflow:visible}
-#pop .borderPresets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
-#pop .borderEditor[data-table=false] .borderPresets{grid-template-columns:repeat(2,minmax(0,1fr))}
+#pop .borderPresets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 #pop .borderPresets button,#pop .borderDirection{display:grid;place-items:center;gap:3px;padding:4px;min-width:0;border:1px solid var(--tempo-border);border-radius:6px;background:transparent;color:inherit}
 #pop .borderPresets small{font-size:11px;white-space:nowrap}
-#pop .borderGlyph{display:block;width:22px;height:22px;border:1px solid #aeb6bf;background:linear-gradient(#d0d7de,#d0d7de) center/1px 100% no-repeat,linear-gradient(#d0d7de,#d0d7de) center/100% 1px no-repeat;border-radius:2px}
-#pop .borderEditor[data-table=false] .borderGlyph{background:none}
+#pop .borderGlyph{display:block;width:22px;height:22px;border:1px solid #aeb6bf;background:none;border-radius:2px}
 #pop .glyph-outline{border:2px solid currentColor}
-#pop .glyph-inside{background:linear-gradient(currentColor,currentColor) center/1px 100% no-repeat,linear-gradient(currentColor,currentColor) center/100% 1px no-repeat}
 #pop .glyph-top{border-top:2px solid currentColor}
 #pop .glyph-bottom{border-bottom:2px solid currentColor}
 #pop .glyph-left{border-left:2px solid currentColor}
 #pop .glyph-right{border-right:2px solid currentColor}
-#pop .glyph-horizontal{background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat}
-#pop .glyph-vertical{background:linear-gradient(currentColor,currentColor) center/2px 100% no-repeat}
 #pop .borderPreviewGrid{display:grid;grid-template-columns:32px minmax(0,1fr);grid-template-rows:132px 32px;gap:7px}
 #pop .borderVerticalTools,#pop .borderHorizontalTools{display:flex;justify-content:space-between;gap:2px}
 #pop .borderVerticalTools{flex-direction:column}
@@ -897,12 +892,12 @@ body #workspace{width:min(calc(100% - clamp(16px,4%,48px)),calc(100% - var(--tem
 #pop .borderPreviewText{font-size:11px;color:#57606a;pointer-events:none}
 #pop .borderPreviewHit{position:absolute;padding:0;min-width:0;min-height:0;border:0;border-radius:0;background:transparent;display:block}
 #pop .borderPreviewHit:after{content:"";position:absolute;pointer-events:none}
-#pop :is(.hit-top,.hit-bottom,.hit-horizontal){left:6px;right:6px;height:13px}
-#pop .hit-top{top:0}#pop .hit-bottom{bottom:0}#pop .hit-horizontal{top:calc(50% - 6px)}
-#pop :is(.hit-top,.hit-bottom,.hit-horizontal):after{left:0;right:0;top:50%;border-top:var(--preview-line)}
-#pop :is(.hit-left,.hit-right,.hit-vertical){top:6px;bottom:6px;width:13px}
-#pop .hit-left{left:0}#pop .hit-right{right:0}#pop .hit-vertical{left:calc(50% - 6px)}
-#pop :is(.hit-left,.hit-right,.hit-vertical):after{top:0;bottom:0;left:50%;border-left:var(--preview-line)}
+#pop :is(.hit-top,.hit-bottom){left:6px;right:6px;height:13px}
+#pop .hit-top{top:0}#pop .hit-bottom{bottom:0}
+#pop :is(.hit-top,.hit-bottom):after{left:0;right:0;top:50%;border-top:var(--preview-line)}
+#pop :is(.hit-left,.hit-right){top:6px;bottom:6px;width:13px}
+#pop .hit-left{left:0}#pop .hit-right{right:0}
+#pop :is(.hit-left,.hit-right):after{top:0;bottom:0;left:50%;border-left:var(--preview-line)}
 #pop .borderPreviewHit:hover{background:#0969da12}
 #pop .borderPreviewHit:focus-visible{outline:2px solid var(--accent);z-index:1}
 .widget.databox.customInnerHorizontal .dataGrid .tableRow{border-bottom:var(--template-border-horizontal)}
