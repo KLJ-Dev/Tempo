@@ -85,11 +85,11 @@ export function explorerHTML(chapters, folders, parent, pinned, favorites, view=
     const details=mode==='summary'?(doc?'<small>'+E(excerpt?excerpt.replace(/\s+/g,' ').trim().slice(0,140):'템플릿 '+(doc.cards?.length||0)+'개')+'</small>':'<small>'+explorerItems(chapters,folders,item.id).length+'개 항목</small>'):'';
     return '<div class="explorerRow" data-ex-id="'+E(item.id)+'" data-ex-type="'+item.type+'" '+(item.collection?'data-ex-chapter="true" ':'')+'draggable="true">'+
       '<button class="explorerOpen" title="'+E(item.name)+'" data-act="'+(item.type==='folder'?'exFolder':'choose')+'" '+(item.type==='folder'?'data-id="'+E(item.id)+'"':'data-index="'+item.index+'"')+'>'+I(item.type==='folder'?(item.collection?'book':'folder'):'note',23)+'<span class="explorerItemText"><span>'+E(item.name)+'</span>'+details+'</span></button>'+
-      (item.type==='moment'?'<button class="homePin" data-act="homePin" data-index="'+item.index+'" aria-label="홈 모먼트 지정" title="홈 모먼트 지정" aria-pressed="'+(pinned===item.index)+'">'+I('home',19)+'</button>':'')+
+      (item.type==='moment'?'<button type="button" class="explorerHomeMark" data-act="homePin" data-index="'+item.index+'" aria-pressed="'+(pinned===item.index)+'" aria-label="'+(pinned===item.index?'Home 지정 해제':'Home으로 지정')+'" title="'+(pinned===item.index?'Home 지정 해제':'Home으로 지정')+'">'+I('home',19)+'</button>':'')+
       '<button class="icon" data-act="exMenu" aria-label="'+E(item.name)+' 메뉴" title="더보기">'+I(favorites.includes(item.id)?'star':'ellipsis',19)+'</button></div>';
   }).join('');
-  return '<div class="homeTools explorerTools"><h1>'+E(name)+'</h1><div class="explorerCommands">'+viewTools+'<div class="explorerCreate">'+
+  return '<div class="homeTools explorerTools"><h1>'+E(name)+'</h1><div class="explorerCommands"><div class="explorerCreate">'+
     (parent ? '<button class="btn" data-act="exNewFolder">'+I('folder',18)+'새 폴더</button><button class="btn" data-act="make">'+I('note',18)+'새 Moment</button>' : '<button class="btn" data-act="exNewChapter">'+I('plus',18)+'새 Chapter</button>')+'</div></div></div>'+
-    '<div class="explorerList explorerView-'+mode+'" aria-label="'+E(name)+' 목록">'+rows+
-    (items.length?'':'<div class="chapterEmpty">'+(parent?(owner?.collection?'챕터가 비어있습니다.':'폴더가 비어 있습니다.'):'새 Chapter를 만들어 시작하세요.')+'</div>')+'</div>';
+    '<div class="explorerPanel"><div class="explorerListHeader"><span>'+(parent?items.filter(item=>item.type==='moment').length+' Moments · '+items.filter(item=>item.type==='folder').length+' Folder':items.length+' Chapters')+'</span>'+viewTools+'</div><div class="explorerList explorerView-'+mode+'" aria-label="'+E(name)+' 목록">'+rows+
+    (items.length?'':'<div class="chapterEmpty">'+(parent?(owner?.collection?'챕터가 비어있습니다.':'폴더가 비어 있습니다.'):'새 Chapter를 만들어 시작하세요.')+'</div>')+'</div></div>';
 }

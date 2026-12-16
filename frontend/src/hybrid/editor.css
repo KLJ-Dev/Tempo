@@ -2,18 +2,18 @@
   box-sizing: border-box;
 }
 :root {
-  --accent: #40556a;
-  --accent-muted: #71869a;
-  --accent-border: #c5d1db;
-  --pale: #eaf0f5;
-  --accent-surface: #f5f8fa;
-  --ink: #22253a;
-  --grey: #687187;
-  --line: #e6e8ef;
+  --accent: var(--tempo-active);
+  --accent-muted: var(--tempo-muted);
+  --accent-border: var(--tempo-border);
+  --pale: var(--tempo-hover);
+  --accent-surface: var(--tempo-surface);
+  --ink: var(--tempo-text);
+  --grey: var(--tempo-muted);
+  --line: var(--tempo-border);
   --rail: 232px;
   --bar: 65px;
-  --green: #08845c;
-  --red: #cf4145;
+  --green: var(--tempo-success);
+  --red: var(--tempo-danger);
   font:
     16px/1.5 'Pretendard Variable',
     Pretendard,
@@ -100,7 +100,7 @@ i[data-i] {
   min-width: 34px;
   min-height: 34px;
   border-radius: 8px;
-  color: #525d73;
+  color: var(--tempo-muted);
   font-size: 0.875rem;
   font-weight: 550;
 }
@@ -110,14 +110,14 @@ i[data-i] {
 .icon:not(:disabled):hover,
 .flat:not(:disabled):hover {
   color: var(--ink);
-  background: #f1f2f7;
+  background: var(--tempo-hover);
 }
 .btn,
 .choice {
   padding: 0 13px;
   font-weight: 600;
   min-height: 37px;
-  border: 1px solid #dfe2eb;
+  border: 1px solid var(--tempo-border);
   background: white;
   box-shadow: 0 1px 2px #20234207;
 }
@@ -133,8 +133,8 @@ i[data-i] {
   box-shadow: 0 2px 3px #33415522;
 }
 .primary:hover {
-  background: #253445;
-  border-color: #253445;
+  background: var(--tempo-active-hover);
+  border-color: var(--tempo-active-hover);
 }
 .choice {
   color: var(--accent);
@@ -167,7 +167,7 @@ i[data-i] {
   top: 0;
   bottom: 0;
   width: var(--rail);
-  background: #f9fafd;
+  background: var(--tempo-surface);
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
@@ -188,7 +188,7 @@ i[data-i] {
   mix-blend-mode: multiply;
 }
 .brand button {
-  color: #81899a;
+  color: var(--tempo-muted);
 }
 .railBody {
   padding: 26px 15px 0;
@@ -199,7 +199,7 @@ i[data-i] {
   scrollbar-width: thin;
 }
 .railBody h2 {
-  color: #697388;
+  color: var(--tempo-muted);
   font-weight: 650;
   font-size: 0.825rem;
   margin: 0 10px 12px;
@@ -208,7 +208,7 @@ i[data-i] {
   justify-content: space-between;
 }
 .railBody h2 span {
-  color: #9ba2b4;
+  color: var(--tempo-disabled);
 }
 #variants,
 .variantList {
@@ -224,14 +224,14 @@ i[data-i] {
   padding: 10px;
   width: 100%;
   border-radius: 11px;
-  color: #475267;
+  color: var(--tempo-text);
   text-align: left;
   white-space: normal;
   word-break: keep-all;
 }
 .variant:hover,
 .pal:hover {
-  background: #edeef6;
+  background: var(--tempo-hover);
 }
 .variant.active {
   background: var(--pale);
@@ -245,7 +245,7 @@ i[data-i] {
 }
 .variant small {
   font-size: 0.78rem;
-  color: #747e91;
+  color: var(--tempo-muted);
   display: block;
   letter-spacing: -0.035em;
   margin-top: 4px;
@@ -295,17 +295,17 @@ i[data-i] {
   padding: 9px 10px;
   font-weight: 550;
   font-size: 0.92rem;
-  color: #41495e;
+  color: var(--tempo-text);
 }
 .pal .aux {
   font-size: 0.77rem;
-  color: #7a8193;
+  color: var(--tempo-muted);
   margin-left: -6px;
   font-weight: 400;
 }
 .pal > .ic {
   margin-left: auto;
-  color: #818ba1;
+  color: var(--tempo-muted);
 }
 .pal[data-new] {
   touch-action: none;
@@ -346,7 +346,7 @@ i[data-i] {
 .railFoot #saved {
   font-size: 0.805rem;
   padding: 0 7px;
-  color: #6f7c90;
+  color: var(--tempo-muted);
   display: flex;
   gap: 8px;
   align-items: center;
@@ -522,7 +522,7 @@ h1 {
   position: relative;
   display: flow-root;
   isolation: isolate;
-  color: #363f54;
+  color: var(--tempo-text);
   overflow-wrap: anywhere;
   font-size: 1.0125rem;
   line-height: 1.92;
@@ -629,7 +629,7 @@ u {
   width: 17px;
   height: 17px;
   border-radius: 5px;
-  border: 1.5px solid #c4cbda;
+  border: 1.5px solid var(--tempo-border);
   background: white;
   color: transparent;
   vertical-align: -2px;
@@ -938,7 +938,7 @@ u {
 }
 .week {
   padding: 1px 0 6px;
-  color: #707990;
+  color: var(--tempo-muted);
   font-size: 0.81rem;
 }
 .week span:first-child,
@@ -1287,7 +1287,7 @@ u {
   box-shadow:
     0 8px 36px #24274220,
     0 2px 8px #28344908;
-  border: 1px solid #e1e3eb;
+  border: 1px solid var(--tempo-border);
   padding: 16px;
   font-size: 0.9rem;
   line-height: 1.65;
@@ -1313,31 +1313,31 @@ u {
   margin: -6px -6px -6px 0;
 }
 #pop p {
-  color: #556074;
+  color: var(--tempo-muted);
   margin: 0 0 12px;
 }
 #pop p.aside {
   font-size: 0.813rem;
   margin: 10px 0 0;
-  color: #717b90;
+  color: var(--tempo-muted);
 }
 #pop input {
   display: block;
-  background: #fafbfd;
+  background: var(--tempo-surface);
   border-radius: 8px;
-  border: 1px solid #e1e4ef;
+  border: 1px solid var(--tempo-border);
   line-height: 1.65;
   padding: 8px 10px;
   width: 100%;
   font-size: 0.91rem;
 }
 #pop label {
-  color: #586378;
+  color: var(--tempo-muted);
   font-size: 0.835rem;
 }
 #pop label input {
   margin-top: 6px;
-  color: #353c54;
+  color: var(--tempo-text);
 }
 .popRow {
   margin-top: 14px;
@@ -1368,7 +1368,7 @@ u {
 .tips li {
   display: flex;
   gap: 9px;
-  color: #586378;
+  color: var(--tempo-muted);
 }
 .tips b {
   color: var(--ink);
@@ -1993,8 +1993,8 @@ body:is([data-resize-direction="ne"], [data-resize-direction="sw"]) {
 }
 .gridPlane {
   background:
-    linear-gradient(to right, #dcdff1 1px, transparent 1px) -4px -4px / var(--step) var(--step),
-    linear-gradient(to bottom, #dcdff1 1px, transparent 1px) -4px -4px / var(--step) var(--step);
+    linear-gradient(to right, var(--tempo-border) 1px, transparent 1px) -4px -4px / var(--step) var(--step),
+    linear-gradient(to bottom, var(--tempo-border) 1px, transparent 1px) -4px -4px / var(--step) var(--step);
   outline: 1px dashed #d8dbee;
   border-radius: 8px;
 }
@@ -2135,7 +2135,7 @@ button.viewAll:hover {
 }
 .segmented {
   gap: 2px;
-  background: #f1f2f7;
+  background: var(--tempo-hover);
   padding: 3px;
   border-radius: 9px;
 }
@@ -2318,7 +2318,7 @@ button.viewAll:hover {
   gap: 10px;
   border-radius: 9px;
   font-size: 0.923rem;
-  color: #445069;
+  color: var(--tempo-text);
   font-weight: 520;
   min-width: 0;
 }
@@ -2329,10 +2329,10 @@ button.viewAll:hover {
   text-overflow: ellipsis;
 }
 .jump .ic {
-  color: #8790a5;
+  color: var(--tempo-muted);
 }
 .jump:hover {
-  background: #f1f2f8;
+  background: var(--tempo-hover);
 }
 .jump.now {
   background: var(--pale);
@@ -2348,7 +2348,7 @@ button.viewAll:hover {
 }
 .emptyMsg {
   padding: 10px;
-  color: #939bab;
+  color: var(--tempo-disabled);
   font-size: 0.85rem;
 }
 #modeLine {
@@ -2431,7 +2431,7 @@ button.viewAll:hover {
   opacity: 0.84;
 }
 .reading .check[aria-disabled='true']:hover {
-  border-color: #c4cbda;
+  border-color: var(--tempo-border);
 }
 .reading :is(.cell, .tagInp, .memo) {
   cursor: default;
@@ -2701,7 +2701,7 @@ button.viewAll:hover {
 .occupied span {
   border-radius: 8px;
   background: #fff1f2;
-  color: #b03245;
+  color: var(--tempo-danger);
   display: flex;
   align-items: center;
   gap: 4px;
@@ -2740,7 +2740,7 @@ button.viewAll:hover {
 .zone.busy {
   border-color: #d77584;
   background: #fff2f4;
-  color: #b03245;
+  color: var(--tempo-danger);
 }
 #floating {
   --color: #07865f;
@@ -2839,9 +2839,9 @@ button.viewAll:hover {
   border-color: #087f5e;
 }
 .zone.current.busy {
-  background: #b63249;
+  background: var(--tempo-danger);
   color: white;
-  border-color: #b63249;
+  border-color: var(--tempo-danger);
 }
 .sourceOnly #sourceBox {
   height: clamp(360px, calc(100dvh - 375px), 900px);
@@ -3378,7 +3378,7 @@ button.viewAll:hover {
 }
 .mdline.done .rowText {
   text-decoration: line-through;
-  color: #939bab;
+  color: var(--tempo-disabled);
 }
 .mdline.rule {
   border-bottom: 1px solid #ddd;
@@ -3494,7 +3494,7 @@ html {
   margin-top: 14px;
   font-size: 0.86rem;
   cursor: pointer;
-  color: #4a5067;
+  color: var(--tempo-muted);
 }
 #pop .titleOption input {
   width: 16px;
@@ -3543,7 +3543,7 @@ html {
 }
 .banner .mdline:first-child:not(.head) {
   font-size: 0.9rem;
-  color: #535d77;
+  color: var(--tempo-muted);
   font-weight: 550;
   margin-bottom: 7px;
   align-items: center;
@@ -3565,7 +3565,7 @@ html {
 }
 #paper .banner .mdline.h1 {
   padding-right: 9%;
-  color: #262b49;
+  color: var(--tempo-text);
 }
 @container (max-width:470px) {
   .banner:before {
@@ -3593,8 +3593,8 @@ html {
   }
 }
 #paper .boxText:not(.banner, .raw) {
-  border: 1px solid #e2e4ef;
-  background: #fafbfe;
+  border: 1px solid var(--tempo-border);
+  background: var(--tempo-surface);
 }
 #paper .boxText:not(.banner) .blockBody {
   padding: 14px 17px;
@@ -3605,7 +3605,7 @@ html {
   gap: 9px;
   margin: 12px 76px 0 18px;
   font-size: 0.82rem;
-  color: #676080;
+  color: var(--tempo-muted);
   font-weight: 600;
 }
 .bgInfo img {
@@ -3648,7 +3648,7 @@ body:not(.dragging) #paper .special .rowText {
   user-select: text;
 }
 #pop .bgField {
-  color: #586378;
+  color: var(--tempo-muted);
   font-size: 0.835rem;
   margin: 12px 0 6px;
 }
@@ -3660,9 +3660,9 @@ body:not(.dragging) #paper .special .rowText {
   gap: 4px;
 }
 #bgControls {
-  border: 1px solid #e1e4ef;
+  border: 1px solid var(--tempo-border);
   border-radius: 8px;
-  background: #fafbfd;
+  background: var(--tempo-surface);
   padding: 4px;
 }
 #bgControls img {
@@ -3692,13 +3692,13 @@ body:not(.dragging) #paper .special .rowText {
 /* Calendar memo cards — keep the existing calendar geometry and scroll inside the list. */
 .calendar .day.memoSelected { background: var(--accent); color: white; font-weight: 650; }
 .calendar .day.memoSelected.event:after { background: white; display: block; }
-.calendarMemos { border-top: 1px solid var(--line, #e4e7eb); margin-top: 10px; padding-top: 9px; }
+.calendarMemos { border-top: 1px solid var(--line, var(--tempo-border)); margin-top: 10px; padding-top: 9px; }
 .calendarMemoHead { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; font-size: .81rem; }
-.calendarMemoHead span { color: #707990; margin-left: auto; }
+.calendarMemoHead span { color: var(--tempo-muted); margin-left: auto; }
 .calendarMemoHead button { font-size: .75rem; padding: 2px 4px; }
 .calendarMemoList { display: grid; gap: 6px; max-height: 144px; overflow-y: auto; scrollbar-width: thin; margin-top: 7px; }
-.calendarMemoCard { background: var(--pale, #f4f6f7); border-radius: 8px; padding: 8px 10px; font-size: .82rem; overflow-wrap: anywhere; white-space: pre-wrap; }
-.calendarMemoEmpty { color: #707990; font-size: .8rem; text-align: center; margin: 8px 0; }
+.calendarMemoCard { background: var(--pale, var(--tempo-surface)); border-radius: 8px; padding: 8px 10px; font-size: .82rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+.calendarMemoEmpty { color: var(--tempo-muted); font-size: .8rem; text-align: center; margin: 8px 0; }
 #pop .calendarMemoOption { display: flex; align-items: center; flex-direction: row; gap: 8px; }
 #pop .calendarMemoOption input { width: auto; }
 #pop #eventName { width: 100%; resize: vertical; }

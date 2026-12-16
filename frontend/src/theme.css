@@ -1,0 +1,15 @@
+/* Tempo common light palette; keep original layout and content colors. */
+:root {
+  --tempo-bg: #ffffff;
+  --tempo-surface: #f6f8fa;
+  --tempo-text: #24292f;
+  --tempo-muted: #57606a;
+  --tempo-border: #d0d7de;
+  --tempo-hover: #eaeef2;
+  --tempo-active: #0969da;
+  --tempo-active-hover: #0757b9;
+  --tempo-active-soft: #ddf4ff;
+  --tempo-disabled: #afb8c1;
+  --tempo-danger: #cf222e;
+  --tempo-success: #1a7f37;
+}

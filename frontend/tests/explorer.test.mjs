@@ -19,7 +19,7 @@ test('folder tree prevents cycles, lists only direct children',()=>{
   assert.doesNotMatch(treeHTML(chapters,folders,new Set(),null,-1),/onerror/);
   assert.match(treeHTML(chapters,folders,new Set(['a','b']),null,-1),/&lt;img/);
   const html=explorerHTML(chapters,folders,'b',0,['c']);
-  assert.doesNotMatch(html,/<img/);assert.match(html,/aria-pressed="true"/);
+  assert.doesNotMatch(html,/<img/);assert.match(html,/class="explorerHomeMark"/);
 });
 
 test('named groups stay separate from default Moments and display indented children',()=>{
@@ -116,4 +116,19 @@ test('Chapter view switches between list, windows and summary with same Moment I
     assert.equal((html.match(/data-act="exView"/g)||[]).length,3);
     if(i===2)assert.match(html,/&lt;hello&gt;/);
   }
+});
+
+
+test('all Moments have Home buttons; only the pinned one is active, with view controls in the list header',()=>{
+ const folders=[{id:'c',name:'Chapter',collection:true,parentId:null}];
+ const moments=[{explorerId:'one',name:'First',folderId:'c',doc:{cards:[]}},{explorerId:'two',name:'Second',folderId:'c',doc:{cards:[]}}];
+ for(const view of [0,1,2]){
+   const html=explorerHTML(moments,folders,'c',1,[],view);
+   assert.equal((html.match(/class="explorerHomeMark"/g)||[]).length,2);
+   assert.match(html,/data-act="homePin" data-index="0" aria-pressed="false"/);
+   assert.match(html,/data-act="homePin" data-index="1" aria-pressed="true"/);
+   assert.doesNotMatch(explorerHTML(moments,folders,'c',null,[],view),/data-act="homePin" data-index="\d+" aria-pressed="true"/);
+   assert.match(html,/class="explorerListHeader"[^]*보기 옵션/);
+   assert.doesNotMatch(html.slice(0,html.indexOf('class="explorerListHeader"')),/data-act="exView"/);
+ }
 });

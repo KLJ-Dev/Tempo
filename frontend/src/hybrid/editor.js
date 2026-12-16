@@ -446,7 +446,7 @@ export function mountEditor() {
     const sep='<hr>';
     exMenu.innerHTML = t
       ? action('open',isFolder?(t.item.collection?'book':'folder'):'note','열기')+action('rename','edit','이름 바꾸기')+action('favorite','star',favorites.includes(target)?'즐겨찾기 해제':'즐겨찾기')+
-        (isFolder?sep+action('create','note','새 Moment')+action('newFolder','folder','새 폴더'):'')+sep+
+        (isFolder?sep+action('create','note','새 Moment')+action('newFolder','folder','새 폴더'):action('homePin','home',pinned===t.index?'Home 지정 해제':'Home으로 지정'))+sep+
         action('cut','scissors','잘라내기',t.item.collection===true)+action('copy','copy','복사',t.item.collection===true)+(isFolder?action('paste','clipboard','붙여넣기',!explorerClipboard):'')+sep+
         action('share','share','공유',true)+(isFolder?'':action('export','download','내보내기',true))+action('properties','info','속성')+sep+action('delete','trash','삭제')
       : (base ? action('create','note','새 Moment')+action('newFolder','folder','새 폴더')+sep+action('paste','clipboard','붙여넣기',!explorerClipboard) : action('newChapter','book','새 Chapter'))+sep+action('more','ellipsis','더보기');
@@ -505,6 +505,7 @@ export function mountEditor() {
       const name=window.prompt('이름 바꾸기',t.item.name)?.trim().slice(0,100);if(!name)return;
       exSnapshot();t.item.name=name;if(t.type==='moment'&&t.index===current)D.chapterName=name;exRefresh();return;
     }
+    if(action==='homePin'&&t.type==='moment'){exSnapshot();pinned=pinned===t.index?null:t.index;exRefresh();return;}
     if(action==='favorite'){exSnapshot();favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];exRefresh();return;}
     if(action==='cut'||action==='copy'){if(t.item.collection===true)return;explorerClipboard={id,cut:action==='cut'};toast(action==='cut'?'잘라냈습니다.':'복사했습니다.');return;}
     if(action==='properties'){window.alert((t.type==='folder'?(t.item.collection?'Chapter':'폴더'):'Moment')+' · '+t.item.name);return;}
