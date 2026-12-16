@@ -19,6 +19,7 @@ import { newTextBlock, removeBlock } from './blockLayout.js';
 import { CANVAS_VERSION, COLS, STEP, GAP, plain, initialHeight, migrateCanvas, insertTemplate, bottom, canPlace, moveRect, resizeRect, viewportRect, planInsertion, planResize } from './templateCanvas.js';
 import { pointerGhostRect } from './dragGeometry.js';
 import { snapPlacement, sameNeighborPlan, alignmentSegments } from './alignmentGuides.js';
+import { combineSelection, selectionBounds, rectangleSelection, planGroupMove } from './templateSelection.js';
 import { homeHTML, initChapterDialog, removeChapters } from './chapterHome.js';
 import scene from './cover.svg';
 
@@ -227,6 +228,8 @@ export function mountEditor() {
     rawOpen = false,
     showGuides = true,
     drag = null,
+    selectedTemplates = new Set(),
+    marquee = null,
     anchor,
     toastTimer,
     prevState = null,
@@ -430,13 +433,63 @@ export function mountEditor() {
   // Each text/template owns its content and stable ID; rows only own placement.
   const story=()=>D.story;
   function setBody(c,value){c.text=value;}
+  function paintSelection(){
+    selectedTemplates=new Set([...selectedTemplates].filter(id=>editing&&!atChapters&&card(id)));
+    for(const el of $$('.canvasItem',paper)){
+      el.classList.toggle('selectedTemplate',selectedTemplates.has(el.dataset.object));
+    }
+    const button=$('[data-act=deleteSelection]');
+    if(button){
+      button.hidden=!selectedTemplates.size;
+      button.setAttribute('aria-label',selectedTemplates.size+'개 선택 템플릿 삭제');
+      button.title=selectedTemplates.size+'개 선택 템플릿 삭제';
+      button.lastElementChild.textContent=selectedTemplates.size+'개';
+    }
+  }
+  function selectTemplates(ids,mode='replace'){
+    selectedTemplates=combineSelection(selectedTemplates,ids,mode);
+    paintSelection();
+  }
+  function selectionMode(e){return e.ctrlKey||e.metaKey?'toggle':e.shiftKey?'add':'replace';}
+  function focusCanvas(){$('.canvasSurface',paper)?.focus({preventScroll:true});}
+  function startMarquee(e,surface){
+    const b=rect(surface);
+    marquee={surface,pid:e.pointerId,sx:e.clientX-b.left,sy:e.clientY-b.top,x:e.clientX,y:e.clientY,mode:selectionMode(e),previous:new Set(selectedTemplates),live:false};
+    closePop();
+    if(marquee.mode==='replace')selectTemplates([]);
+    focusCanvas();e.preventDefault();surface.setPointerCapture(e.pointerId);
+  }
+  function paintMarquee(){
+    const m=marquee;if(!m||!m.live)return;const b=rect(m.surface);
+    const x=Math.max(b.left,Math.min(b.right,m.x)),y=Math.max(b.top,Math.min(b.bottom,m.y));
+    const startX=b.left+m.sx,startY=b.top+m.sy;
+    const area={left:Math.min(startX,x),top:Math.min(startY,y),width:Math.abs(x-startX),height:Math.abs(y-startY)};
+    if(!m.overlay){
+      m.overlay=document.createElement('div');m.overlay.className='selectionMarquee';m.overlay.setAttribute('aria-hidden','true');
+      $('#floating').append(m.overlay);
+    }
+    Object.assign(m.overlay.style,{left:area.left+'px',top:area.top+'px',width:area.width+'px',height:area.height+'px'});
+    const hits=rectangleSelection($$('.canvasItem',paper).map(el=>({id:el.dataset.object,rect:rect(el)})),area);
+    selectedTemplates=combineSelection(m.previous,hits,m.mode);paintSelection();
+  }
+  function finishMarquee(cancel=false){
+    const m=marquee;if(!m)return;
+    marquee=null;m.overlay?.remove();
+    if(cancel){selectedTemplates=m.previous;paintSelection();}
+    if(m.live){swallow=true;setTimeout(()=>swallow=false,60);}
+  }
+  function selectionDelete(a){
+    if(!editing||atChapters||!selectedTemplates.size)return;
+    showPop(a,'선택한 템플릿을 삭제할까요?',
+      '<p>선택한 '+selectedTemplates.size+'개 템플릿과 내용을 삭제합니다. 실행 취소로 복원할 수 있습니다.</p><div class="popRow"><button class="flat" data-act="close">취소</button><button class="btn danger" data-act="deleteSelectionYes">삭제</button></div>');
+  }
   function itemHTML(c){
     const handles=editing?['n','ne','e','se','s','sw','w','nw'].map(dir=>'<button class="edge e-'+dir+'" data-canvas-resize="'+E(c.id)+'" data-dir="'+dir+'" title="크기 조절" aria-label="'+E(label(c))+' '+dir+' 크기 조절"></button>').join(''):'';
     const r=c.placement;
     return '<section class="object canvasItem'+(plain(c)?' canvasText'+(r.h*STEP-GAP<32?' compactText':''):'')+'" data-object="'+E(c.id)+'" style="left:'+r.x/COLS*100+'%;top:'+r.y*STEP+'px;width:calc('+r.w/COLS*100+'% - '+GAP+'px);height:'+(r.h*STEP-GAP)+'px">' +cardHTML(c)+handles+'</section>';
   }
   function flowHTML(){
-    return '<div class="canvasSurface" style="height:'+Math.max(120,bottom(D.cards)*STEP+(editing?160:8))+'px">'+D.cards.map(itemHTML).join('')+'</div>';
+    return '<div class="canvasSurface" tabindex="0" aria-label="템플릿 배치 영역" style="height:'+Math.max(120,bottom(D.cards)*STEP+(editing?160:8))+'px">'+D.cards.map(itemHTML).join('')+'</div>';
   }
   function layout(){
     if(atChapters)return;
@@ -487,6 +540,7 @@ export function mountEditor() {
     paper.style.zoom = String(zoomPercent(D.zoom) / 100);
     paper.style.setProperty('--tempo-canvas-zoom',paper.style.zoom);
     if (atChapters) {
+      selectedTemplates.clear();
       paper.innerHTML = '';
       $('#chapterHome').innerHTML = homeHTML(chapters, pinned, managingChapters, selectedChapters);
       sidebar();
@@ -505,12 +559,13 @@ export function mountEditor() {
     for (const b of $$('.switchBtn'))
       b.setAttribute('aria-pressed', String((b.dataset.act === 'raw') === rawOpen));
     $('#viewActions').innerHTML = editing
-      ? `${bIcon('chapterSettings', 'gear', '챕터 설정')}<button class="btn primary" data-act="finish">${I('check')}완료</button>`
+      ? `<button class="btn selectedDelete" data-act="deleteSelection" hidden>${I('trash',16)}<span></span></button>${bIcon('chapterSettings', 'gear', '챕터 설정')}<button class="btn primary" data-act="finish">${I('check')}완료</button>`
       : bIcon('chapterMenu', 'ellipsis', '챕터 메뉴', 'aria-expanded="false"');
     $('#viewActions').hidden = false;
     paper.className = 'newCanvas ' + (showGuides ? 'guides' : '');
     paper.innerHTML = '<article data-id="story" class="story templateStory">' + flowHTML() + '</article>';
     paintColumnSelection();
+    paintSelection();
     if (!editing && !quick) $$('.check', paper).forEach((e) => e.setAttribute('aria-disabled', 'true'));
     sidebar();
     historyButtons();
@@ -531,6 +586,7 @@ export function mountEditor() {
     undo = [];
     redo = [];
     editing = true;
+    selectedTemplates.clear();
     render();
     if (!where) {
       const el = $('.rowText,.rawInput', paper);
@@ -539,6 +595,8 @@ export function mountEditor() {
   }
   function endEdit(save) {
     if (drag) cancelDrag();
+    finishMarquee(true);
+    selectedTemplates.clear();
     commitLive();
     closePop();
     const old = prevState;
@@ -874,6 +932,14 @@ export function mountEditor() {
     const p=d.dir?resizeRect(d.c,d.start,d.dir,dx,dy):moveRect(d.c,d.start,dx,dy);
     const inside=d.y>=rect($('#bar')).bottom&&d.x>=base.left&&d.x<=base.right&&d.y>=base.top;
     const allowed=d.dir?d.y>=rect($('#bar')).bottom&&d.x>=base.left-20&&d.x<=base.right+20:inside;
+    if(d.groupIds){
+      const bounds={...d.groupStart,x:d.groupStart.x+Math.round(dx),y:d.groupStart.y+Math.round(dy)};
+      const plan=allowed?planGroupMove(D.cards,d.groupIds,dx,dy):null;
+      if(!plan)return {p:bounds,r:viewportRect(bounds,base,scale),valid:false};
+      const others=D.cards.filter(c=>!d.groupIds.has(c.id));
+      return {...plan,r:viewportRect(plan.p,base,scale),valid:true,
+        guides:d.altKey?[]:alignmentSegments(others,{id:'__selected__'},plan,base,scale,undefined)};
+    }
     if(!allowed)return {p,r:viewportRect(p,base,scale),valid:false};
     const pointer={x:(d.x-base.left)/cellX,y:(d.y-base.top)/cellY};
     const planFor=proposed=>d.dir?planResize(D.cards,d.c,proposed):planInsertion(D.cards,d.c,proposed,pointer);
@@ -908,6 +974,18 @@ export function mountEditor() {
     }));
   }
   function paintCanvasTarget(d,q){
+    if(d.groupIds){
+      if(!d.groupTargets)d.groupTargets=new Map();
+      const base=canvasBase(),scale=zoomPercent(D.zoom)/100;
+      for(const id of d.groupIds){
+        let el=d.groupTargets.get(id);
+        if(!el){el=document.createElement('div');el.className='flowTarget';el.setAttribute('aria-hidden','true');$('#floating').prepend(el);d.groupTargets.set(id,el);}
+        const p=q?.valid&&q.positions?.get(id);
+        el.hidden=!p;
+        if(p&&base){const r=viewportRect(p,base,scale);Object.assign(el.style,{transform:'translate3d('+r.left+'px,'+r.top+'px,0)',width:r.width+'px',height:r.height+'px'});}
+      }
+      return;
+    }
     if(!q?.valid||d.dir){if(d.targetHighlight)d.targetHighlight.hidden=true;return;}
     if(!d.targetHighlight){const el=document.createElement('div');el.className='flowTarget';el.setAttribute('aria-hidden','true');$('#floating').prepend(el);d.targetHighlight=el;}
     const r=q.r,el=d.targetHighlight;el.hidden=false;el.style.transform='translate3d('+r.left+'px,'+r.top+'px,0)';el.style.width=r.width+'px';el.style.height=r.height+'px';
@@ -917,7 +995,7 @@ export function mountEditor() {
       const el=document.createElement('div');
       el.className='flowGhost'+(d.dir?' resizing':'');
       el.setAttribute('aria-hidden','true');
-      el.innerHTML='<div class="flowGhostHead">'+I(defs[d.c.kind]?.[2]||'note',16)+'<b>'+E(label(d.c))+'</b></div>';
+      el.innerHTML='<div class="flowGhostHead">'+I(defs[d.c.kind]?.[2]||'note',16)+'<b>'+E(d.groupIds?d.groupIds.size+'개 템플릿':label(d.c))+'</b></div>';
       $('#floating').append(el);
       d.ghost=el;
     }
@@ -932,7 +1010,7 @@ export function mountEditor() {
     const surface=$('.canvasSurface',paper);if(!surface)return;
     let max=bottom(D.cards);
     for(const c of D.cards){
-      if(c===d.c)continue;
+      if(c===d.c||d.groupIds?.has(c.id))continue;
       const p=q?.valid&&q.positions?.get(c.id)||c.placement;
       const el=d.previewNodes?.get(c.id);if(!el||!p)continue;
       const key=[p.x,p.y,p.w,p.h].join(':');
@@ -964,7 +1042,7 @@ export function mountEditor() {
     drag = null;
     cancelAnimationFrame(dragPreviewFrame);dragPreviewFrame=0;
     $('#floating').innerHTML = '';
-    d.el.classList.remove('moving');
+    for(const el of d.movingNodes||[d.el])el.classList.remove('moving');
     document.body.classList.remove('dragging','inserting');
     delete document.body.dataset.resizeDirection;
     if (!d.live) return;
@@ -985,7 +1063,8 @@ export function mountEditor() {
     if(d.dir)document.body.dataset.resizeDirection=d.dir;
     else delete document.body.dataset.resizeDirection;
     document.body.classList.add('dragging');
-    d.el.classList.add('moving');
+    d.movingNodes=d.groupIds?$$('.canvasItem',paper).filter(el=>d.groupIds.has(el.dataset.object)):[d.el];
+    for(const el of d.movingNodes)el.classList.add('moving');
     d.previewNodes=new Map($$('.canvasItem',paper).map(el=>[el.dataset.object,el]));
     d.previewKeys=new Map(D.cards.map(c=>[c.id,[c.placement.x,c.placement.y,c.placement.w,c.placement.h].join(':')]));
     document.body.classList.add('inserting');
@@ -1015,8 +1094,26 @@ export function mountEditor() {
       finishDrag();
       return;
     }
-    const a = e.target.closest('[data-grab],[data-canvas-resize]');
-    if (!editing || !a || drag || e.button !== 0) return;
+    if(!editing||atChapters||drag||marquee||e.button!==0)return;
+    const surface=e.target.closest('.canvasSurface');
+    if(!surface)return;
+    const object=e.target.closest('.canvasItem');
+    if(!object){startMarquee(e,surface);return;}
+    const a=e.target.closest('[data-grab],[data-canvas-resize]');
+    const mode=selectionMode(e),id=object.dataset.object;
+    const interactive=e.target.closest('input,select,textarea,button,a,[data-db-col]');
+    if(mode!=='replace'&&(!interactive||a)){
+      e.preventDefault();closePop();selectTemplates([id],mode);focusCanvas();return;
+    }
+    if(!a){
+      if(!interactive)selectTemplates([id]);
+      return;
+    }
+    const resize=a.hasAttribute('data-canvas-resize');
+    if(resize||!selectedTemplates.has(id))selectTemplates([id]);
+    const groupIds=!resize&&selectedTemplates.size>1?new Set(selectedTemplates):null;
+    const groupStart=groupIds?selectionBounds(D.cards,groupIds):null;
+
     e.preventDefault();
     closePop();
     commitLive();
@@ -1024,7 +1121,8 @@ export function mountEditor() {
     drag = {
       el,
       c: card(el.dataset.object),
-      r: rect(el),
+      r: groupStart?viewportRect(groupStart,canvasBase(),zoomPercent(D.zoom)/100):rect(el),
+      groupIds,groupStart,
       x: e.clientX,
       y: e.clientY,
       sx: e.clientX,
@@ -1038,6 +1136,11 @@ export function mountEditor() {
     a.setPointerCapture(e.pointerId);
   });
   listen(document, 'pointermove', (e) => {
+    if(marquee&&marquee.pid===e.pointerId){
+      const m=marquee,b=rect(m.surface);m.x=e.clientX;m.y=e.clientY;
+      if(!m.live&&Math.hypot(m.x-b.left-m.sx,m.y-b.top-m.sy)>=4)m.live=true;
+      paintMarquee();return;
+    }
     const d = drag;
     if (!d || (!d.armed && d.pid !== e.pointerId)) return;
     d.x = e.clientX;
@@ -1048,6 +1151,7 @@ export function mountEditor() {
     queueDragPreview();
   });
   listen(document, 'pointerup', (e) => {
+    if(marquee&&marquee.pid===e.pointerId){marquee.x=e.clientX;marquee.y=e.clientY;paintMarquee();finishMarquee();return;}
     const d = drag;
     if (!d || d.armed || d.pid !== e.pointerId) return;
     if (d.live) {
@@ -1058,11 +1162,11 @@ export function mountEditor() {
       finishDrag();
     } else finishDrag();
   });
-  listen(document,'lostpointercapture',e=>{if(drag?.pid===e.pointerId)cancelDrag();});
+  listen(document,'lostpointercapture',e=>{if(drag?.pid===e.pointerId)cancelDrag();if(marquee?.pid===e.pointerId)finishMarquee(true);});
   listen(document,'keydown',e=>{if(drag&&e.key==='Alt'){e.preventDefault();drag.altKey=true;queueDragPreview();}});
   listen(document,'keyup',e=>{if(drag&&e.key==='Alt'){e.preventDefault();drag.altKey=false;queueDragPreview();}});
-  listen(window, 'blur', cancelDrag);
-  listen(document, 'pointercancel', cancelDrag);
+  listen(window, 'blur', ()=>{cancelDrag();finishMarquee(true);});
+  listen(document, 'pointercancel', e=>{if(drag?.pid===e.pointerId)cancelDrag();if(marquee?.pid===e.pointerId)finishMarquee(true);});
   function keyMove(el,key){
     const c=card(el.closest('.object').dataset.object),dx=(key==='ArrowRight'?1:key==='ArrowLeft'?-1:0),dy=(key==='ArrowDown'?1:key==='ArrowUp'?-1:0),dir=el.dataset.dir;
     const p=dir?resizeRect(c,c.placement,dir,dx,dy):moveRect(c,c.placement,dx,dy);
@@ -1198,6 +1302,12 @@ export function mountEditor() {
       return;
     }
     if (!inside) closePop();
+    if(act==='deleteSelection'){selectionDelete(a);return;}
+    if(act==='deleteSelectionYes'){
+      if(!editing||atChapters||!selectedTemplates.size)return;
+      const ids=new Set(selectedTemplates);closePop();selectedTemplates.clear();
+      change(()=>{D.cards=D.cards.filter(c=>!ids.has(c.id));});focusCanvas();return;
+    }
     if (act.startsWith('column') && c?.kind==='databox') {
       if(!editing||c.columnsLocked===true)return;
       if(act==='columnSettings'){const key=a.dataset.dbKey,info=columnInfo(c,key);if(!info)return;selectColumn(c,key);showPop(a,'열 상세 설정',designForm(info.name,columnDesign(c,key),columnWidth(c,key)));pop.dataset.id=c.id;draftColumn={key};return;}
@@ -1787,6 +1897,7 @@ export function mountEditor() {
     const el = e.target,
       ctrl = e.ctrlKey || e.metaKey;
     if (e.key === 'Escape') {
+      if(marquee){finishMarquee(true);e.preventDefault();return;}
       if (drag) {
         cancelDrag();
         return;
@@ -1800,6 +1911,7 @@ export function mountEditor() {
         return;
       }
       if (atChapters && managingChapters) { managingChapters = false; selectedChapters.clear(); render(); return; }
+      if(editing&&selectedTemplates.size){selectTemplates([]);e.preventDefault();return;}
       if (editing) toast('완료로 저장하거나 챕터 설정에서 수정을 취소하세요.');
       return;
     }
@@ -1814,6 +1926,11 @@ export function mountEditor() {
       e.preventDefault();
       endEdit(true);
       return;
+    }
+    const typing=el.closest('input,textarea,select,[contenteditable="true"],[contenteditable="plaintext-only"]');
+    if(editing&&!atChapters&&pop.hidden&&!typing){
+      if(ctrl&&e.key.toLowerCase()==='a'){e.preventDefault();selectTemplates(D.cards.map(c=>c.id));focusCanvas();return;}
+      if(e.key==='Delete'&&selectedTemplates.size){e.preventDefault();selectionDelete($('[data-act=deleteSelection]'));return;}
     }
     if (el.matches('input,textarea')) {
       if (e.key === 'Enter' && el.matches('input')) {
@@ -1832,6 +1949,12 @@ export function mountEditor() {
     const row = el.closest('.rowText');
     if (row && editing) {
       textKeys(e, row);
+      return;
+    }
+    if(editing&&selectedTemplates.size>1&&el.matches('[data-grab],.canvasSurface')&&e.key.startsWith('Arrow')){
+      const dx=(e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0),dy=(e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0);
+      e.preventDefault();const plan=planGroupMove(D.cards,selectedTemplates,dx,dy);
+      if(plan){change(()=>{for(const c of D.cards){const r=plan.positions.get(c.id);if(r)c.placement={...r};}});focusCanvas();}
       return;
     }
     if (el.matches('[data-grab],[data-canvas-resize]') && e.key.startsWith('Arrow')) {
@@ -1864,6 +1987,7 @@ export function mountEditor() {
     () => {
       if (!pop.hidden) placePop();
       if (drag?.live) queueDragPreview();
+      if(marquee?.live)paintMarquee();
     },
     { passive: true },
   );
@@ -1880,7 +2004,7 @@ export function mountEditor() {
     lifecycle.abort();
     clearInterval(standardClock);
     $('#floating').innerHTML='';
-    drag = null;
+    drag = null;marquee=null;selectedTemplates.clear();
     observer.disconnect();
     cancelAnimationFrame(resizeFrame);
     cancelAnimationFrame(dragPreviewFrame);
