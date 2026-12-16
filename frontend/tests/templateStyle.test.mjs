@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeStyle, styleAttributes, sideMargin, propertiesHTML } from '../src/hybrid/templateStyle.js';
+import { normalizeStyle, styleAttributes, sideMargin, propertiesHTML, resolveBorderLines, toggleBorderLine } from '../src/hybrid/templateStyle.js';
 import { resizeRect, planResize, planInsertion, canPlace } from '../src/hybrid/templateCanvas.js';
 
 test('기존 스타일 유지 및 공통 속성 입력값 검증',()=>{
@@ -49,4 +49,32 @@ test('공통 속성 분류와 해당 템플릿 기능을 동일 레벨의 독립
   assert.match(html,/data-style-panel="basic" >/);
   assert.doesNotMatch(html,/날짜 메모|전용 설정|공통 속성/);
   assert.doesNotMatch(propertiesHTML({kind:'timer'},'Timer'),/data-tab="connection"/);
+});
+
+
+test('기존 테두리에서 방향별 선으로 전환하여 독립 스타일 및 내부선을 저장한다',()=>{
+  const b=normalizeStyle({border:{kind:'dashed',color:'#112233',width:2,sides:['top','right']}}).border;
+  const old=resolveBorderLines(b,true);
+  assert.deepEqual(old.top,{kind:'dashed',color:'#112233',width:2});
+  assert.equal(old.left.width,0);
+  assert.equal(old.horizontal,undefined);
+  let lines=toggleBorderLine(old,'left',{kind:'solid',width:3,color:'#123456'});
+  lines=toggleBorderLine(lines,'horizontal',{kind:'dotted',width:1,color:'#654321'});
+  const {css,classes}=styleAttributes({border:{...b,edges:lines}});
+  assert.match(css,/border-top:2px dashed #112233/);
+  assert.match(css,/border-left:3px solid #123456/);
+  assert.match(css,/--template-border-horizontal:1px dotted #654321/);
+  assert.match(classes,/customInnerHorizontal/);
+  assert.equal(toggleBorderLine(lines,'left',lines.left).left.width,0);
+  assert.equal(lines.left.width,3);
+});
+
+test('테두리 선택 UI는 일반 템플릿에서 안쪽선을 비활성화한다',()=>{
+  const plain=propertiesHTML({kind:'markdown'},'텍스트');
+  const table=propertiesHTML({kind:'databox'},'DataBox');
+  assert.match(plain,/data-border-preset="inside" disabled/);
+  assert.doesNotMatch(table,/data-border-preset="inside" disabled/);
+  assert.match(table,/class="borderPreviewHit hit-horizontal"/);
+  assert.doesNotMatch(plain,/class="borderPreviewHit hit-horizontal"/);
+  assert.match(plain,/data-border-side="top"/);
 });
