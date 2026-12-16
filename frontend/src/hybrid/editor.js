@@ -23,7 +23,7 @@ import { combineSelection, selectionBounds, rectangleSelection, planGroupMove } 
 import { initChapterDialog, removeChapters } from './chapterHome.js';
 import { newId, normalizeExplorer, migrateChapterRoots, reorderChapters, descendants, canMoveFolder, collectionTreeHTML, favoriteHeaderHTML, treeMenuButtonHTML, socialNavHTML, johnnyPopupHTML, explorerHTML } from './explorer.js';
 import scene from './cover.svg';
-import { propertiesHTML, readProperties, styleAttributes, sideMargin } from './templateStyle.js';
+import { propertiesHTML, readProperties, styleAttributes, sideMargin, updateBorderEditor } from './templateStyle.js';
 
 export function mountEditor() {
   const lifecycle = new AbortController();
@@ -2175,6 +2175,7 @@ export function mountEditor() {
       else placePop();
     }
   }, { passive: true });
+  listen(pop,'click',e=>updateBorderEditor(pop,e));
   listen(pop,'change',e=>{
     const key=e.target.id;
     if(['styleBorder','styleBackground','styleFont'].includes(key)){

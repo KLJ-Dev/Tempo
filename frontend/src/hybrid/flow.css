@@ -864,3 +864,49 @@ body #workspace{width:min(calc(100% - clamp(16px,4%,48px)),calc(100% - var(--tem
 #pop, #exportDialog, #explorerMenu, #chapterDialog { background: var(--tempo-surface); border-color: var(--tempo-border); color: var(--tempo-text); }
 #pop :is(input:not([type=checkbox]):not([type=radio]):not([type=color]), textarea, select), #chapterDialog input:not([type=radio]):not([type=checkbox]) { background: var(--tempo-bg); border-color: var(--tempo-border); color: var(--tempo-text); }
 :is(button,input,textarea,select,[tabindex]):focus-visible { outline-color: var(--tempo-active); }
+
+/* Tempo border editor: selectable brush and directly editable preview. */
+#pop .borderEditor{display:grid;grid-template-columns:minmax(86px,.8fr) minmax(0,1.4fr);gap:12px}
+#pop .borderBrush,#pop .borderArea{display:flex;flex-direction:column;gap:8px;min-width:0}
+#pop .borderBrush>strong,#pop .borderArea>strong{font-size:12px;color:var(--tempo-text,#24292f)}
+#pop .borderStyles{display:grid;grid-template-columns:1fr;gap:3px}
+#pop .borderStyles button{display:grid;align-items:center;min-height:20px;padding:4px 6px;border:1px solid transparent;background:transparent;border-radius:5px}
+#pop .borderStyles button[aria-pressed=true],#pop .borderDirection[aria-pressed=true]{background:var(--pale);border-color:var(--accent);color:var(--accent)}
+#pop .borderStyles button span{display:block;width:100%}
+#pop .borderPresets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#pop .borderPresets button,#pop .borderDirection{display:grid;place-items:center;gap:3px;padding:4px;min-width:0;border:1px solid var(--tempo-border);border-radius:6px;background:transparent;color:inherit}
+#pop .borderPresets small{font-size:11px;white-space:nowrap}
+#pop .borderGlyph{display:block;width:22px;height:22px;border:1px solid #aeb6bf;background:linear-gradient(#d0d7de,#d0d7de) center/1px 100% no-repeat,linear-gradient(#d0d7de,#d0d7de) center/100% 1px no-repeat;border-radius:2px}
+#pop .glyph-outline{border:2px solid currentColor}
+#pop .glyph-inside{background:linear-gradient(currentColor,currentColor) center/1px 100% no-repeat,linear-gradient(currentColor,currentColor) center/100% 1px no-repeat}
+#pop .glyph-top{border-top:2px solid currentColor}
+#pop .glyph-bottom{border-bottom:2px solid currentColor}
+#pop .glyph-left{border-left:2px solid currentColor}
+#pop .glyph-right{border-right:2px solid currentColor}
+#pop .glyph-horizontal{background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat}
+#pop .glyph-vertical{background:linear-gradient(currentColor,currentColor) center/2px 100% no-repeat}
+#pop .borderPreviewGrid{display:grid;grid-template-columns:32px minmax(0,1fr);grid-template-rows:132px 32px;gap:7px}
+#pop .borderVerticalTools,#pop .borderHorizontalTools{display:flex;justify-content:space-between;gap:2px}
+#pop .borderVerticalTools{flex-direction:column}
+#pop .borderHorizontalTools{grid-column:2}
+#pop .borderDirection{width:32px;height:32px}
+#pop .borderDirection:disabled,#pop .borderPresets button:disabled{opacity:.35;cursor:default}
+#pop .borderPreview{position:relative;border:1px solid var(--tempo-border);border-radius:6px;display:grid;place-items:center;background:#fff;min-width:0}
+#pop .borderPreviewText{font-size:11px;color:#57606a;pointer-events:none}
+#pop .borderPreviewHit{position:absolute;padding:0;min-width:0;min-height:0;border:0;border-radius:0;background:transparent;display:block}
+#pop .borderPreviewHit:after{content:"";position:absolute;pointer-events:none}
+#pop :is(.hit-top,.hit-bottom,.hit-horizontal){left:6px;right:6px;height:13px}
+#pop .hit-top{top:0}#pop .hit-bottom{bottom:0}#pop .hit-horizontal{top:calc(50% - 6px)}
+#pop :is(.hit-top,.hit-bottom,.hit-horizontal):after{left:0;right:0;top:50%;border-top:var(--preview-line)}
+#pop :is(.hit-left,.hit-right,.hit-vertical){top:6px;bottom:6px;width:13px}
+#pop .hit-left{left:0}#pop .hit-right{right:0}#pop .hit-vertical{left:calc(50% - 6px)}
+#pop :is(.hit-left,.hit-right,.hit-vertical):after{top:0;bottom:0;left:50%;border-left:var(--preview-line)}
+#pop .borderPreviewHit:hover{background:#0969da12}
+#pop .borderPreviewHit:focus-visible{outline:2px solid var(--accent);z-index:1}
+.widget.databox.customInnerHorizontal .dataGrid .tableRow{border-bottom:var(--template-border-horizontal)}
+.widget.databox.customInnerHorizontal .dataGrid .tableRow:last-of-type,.widget.databox.customInnerHorizontal .dataGrid .tableRow:has(+ .edgeRowAdd){border-bottom:0}
+.widget.databox.customInnerVertical .dataGrid .tableRow :is(.dbColumnHead,.dbValue):has(+ :is(.dbColumnHead,.dbValue)){border-right:var(--template-border-vertical);border-radius:0;align-self:stretch}
+.widget.databox.customInnerHorizontal .linkedTable tr:not(:last-child)>:is(th,td),.widget.databox.customInnerHorizontal .linkedTable thead th{border-bottom:var(--template-border-horizontal)}
+.widget.databox.customInnerHorizontal .linkedTable tbody tr:last-child>td{border-bottom:0}
+.widget.databox.customInnerVertical .linkedTable tr>:is(th,td):has(+ :is(th,td):not(:empty)){border-right:var(--template-border-vertical)}
+@media(max-width:360px){#pop .borderEditor{grid-template-columns:1fr}#pop .borderStyles{grid-template-columns:repeat(2,minmax(0,1fr))}}
