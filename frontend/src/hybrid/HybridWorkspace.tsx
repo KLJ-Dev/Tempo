@@ -59,20 +59,6 @@ export default function HybridWorkspace() {
         </header>
         <main id="chapterHome" hidden></main>
         <dialog id="chapterDialog" aria-labelledby="newTitle"></dialog>
-        <dialog id="exportDialog" aria-labelledby="exportDialogTitle" aria-describedby="exportDialogInfo">
-          <div className="exportDialogHeader">
-            <h2 id="exportDialogTitle">내보내기</h2>
-            <button id="exportDialogClose" type="button" className="icon" aria-label="닫기" autoFocus>
-              <span data-i="close" aria-hidden="true"></span>
-            </button>
-          </div>
-          <p id="exportDialogInfo">내보내기 기능은 준비 중입니다.</p>
-          <div className="exportOptions" role="group" aria-label="내보내기 형식">
-            <button type="button" disabled><span data-i="table" aria-hidden="true"></span>Excel (.xlsx)</button>
-            <button type="button" disabled><span data-i="code" aria-hidden="true"></span>HTML (.html)</button>
-            <button type="button" disabled><span data-i="note" aria-hidden="true"></span>Notion</button>
-          </div>
-        </dialog>
         <main id="workspace">
           <div id="editing">
             <section id="paper" className="m2" aria-label="기록 본문"></section>
@@ -81,6 +67,20 @@ export default function HybridWorkspace() {
           <input type="file" accept="image/png,image/jpeg,image/webp" id="upload" hidden />
         </main>
       </div>
+      <dialog id="exportDialog" aria-labelledby="exportDialogTitle" aria-describedby="exportDialogInfo">
+        <div className="exportDialogHeader">
+          <h2 id="exportDialogTitle">내보내기</h2>
+          <button id="exportDialogClose" type="button" className="icon" aria-label="닫기">
+            <span data-i="close" aria-hidden="true"></span>
+          </button>
+        </div>
+        <p id="exportDialogInfo">내보내기 기능은 준비 중입니다.</p>
+        <div className="exportOptions" role="group" aria-label="내보내기 형식">
+          <button type="button" disabled><span data-i="table" aria-hidden="true"></span>Excel (.xlsx)</button>
+          <button type="button" disabled><span data-i="code" aria-hidden="true"></span>HTML (.html)</button>
+          <button type="button" disabled><span data-i="note" aria-hidden="true"></span>Notion</button>
+        </div>
+      </dialog>
       <div id="pop" hidden></div>
       <div id="toast" role="status" aria-live="polite"></div>
       <div id="floating"></div>

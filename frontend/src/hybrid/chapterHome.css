@@ -238,8 +238,7 @@
   border-radius: 2px;
   height: 0.58em;
 }
-body:has(#chapterDialog[open]),
-body:has(#exportDialog[open]) {
+body:has(#chapterDialog[open]) {
   overflow: hidden;
 }
 #chapterDialog {
@@ -516,20 +515,21 @@ body:has(#exportDialog[open]) {
 
 .snapshotCanvas{position:relative;display:block;height:100%;min-height:0}.snapshotPlace{position:absolute;display:block;box-sizing:border-box;padding:0 1px 1px 0;overflow:hidden}.snapshotPlace>.snapshotBlock{display:block;float:none!important;box-sizing:border-box;width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:.25em;overflow:hidden}.snapshotText>.snapshotBlock{border:0;background:transparent;padding:0}.snapshotText strong{margin:0;font-size:1em;font-weight:500}
 
-/* The Moment export choices open independently from the action menu. */
+/* The export choices are anchored beside the Moment action menu. */
 #exportDialog {
-  width: min(400px, calc(100vw - 32px));
+  position: fixed;
+  z-index: 51;
+  margin: 0;
+  width: min(240px, calc(100vw - 20px));
   max-width: none;
-  max-height: calc(100dvh - 32px);
-  padding: 22px;
-  border: 0;
-  border-radius: 18px;
+  max-height: calc(100dvh - 20px);
+  overflow-y: auto;
+  padding: 14px;
+  border: 1px solid #e1e3eb;
+  border-radius: 15px;
   color: var(--ink);
   background: #fff;
-  box-shadow: 0 20px 70px #0c213840;
-}
-#exportDialog::backdrop {
-  background: #17233866;
+  box-shadow: 0 8px 36px #24274220, 0 2px 8px #28344908;
 }
 .exportDialogHeader {
   display: flex;
@@ -538,12 +538,12 @@ body:has(#exportDialog[open]) {
   gap: 12px;
 }
 .exportDialogHeader h2 {
-  font-size: 20px;
+  font-size: 16px;
 }
 #exportDialogInfo {
-  margin: 4px 0 16px;
+  margin: 4px 0 12px;
   color: var(--grey);
-  font-size: 14px;
+  font-size: 13px;
 }
 .exportOptions {
   display: grid;
@@ -551,7 +551,7 @@ body:has(#exportDialog[open]) {
 }
 .exportOptions button {
   width: 100%;
-  min-height: 46px;
+  min-height: 40px;
   justify-content: flex-start;
   gap: 10px;
   padding: 10px 12px;
