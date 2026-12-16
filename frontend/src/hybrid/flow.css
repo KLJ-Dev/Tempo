@@ -810,3 +810,10 @@ body #workspace{width:calc(100% - clamp(16px,4%,48px));max-width:none}
 .canvasItem .edge:is(.e-n,.e-s){left:12px;right:12px}
 .canvasItem .edge:is(.e-w,.e-e){top:12px;bottom:12px}
 .canvasItem .edge:is(.e-ne,.e-se,.e-sw,.e-nw){z-index:8}
+
+/* Editor-only, transient desktop-style selection. */
+.canvasSurface:focus{outline:none}
+.editing .canvasItem.selectedTemplate{outline:2px solid #3b82f6;outline-offset:1px;border-radius:5px}
+.selectionMarquee{position:fixed;z-index:5;pointer-events:none;border:1px solid #3b82f6;background:#3b82f61a;box-sizing:border-box}
+#viewActions .selectedDelete{color:var(--accent);background:var(--pale);gap:5px}
+#viewActions .selectedDelete[hidden]{display:none!important}
