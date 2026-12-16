@@ -43,7 +43,7 @@ export function selectDataBoxFormat(data:PreviewContent,format:'TABLE'|'IMAGE'):
  return {...data,format,columns:format==='TABLE'?[{id:id(),name:'Column 1',type:'TEXT'},{id:id(),name:'Column 2',type:'TEXT'}]:[],rows:[]};
 }
 export const newChapter = (name: string, sortOrder: number): Chapter => ({chapterId:id(),userId:null,name,description:'',sortOrder,updatedAt:new Date().toISOString(),grid:{...DEFAULT_GRID}});
-export const newMoment = (chapterId: string, sortOrder: number, grid: GridSettings=DEFAULT_GRID): Moment => ({momentId:id(),chapterId,name:'새 Moment',sortOrder,gridColumns:grid.columns,gridRows:grid.rows,gridScale:grid.scale,style:{}});
+export const newMoment = (chapterId: string, sortOrder: number, grid: GridSettings=DEFAULT_GRID): Moment => ({momentId:id(),chapterId,name:'새 Group',sortOrder,gridColumns:grid.columns,gridRows:grid.rows,gridScale:grid.scale,style:{}});
 export function newTemplate(moment: Moment, kind: TemplateType, siblings: TemplateInstance[]): TemplateInstance {
  const d=initialTemplateSizes[kind],grid=momentGrid(moment);
  const template:TemplateInstance={templateId:id(),momentId:moment.momentId,templateType:kind,name:kind==='CALENDAR'?'Calendar':kind==='TEXTBOX'?'TextBox':'DataBox',x:0,y:0,width:Math.min(d.w,grid.columns),height:Math.min(d.h,grid.rows),style:{},settings:kind==='CALENDAR'?{weekStart:'MONDAY'}:kind==='DATABOX'?{showHeader:true}:{}};
