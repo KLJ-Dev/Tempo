@@ -852,3 +852,9 @@ body #workspace{width:min(calc(100% - clamp(16px,4%,48px)),calc(100% - var(--tem
 #pop [data-act=chapterExport]>svg:last-child{margin-left:auto;transition:transform .15s ease}
 #pop [data-act=chapterExport][aria-expanded=true]>svg:last-child{transform:rotate(180deg)}
 #pop [data-style-panel=connection] .dbLockArea{margin:0;padding:0;border:0}
+
+/* Markdown templates enter source editing automatically with the chapter. */
+#paper .canvasItem>.boxText.raw{display:flex;flex-direction:column;overflow:hidden}
+#paper .canvasItem>.boxText.raw .blockBody{display:flex;flex-direction:column;flex:1;min-height:0;box-sizing:border-box;overflow:hidden}
+#paper .canvasItem>.boxText.raw .rawInput{flex:1;min-height:0;height:100%;box-sizing:border-box;overflow:auto;resize:none;padding-right:50px}
+#paper .canvasItem>.boxText.raw .bgInfo{flex:none}

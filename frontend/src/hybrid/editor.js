@@ -397,7 +397,9 @@ export function mountEditor() {
   }
   let overrides = new Set(),
     activeLine = null;
-  const isSource = (c) => (overrides.has(c.id) ? !rawOpen : rawOpen);
+  // The palette exposes TextBox as Markdown; legacy kind 'markdown' is ordinary Text.
+  const autoMarkdownSource = c => editing && c.kind==='textbox';
+  const isSource = (c) => autoMarkdownSource(c) || (overrides.has(c.id) ? !rawOpen : rawOpen);
   const isText = (c) => c?.kind === 'markdown' || c?.kind === 'textbox';
 
   const background = (c) => (c.background === 'seoul' ? scene : c.background || '');
@@ -417,7 +419,7 @@ export function mountEditor() {
       raw = md && isSource(c);
     let body = md
       ? raw
-        ? `<textarea class="rawInput" aria-label="${title} Markdown 원문" spellcheck="false" ${editing ? '' : 'readonly'}>${E(c.text)}</textarea><button class="rawDone btn" data-act="finishRaw">원문 편집 완료</button>`
+        ? `<textarea class="rawInput" aria-label="${title} Markdown 원문" spellcheck="false" placeholder="Markdown 입력" ${editing ? '' : 'readonly'}>${E(c.text)}</textarea>${autoMarkdownSource(c)?'':'<button class="rawDone btn" data-act="finishRaw">원문 편집 완료</button>'}`
         : rowsHTML(c)
       : c.url
         ? `<img class="photo" alt="${title}" src="${E(c.url)}">`
@@ -505,10 +507,12 @@ export function mountEditor() {
     if(c.sizeLocked===true)return;
     const el=getEl(c.id),body=el?.querySelector('.blockBody,.wBody');
     if(!body)return;
-    const header=el.querySelector('.wHead')?.offsetHeight||0;
+    const header=['.wHead','.commonSpecialTitle','.bgInfo'].reduce((n,selector)=>n+(el.querySelector(selector)?.offsetHeight??0),0);
     const style=getComputedStyle(body),padding=parseFloat(style.paddingBottom)||0;
     const top=body.getBoundingClientRect().top,scale=zoomPercent(D.zoom)/100;
-    const contentHeight=body.children.length?Math.max(...[...body.children].map(child=>(rect(child).bottom-top)/scale+(parseFloat(getComputedStyle(child).marginBottom)||0)))+padding:body.scrollHeight;
+    const measuredHeight=body.children.length?Math.max(...[...body.children].map(child=>(rect(child).bottom-top)/scale+(parseFloat(getComputedStyle(child).marginBottom)||0)))+padding:body.scrollHeight;
+    const raw=body.querySelector('.rawInput');
+    const contentHeight=raw?Math.max(measuredHeight,raw.scrollHeight+parseFloat(style.paddingTop||0)+padding):measuredHeight;
     const height=Math.max(initialHeight(c,c.placement.w),Math.ceil((Math.max(contentHeight,body.scrollHeight>body.clientHeight?body.scrollHeight:0)+header+GAP+2)/STEP));
     const desired={...c.placement,h:height};
     const plan=planResize(D.cards,c,desired);
