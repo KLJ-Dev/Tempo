@@ -115,12 +115,39 @@ export function mountEditor() {
     if (top + h > innerHeight - 10 && r.top >= h + 16) top = r.top - 8 - h;
     pop.style.top = clamp(top, 8, innerHeight - h - 8) + 'px';
     pop.style.left = clamp(left, 10, innerWidth - w - 10) + 'px';
+    if (exportDialog.open) placeExport();
+  }
+  function placeExport() {
+    if (!exportDialog.open || !exportAnchor?.isConnected || pop.hidden) return;
+    const button = exportAnchor.getBoundingClientRect(), menu = pop.getBoundingClientRect();
+    const width = exportDialog.offsetWidth, height = exportDialog.offsetHeight, edge = 10, gap = 8;
+    const maxLeft = Math.max(edge, innerWidth - width - edge);
+    const maxTop = Math.max(edge, innerHeight - height - edge);
+    const leftSide = menu.left - gap - width, rightSide = menu.right + gap;
+    let left, top = clamp(button.top, edge, maxTop);
+    if (leftSide >= edge) left = leftSide;
+    else if (rightSide + width <= innerWidth - edge) left = rightSide;
+    else {
+      left = clamp(button.left, edge, maxLeft);
+      const below = button.bottom + gap, above = button.top - gap - height;
+      top = below + height <= innerHeight - edge ? below : above >= edge ? above : clamp(below, edge, maxTop);
+    }
+    exportDialog.style.left = left + 'px';
+    exportDialog.style.top = top + 'px';
+  }
+  function closeExport(restoreFocus = false) {
+    const trigger = exportAnchor;
+    exportAnchor = null;
+    trigger?.setAttribute('aria-expanded', 'false');
+    if (exportDialog.open) exportDialog.close();
+    if (restoreFocus && trigger?.isConnected) trigger.focus({ preventScroll: true });
   }
   function setRailPopup(button, expanded) {
     if (!button?.matches('#rail .jump,[data-act=chapterMenu]')) return;
     button.setAttribute('aria-expanded', String(expanded));
   }
   function showPop(a, title, html, cls = '') {
+    closeExport();
     setRailPopup(anchor, false);
     anchor = a;
     setRailPopup(anchor, true);
@@ -131,6 +158,7 @@ export function mountEditor() {
     placePop();
   }
   function closePop() {
+    closeExport();
     setRailPopup(anchor, false);
     draftBox = null;
     draftConnection = null;
@@ -208,7 +236,9 @@ export function mountEditor() {
   }
   const KEY = 'tempo:workspace:hybrid:v2';
   const paper = $('#paper'),
-    pop = $('#pop');
+    pop = $('#pop'),
+    exportDialog = $('#exportDialog');
+  let exportAnchor = null;
   const card = (id) => (id === 'story' ? D.story : D.cards.find((c) => c.id === id)),
     getEl = (id) => (id === 'story' ? $('.story', paper) : $('.widget[data-id="' + id + '"]', paper));
   const rect = (e) => e.getBoundingClientRect(),
@@ -1277,18 +1307,7 @@ export function mountEditor() {
     return true;
   }
   const chapterDialog = $('#chapterDialog');
-  const exportDialog = $('#exportDialog');
-  let exportReturnFocus = null;
-  listen($('#exportDialogClose'), 'click', () => exportDialog.close());
-  listen(exportDialog, 'close', () => {
-    if (exportReturnFocus?.isConnected) exportReturnFocus.focus({ preventScroll: true });
-    exportReturnFocus = null;
-  });
-  listen(exportDialog, 'click', (e) => {
-    if (e.target !== exportDialog) return;
-    const r = exportDialog.getBoundingClientRect();
-    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) exportDialog.close();
-  });
+  listen($('#exportDialogClose'), 'click', () => closeExport(true));
   const makeForm = initChapterDialog(chapterDialog, listen, (name, form, title) => {
     chapters.push({ name, doc: migrateCanvas(toFlow(formDoc(name, form, title))) });
     goChapter(chapters.length - 1);
@@ -1376,14 +1395,21 @@ export function mountEditor() {
       case 'chapterMenu':
         if (!editing && !atChapters) showPop(a, D.chapterName,
           navItem('begin', 'edit', '수정') +
-          navItem('chapterExport', 'download', '내보내기', 'aria-haspopup="dialog" aria-controls="exportDialog"') +
+          navItem('chapterExport', 'download', '내보내기', 'aria-haspopup="dialog" aria-controls="exportDialog" aria-expanded="false"') +
           navItem('none', 'share', '공유', 'disabled title="공유 기능은 아직 사용할 수 없습니다"'));
         break;
       case 'chapterExport':
-        if (!inside || editing || atChapters || exportDialog.open) break;
-        exportReturnFocus = pAnchor;
-        closePop();
-        exportDialog.showModal();
+        if (!inside || editing || atChapters) break;
+        if (exportDialog.open && exportAnchor === a) {
+          closeExport(true);
+          break;
+        }
+        closeExport();
+        exportAnchor = a;
+        a.setAttribute('aria-expanded', 'true');
+        exportDialog.show();
+        placeExport();
+        $('#exportDialogClose').focus({ preventScroll: true });
         break;
       case 'create':
         showPop(a, '새로 만들기', navItem('make', 'book', 'Moment'));
@@ -1896,6 +1922,7 @@ export function mountEditor() {
         break;
     }
   }
+  listen(pop, 'scroll', () => placeExport(), { passive: true });
   listen(pop,'change',e=>{
     const key=e.target.id;
     if(['styleBorder','styleBackground','styleFont'].includes(key)){
@@ -1907,8 +1934,9 @@ export function mountEditor() {
     document,
     'pointerdown',
     (e) => {
-      if (!pop.hidden && !pop.contains(e.target) && !anchor?.contains(e.target)) closePop();
-      if (innerWidth <= 920 && !e.target.closest('#rail,[data-act=rail],#pop'))
+      if (exportDialog.open && !exportDialog.contains(e.target) && !exportAnchor?.contains(e.target)) closeExport();
+      if (!pop.hidden && !pop.contains(e.target) && !exportDialog.contains(e.target) && !anchor?.contains(e.target)) closePop();
+      if (innerWidth <= 920 && !e.target.closest('#rail,[data-act=rail],#pop,#exportDialog'))
         document.body.classList.remove('railOpen');
     },
     true,
@@ -1925,7 +1953,11 @@ export function mountEditor() {
     }
   });
   listen(document, 'keydown', (e) => {
-    if (chapterDialog.open || exportDialog.open || e.isComposing || e.keyCode === 229) return;
+    if (chapterDialog.open || e.isComposing || e.keyCode === 229) return;
+    if (exportDialog.open) {
+      if (e.key === 'Escape') { e.preventDefault(); closeExport(true); }
+      return;
+    }
     const el = e.target,
       ctrl = e.ctrlKey || e.metaKey;
     if (e.key === 'Escape') {
@@ -1999,6 +2031,8 @@ export function mountEditor() {
       startEdit();
   });
 
+  listen(window, 'resize', () => { if (!pop.hidden) placePop(); });
+
   // Layout writes the canvas height. Only a width change requires a new pass.
   let previousWidth = paper.clientWidth;
   let resizeFrame;
@@ -2033,6 +2067,7 @@ export function mountEditor() {
     }
   });
   return () => {
+    closeExport();
     lifecycle.abort();
     clearInterval(standardClock);
     $('#floating').innerHTML='';
