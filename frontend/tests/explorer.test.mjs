@@ -177,3 +177,14 @@ test('Social actions and Johnny composer are disabled without affecting Flow nav
   assert.match(johnny,/<button[^>]* disabled/);
   assert.match(johnny,/비활성화 상태/);
 });
+
+
+test('휴지통 메뉴 및 복원 진입은 없애고 기존 데이터와 삭제 실행 취소를 보존한다',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const editor=readFileSync(new URL('../src/hybrid/editor.js',import.meta.url),'utf8');
+  assert.doesNotMatch(editor,/exTrash|exRestore|trashView|trash\.push\(/);
+  assert.match(editor,/trash = Array\.isArray\(local\.trash\) \? local\.trash : \[\]/);
+  assert.match(editor,/JSON\.stringify\(\{[^\n]*favorites, trash/);
+  assert.match(editor,/explorerUndo\.push\(copy\(\{[^\n]*trash/);
+  assert.match(editor,/explorerUndo\.pop\(\)/);
+});
