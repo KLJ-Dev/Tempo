@@ -16,6 +16,7 @@ import { defs, clamp, copy, make, formDoc, toFlow } from './documents.js';
 import { loadExampleWorkspace, EXAMPLE_REVISION } from './exampleChapters.js';
 import { coreMoments, CORE_REVISION, isoDate, visibleRows, addDateRow, calculatedValue, summaryValues, dailyNoteText, setDailyNote } from './coreMoments.js';
 import { groups } from './flow.js';
+import { dateRecords, planDateRecords } from './dateRecords.js';
 import { newTextBlock, removeBlock } from './blockLayout.js';
 import { CANVAS_VERSION, COLS, STEP, GAP, plain, initialHeight, migrateCanvas, insertTemplate, bottom, canPlace, moveRect, resizeRect, viewportRect, planInsertion, planResize, planContentGrowth } from './templateCanvas.js';
 import { pointerGhostRect } from './dragGeometry.js';
@@ -65,6 +66,21 @@ export function mountEditor() {
     return calendar?isoDate(new Date(...calendar.ym,selectedDay(calendar))):c.calendarId?'':isoDate(new Date());
   };
   const summaryHTML=c=>summaryValues(c,D.cards,viewDate(c)).map(r=>'<div class="coreSummaryRow"><b>'+E(r.label)+'</b><span>'+E(r.value===null?'원본 또는 금액 확인':r.value.toLocaleString('ko-KR'))+'</span></div>').join('');
+  const selectedDate=c=>isoDate(new Date(...c.ym,selectedDay(c)));
+  const dateMenuButton=()=>bIcon('dateMemoMenu','ellipsis','선택 날짜 메모 관리');
+  function dateActionMenu(a,c){
+    const date=selectedDate(c),records=dateRecords(D.cards,c.id,date),disabled=records.length?'':' disabled';
+    showPop(a,date,'<div class="dateMemoActions"><button class="jump" data-act="dateMemoTransfer"'+disabled+'>'+I('copy',18)+'<span>메모 이동/복사</span></button><button class="jump danger" data-act="dateMemoDelete"'+disabled+'>'+I('trash',18)+'<span>메모 삭제</span></button></div>'+(records.length?'':'<p>선택 날짜에 메모가 없습니다.</p>'),'dateMemoPop');
+    pop.dataset.id=c.id;pop.dataset.sourceDate=date;
+  }
+  function dateActionForm(a,c,mode,source){
+    const items=dateRecords(D.cards,c.id,source);
+    const fields=items.map(item=>'<label class="dateMemoCheck"><input type="checkbox" data-date-record="'+E(item.id)+'" checked><span>'+E(item.title)+' ('+item.count+')</span></label>').join('');
+    const transfer=mode!=='delete';
+    const body='<p>원본: '+E(source)+'</p>'+ (transfer?'<label>대상 날짜<input id="dateMemoTarget" type="date" value="'+(isoDate(new Date())===source?'':isoDate(new Date()))+'"></label><label class="dateMemoCheck"><input id="dateMemoCopy" type="checkbox">복사본 만들기</label><label class="dateMemoCheck"><input id="dateMemoMerge" type="checkbox">대상 날짜의 기존 메모에 추가</label>':'<p>선택한 날짜의 아래 메모만 삭제합니다. 실행 취소할 수 있습니다.</p>')+'<fieldset class="dateMemoItems"><legend>메모 선택</legend>'+fields+'</fieldset><p id="dateMemoError" role="alert" hidden></p><div class="popRow"><button class="flat" data-act="close">취소</button><button class="btn '+(transfer?'primary':'danger')+'" data-act="'+(transfer?'dateMemoApply':'dateMemoDeleteApply')+'">'+(transfer?'확인':'삭제')+'</button></div>';
+    showPop(a,transfer?'메모 이동/복사':'메모 삭제',body,'dateMemoPop');
+    pop.dataset.id=c.id;pop.dataset.sourceDate=source;
+  }
   const memoLines = (value) => String(value ?? '').split(/\r?\n/).filter(line => line.trim());
   function calHTML(c) {
     const now = new Date();
@@ -83,9 +99,10 @@ export function mountEditor() {
       h += `<button class="day ${(c.showSelectedMemos === true || c.dateSelector) && d === selectedDay(c) ? 'memoSelected' : ''} ${ev ? 'event' : ''} ${k === [now.getFullYear(), now.getMonth(), now.getDate()].join('-') ? 'today' : ''}" data-act="day" data-day="${d}" aria-pressed="${d === selectedDay(c)}" title="${E(lab)}" aria-label="${E(lab)}">${d}</button>`;
     }
     h += '</div>';
-    if (c.showSelectedMemos !== true) return h;
+    const records=dateRecords(D.cards,c.id,selectedDate(c)),recordCount=records.reduce((sum,r)=>sum+r.count,0);
+    if (c.showSelectedMemos !== true) return h+(c.dateSelector?'<div class="dateMemoFooter"><b>'+E(selectedDate(c))+'</b><span>메모 '+recordCount+'개</span>'+dateMenuButton()+'</div>':'');
     const day = selectedDay(c), memos = memoLines(c.events[[y, m, day].join('-')]);
-    return h + `<section class="calendarMemos" aria-label="선택 날짜 메모"><div class="calendarMemoHead"><b>${m + 1}월 ${day}일</b><span>메모 ${memos.length}개</span><button class="flat" data-act="dayGo" data-id="${E(c.id)}" data-day="${day}">메모 수정</button></div><div class="calendarMemoList">${memos.length ? memos.map(memo => `<div class="calendarMemoCard">${E(memo)}</div>`).join('') : '<p class="calendarMemoEmpty">등록된 메모가 없습니다.</p>'}</div></section>`;
+    return h + `<section class="calendarMemos" aria-label="선택 날짜 메모"><div class="calendarMemoHead"><b>${m + 1}월 ${day}일</b><span>메모 ${memos.length}개</span><button class="flat" data-act="dayGo" data-id="${E(c.id)}" data-day="${day}">메모 수정</button>${dateMenuButton()}</div><div class="calendarMemoList">${memos.length ? memos.map(memo => `<div class="calendarMemoCard">${E(memo)}</div>`).join('') : '<p class="calendarMemoEmpty">등록된 메모가 없습니다.</p>'}</div></section>`;
   }
   function natural(c) {
     return c.kind === 'calendar'
@@ -112,6 +129,9 @@ export function mountEditor() {
   }
   function placePop() {
     if (pop.hidden || !anchor) return;
+    if(pop.classList.contains('dateMemoPop')&&innerWidth<=720){
+      pop.style.left='10px';pop.style.top=Math.max(8,innerHeight-pop.offsetHeight-10)+'px';return;
+    }
     let r = anchor.getBoundingClientRect(),
       h = pop.offsetHeight,
       w = pop.offsetWidth;
@@ -1688,6 +1708,37 @@ export function mountEditor() {
       return;
     }
     switch (act) {
+      case 'dateMemoMenu': {
+        if(c?.kind==='calendar')dateActionMenu(pAnchor,c);
+        break;
+      }
+      case 'dateMemoTransfer':
+      case 'dateMemoDelete': {
+        if(c?.kind==='calendar')dateActionForm(pAnchor,c,act==='dateMemoDelete'?'delete':'move',pop.dataset.sourceDate);
+        break;
+      }
+      case 'dateMemoApply':
+      case 'dateMemoDeleteApply': {
+        if(c?.kind!=='calendar')break;
+        if(!editing&&!quick){toast('읽기 전용입니다. 수정 버튼을 눌러 주세요.');break;}
+        const mode=act==='dateMemoDeleteApply'?'delete':$('#dateMemoCopy',pop)?.checked?'copy':'move',
+          source=pop.dataset.sourceDate,target=$('#dateMemoTarget',pop)?.value,
+          ids=$$('[data-date-record]:checked',pop).map(input=>input.dataset.dateRecord);
+        let cards;
+        try{cards=planDateRecords(D.cards,{calendarId:c.id,source,target,ids,mode,merge:$('#dateMemoMerge',pop)?.checked===true});}
+        catch(error){const output=$('#dateMemoError',pop);output.hidden=false;output.textContent=error.message;placePop();break;}
+        closePop();
+        change(()=>{
+          D.cards=cards;
+          if(mode!=='delete'){
+            const cal=card(c.id),[y,m,d]=target.split('-').map(Number);
+            cal.ym=[y,m-1];selectedDates.set(selectionKey(cal),[y,m-1,d]);
+          }
+        });
+        const trigger=$('[data-act=dateMemoMenu]',getEl(c.id));trigger?.focus({preventScroll:true});
+        toast(mode==='delete'?'메모를 삭제했습니다.':mode==='copy'?'메모를 복사했습니다.':'메모를 이동했습니다.');
+        break;
+      }
       case 'exNewChapter': exNewChapter(a);break;
       case 'exCreateChapter': {
         if(editing)break;
@@ -2104,8 +2155,9 @@ export function mountEditor() {
         showPop(
           a,
           `${y}년 ${m + 1}월 ${a.dataset.day}일`,
-          `<p>${E(c.events[k] || '등록된 일정이 없습니다.')}</p><div class="popRow"><button class="btn" data-act="dayGo" data-id="${c.id}" data-day="${a.dataset.day}">${I('edit', 15)}일정 수정</button></div>`,
+          `<p>${E(c.events[k] || '등록된 일정이 없습니다.')}</p><div class="popRow"><button class="btn" data-act="dayGo" data-id="${c.id}" data-day="${a.dataset.day}">${I('edit', 15)}일정 수정</button>${dateMenuButton()}</div>`,
         );
+        pop.dataset.id=c.id;
         break;
       }
       case 'dayGo': {
