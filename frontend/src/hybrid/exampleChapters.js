@@ -1,4 +1,5 @@
 import { make } from './documents.js';
+import { coreMoments, CORE_REVISION } from './coreMoments.js';
 
 // All records below are fictional, public-safe examples. Dates move with the local day.
 const dateAt=(base,offset)=>{const d=new Date(base);d.setDate(d.getDate()+offset);return d};
@@ -66,8 +67,22 @@ export function loadExampleWorkspace(storage,key,base=new Date()){
  const raw=storage.getItem(key)??storage.getItem('tempo:workspace:hybrid:v1');
  let previous=null;
  if(raw!==null){try{previous=JSON.parse(raw)}catch{/* preserve raw backup */}}
- if(previous?.exampleRevision===EXAMPLE_REVISION)return {local:previous,replaced:false};
- const local={exampleRevision:EXAMPLE_REVISION,chapters:exampleChapters(base),current:0,pinned:null,homeView:0,
+ if(previous?.coreRevision===CORE_REVISION)return {local:previous,replaced:false};
+ if(previous && Array.isArray(previous.chapters)){
+   // Append only; legacy examples may contain personal edits and must not be removed.
+   if(raw!==null)storage.setItem(key+':before-core-moments-1',raw);
+   const additions=coreMoments(base).filter(c=>!previous.chapters.some(x=>x.coreId===c.coreId));
+   const folders=Array.isArray(previous.folders)?[...previous.folders]:[];
+   if(additions.length){
+     const id=crypto.randomUUID();folders.push({id,name:'개인관리',parentId:null,collection:true});
+     for(const ch of additions)ch.folderId=id;
+   }
+   const local={...previous,links:Array.isArray(previous.links)?previous.links:[],folders,exampleRevision:EXAMPLE_REVISION,coreRevision:CORE_REVISION,chapters:[...previous.chapters,...additions]};
+   storage.setItem(key,JSON.stringify(local));
+   return {local,replaced:false};
+ }
+ const id=crypto.randomUUID(),chapters=coreMoments(base).map(ch=>({...ch,folderId:id}));
+ const local={exampleRevision:EXAMPLE_REVISION,coreRevision:CORE_REVISION,chapters,folders:[{id,name:'개인관리',parentId:null,collection:true}],current:0,pinned:null,homeView:0,
   links:Array.isArray(previous?.links)?previous.links.filter(k=>typeof k==='string'&&!/^c\d+$/.test(k)):['records','calendar','databox'],
   quick:previous?.quick??true,showGuides:previous?.showGuides??true};
  // If backup fails, do not overwrite the active workspace.
