@@ -1,5 +1,5 @@
 import { make } from './documents.js';
-import { coreMoments, CORE_REVISION } from './coreMoments.js';
+import { coreMoments, CORE_REVISION, populateSchedule } from './coreMoments.js';
 
 // All records below are fictional, public-safe examples. Dates move with the local day.
 const dateAt=(base,offset)=>{const d=new Date(base);d.setDate(d.getDate()+offset);return d};
@@ -68,6 +68,12 @@ export function loadExampleWorkspace(storage,key,base=new Date()){
  let previous=null;
  if(raw!==null){try{previous=JSON.parse(raw)}catch{/* preserve raw backup */}}
  if(previous?.coreRevision===CORE_REVISION)return {local:previous,replaced:false};
+ if(previous?.coreRevision===1 && Array.isArray(previous.chapters)){
+   if(raw!==null)storage.setItem(key+':before-core-moments-2',raw);
+   const local={...previous,coreRevision:CORE_REVISION,chapters:previous.chapters.map(populateSchedule)};
+   storage.setItem(key,JSON.stringify(local));
+   return {local,replaced:false};
+ }
  if(previous && Array.isArray(previous.chapters)){
    // Append only; legacy examples may contain personal edits and must not be removed.
    if(raw!==null)storage.setItem(key+':before-core-moments-1',raw);

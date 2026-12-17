@@ -966,3 +966,11 @@ body #workspace{width:min(calc(100% - clamp(16px,4%,48px)),calc(100% - var(--tem
 .coreSummary { margin-top:8px; }
 .coreSummaryRow { display:flex; justify-content:space-between; gap:12px; padding:6px 4px; border-top:1px solid currentColor; }
 .coreSummaryRow span { font-variant-numeric:tabular-nums; text-align:right; }
+
+/* Date-bound plain TextBox. The existing canvas grows with its content. */
+#paper .dailyNoteInput {
+  display:block; width:100%; min-height:90px; box-sizing:border-box; field-sizing:content;
+  font:inherit; color:inherit; background:transparent; border:0; resize:none; white-space:pre-wrap; overflow-wrap:anywhere;
+}
+#paper .dailyNoteInput:focus { outline:0; }
+.editing #paper .dailyNoteInput { user-select:text; -webkit-user-select:text; touch-action:auto; }

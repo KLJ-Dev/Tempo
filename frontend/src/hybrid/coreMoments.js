@@ -1,7 +1,8 @@
 import { make } from './documents.js';
 import { initialHeight } from './templateCanvas.js';
+import { scheduleSeed } from './scheduleSeed.js';
 
-export const CORE_REVISION = 1;
+export const CORE_REVISION = 2;
 export const isoDate = date => [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
 const dateNumber = s => {
   if(!/^\d{4}-\d{2}-\d{2}$/.test(s??'')) return NaN;
@@ -49,6 +50,45 @@ export function summaryValues(c,cards,date){
     return {label:rule.label,value:Number.isFinite(value)?value:null};
   });
 }
+// Daily notes share the selected calendar date without storing an active-date copy in text.
+export function dailyNoteText(c,date){return c.dailyNotes?.[date]??'';}
+export function setDailyNote(c,date,value){
+  if(!Number.isFinite(dateNumber(date)))return;
+  c.dailyNotes??={};
+  if(value)c.dailyNotes[date]=value;else delete c.dailyNotes[date];
+}
+// One-time upgrade: preserve the old note contents and append only missing seed rows.
+export function populateSchedule(chapter){
+  if(chapter?.coreId!=='core-schedule')return chapter;
+  const cards=chapter.doc.cards, find=title=>cards.find(c=>c.title===title);
+  const addRows=(c,rows,date)=>{
+    if(!c||c.kind!=='databox')return;
+    if(c.dateView?.mode==='day')c.rowDates??=[];
+    for(const values of rows){
+      if(c.rows.some((old,i)=>old.slice(1).join('\u0000')===values.join('\u0000')&&(!date||c.rowDates?.[i]===date)))continue;
+      const index=c.rows.push([false,...values])-1;
+      if(date)c.rowDates[index]=date;
+    }
+  };
+  addRows(find('Tasks'),scheduleSeed.tasks);
+  addRows(find('Today'),scheduleSeed.today,scheduleSeed.date);
+  addRows(find('Upcoming'),scheduleSeed.upcoming);
+  const note=find('노트');
+  if(note?.kind==='databox'){
+    const notes={};
+    note.rows.forEach((row,i)=>{
+      const date=note.rowDates?.[i],value=String(row[1]??'');
+      if(value&&Number.isFinite(dateNumber(date)))notes[date]=[notes[date],value].filter(Boolean).join('\n');
+    });
+    Object.assign(note,{kind:'textbox',boxName:'노트',text:'',textFormat:'text',dailyNotes:notes,commonStyle:{...note.commonStyle,showTitle:true}});
+    delete note.rows;delete note.rowDates;delete note.columns;
+  }
+  if(note?.kind==='textbox'&&note.dateView?.mode==='day'){
+    const old=dailyNoteText(note,scheduleSeed.date);
+    if(!old.includes(scheduleSeed.note))setDailyNote(note,scheduleSeed.date,[old,scheduleSeed.note].filter(Boolean).join('\n\n'));
+  }
+  return chapter;
+}
 export function coreMoments(base=new Date()){
   const makeMoment=(id,name,build)=>{
     const cards=[];let y=0;
@@ -75,7 +115,7 @@ export function coreMoments(base=new Date()){
     const today=table('Today',['상태','중요도','내용','비고'],[],{dateView:{mode:'day'},calendarId:calendar.id,rowDates:[]},13,11);
     next(tasks,today);
     next(table('Upcoming',['중요도','내용','기한','D-Day','비고'],[],{dateView:{mode:'upcoming',dueField:3},calendarId:calendar.id,dueField:3,calculatedFields:{4:'dday'}}));
-    next(table('노트',['기록'],[],{dateView:{mode:'day'},calendarId:calendar.id,rowDates:[]}));
+    next(add('textbox','노트',{boxName:'노트',text:'',textFormat:'text',commonStyle:{showTitle:true},dateView:{mode:'day'},calendarId:calendar.id,dailyNotes:{}}));
     next(table('실업급여',['내용','비고'],[]));
   });
   const finance=makeMoment('core-finance','자금관리',({add,next,heading,table})=>{
@@ -96,5 +136,5 @@ export function coreMoments(base=new Date()){
     const payments=table('상환 플랜',['연도','비고','월 환산액','상환예정액'],Array.from({length:12},(_,i)=>[String(base.getFullYear()+i),'','','']),{calculatedFields:{4:'annual'}});
     payments.summaries=[sum('상환 계',payments,4),{label:'대출 잔액',parts:[{card:loan.id,field:2},{card:payments.id,field:4,sign:-1}]}];next(payments);
   });
-  return [schedule,finance];
+  return [populateSchedule(schedule),finance];
 }
