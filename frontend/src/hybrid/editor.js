@@ -14,7 +14,7 @@ import { ensureIdentity, dataset, validSource, createDraft, chooseSource, saveCo
 import { info, printChars, templateTextFormat, normalizeTextFormats, templateLine, showMarkdownSource } from './markdown.js';
 import { defs, clamp, copy, make, formDoc, toFlow } from './documents.js';
 import { loadExampleWorkspace, EXAMPLE_REVISION } from './exampleChapters.js';
-import { coreMoments, CORE_REVISION, isoDate, visibleRows, addDateRow, calculatedValue, summaryValues } from './coreMoments.js';
+import { coreMoments, CORE_REVISION, isoDate, visibleRows, addDateRow, calculatedValue, summaryValues, dailyNoteText, setDailyNote } from './coreMoments.js';
 import { groups } from './flow.js';
 import { newTextBlock, removeBlock } from './blockLayout.js';
 import { CANVAS_VERSION, COLS, STEP, GAP, plain, initialHeight, migrateCanvas, insertTemplate, bottom, canPlace, moveRect, resizeRect, viewportRect, planInsertion, planResize, planContentGrowth } from './templateCanvas.js';
@@ -78,7 +78,7 @@ export function mountEditor() {
       '<i></i>'.repeat(start);
     for (let d = 1; d <= count; d++) {
       const k = [y, m, d].join('-'),
-        ev = c.events[k] || (c.dateSelector && D.cards.some(x=>x.kind==='databox'&&x.calendarId===c.id&&x.dateView?.mode==='day'&&visibleRows(x,isoDate(new Date(y,m,d))).some(({row})=>row.slice(1).some(v=>String(v??'').trim())))?'기록 있음':''),
+        ev = c.events[k] || (c.dateSelector && D.cards.some(x=>x.calendarId===c.id&&x.dateView?.mode==='day'&&(x.kind==='textbox'?!!dailyNoteText(x,isoDate(new Date(y,m,d))).trim():x.kind==='databox'&&visibleRows(x,isoDate(new Date(y,m,d))).some(({row})=>row.slice(1).some(v=>String(v??'').trim()))))?'기록 있음':''),
         lab = `${y}년 ${m + 1}월 ${d}일 ${ev || '일정 입력'}`;
       h += `<button class="day ${(c.showSelectedMemos === true || c.dateSelector) && d === selectedDay(c) ? 'memoSelected' : ''} ${ev ? 'event' : ''} ${k === [now.getFullYear(), now.getMonth(), now.getDate()].join('-') ? 'today' : ''}" data-act="day" data-day="${d}" aria-pressed="${d === selectedDay(c)}" title="${E(lab)}" aria-label="${E(lab)}">${d}</button>`;
     }
@@ -652,9 +652,12 @@ export function mountEditor() {
         : c.title;
   function special(c) {
     const md = isText(c),
-      title = E(label(c)),
+      daily=c.kind==='textbox'&&c.dateView?.mode==='day',
+      title = E(daily?label(c)+' · '+(viewDate(c)||'캘린더 없음'):label(c)),
       raw = md && isSource(c);
-    let body = md
+    let body = daily
+      ? '<textarea class="dailyNoteInput" aria-label="'+title+'" placeholder="선택 날짜의 기록" '+(editing&&viewDate(c)?'':'readonly')+'>'+E(dailyNoteText(c,viewDate(c)))+'</textarea>'
+      : md
       ? raw
         ? `<textarea class="rawInput" aria-label="${title} Markdown 원문" spellcheck="false" placeholder="Markdown 입력" ${editing ? '' : 'readonly'}>\n${E(c.text)}</textarea>`
         : rowsHTML(c)
@@ -1189,7 +1192,8 @@ export function mountEditor() {
       return;
     }
     live();
-    if (t.matches('.aiPrompt')) c.text = t.value;
+    if (t.matches('.dailyNoteInput')) setDailyNote(c,viewDate(c),t.value);
+    else if (t.matches('.aiPrompt')) c.text = t.value;
     else if (t.dataset.column !== undefined) {
       if(c.columnsLocked===true)return;
       c.columns ??= [...fields(c)];
