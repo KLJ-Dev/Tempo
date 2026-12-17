@@ -14,8 +14,8 @@ export function columnHeader(key,content,editing) {
 export const cellAttrs=(key,s)=>'data-db-col="'+E(key)+'" class="dbValue'+(s.wrap?' dbWrap':'')+'" style="text-align:'+s.align+'"';
 export function hybridTracks(c,columns,editing,overrideKey='',overrideWidth=0) {
   const widths=columns.map((_,i)=>{const key='col:'+i, w=key===overrideKey?overrideWidth:columnDesign(c,key).width;return w?w+'px':i===0?'minmax(80px,1fr)':i===1?'65px':'minmax(100px,1fr)'});
-  const min=26+columns.reduce((n,_,i)=>n+((overrideKey==='col:'+i?overrideWidth:columnDesign(c,'col:'+i).width)??(i===0?80:i===1?65:100)),0)+(editing?30:0)+16;
-  return {tracks:['26px',...widths,...(editing?['30px']:[])].join(' '),min};
+  const min=(c.hideCompletion?0:26)+columns.reduce((n,_,i)=>n+((overrideKey==='col:'+i?overrideWidth:columnDesign(c,'col:'+i).width)??(i===0?80:i===1?65:100)),0)+(editing?30:0)+16;
+  return {tracks:[c.hideCompletion?'0px':'26px',...widths,...(editing?['30px']:[])].join(' '),min};
 }
 export function fitWidth(name,values,measure) {
   let max=0;for(const value of [name,...values])for(const line of String(value??'').split('\n'))max=Math.max(max,measure(line));return clampWidth(Math.ceil(max+34));

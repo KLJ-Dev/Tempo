@@ -13,7 +13,8 @@ import { isStandard, standardHTML, updateStandard, standardAction, output as sta
 import { ensureIdentity, dataset, validSource, createDraft, chooseSource, saveConnection, connectionHTML, connectionPreview, linkedHTML } from './dataConnection.js';
 import { info, printChars, templateTextFormat, normalizeTextFormats, templateLine, showMarkdownSource } from './markdown.js';
 import { defs, clamp, copy, make, formDoc, toFlow } from './documents.js';
-import { exampleChapters, loadExampleWorkspace, EXAMPLE_REVISION } from './exampleChapters.js';
+import { loadExampleWorkspace, EXAMPLE_REVISION } from './exampleChapters.js';
+import { coreMoments, CORE_REVISION, isoDate, visibleRows, addDateRow, calculatedValue, summaryValues } from './coreMoments.js';
 import { groups } from './flow.js';
 import { newTextBlock, removeBlock } from './blockLayout.js';
 import { CANVAS_VERSION, COLS, STEP, GAP, plain, initialHeight, migrateCanvas, insertTemplate, bottom, canPlace, moveRect, resizeRect, viewportRect, planInsertion, planResize, planContentGrowth } from './templateCanvas.js';
@@ -59,6 +60,11 @@ export function mountEditor() {
     const chosen = selectedDates.get(selectionKey(c));
     return chosen?.[0] === y && chosen?.[1] === m ? chosen[2] : (now.getFullYear() === y && now.getMonth() === m ? now.getDate() : 1);
   };
+  const viewDate=c=>{
+    const calendar=D.cards.find(x=>x.id===c.calendarId&&x.kind==='calendar');
+    return calendar?isoDate(new Date(...calendar.ym,selectedDay(calendar))):c.calendarId?'':isoDate(new Date());
+  };
+  const summaryHTML=c=>summaryValues(c,D.cards,viewDate(c)).map(r=>'<div class="coreSummaryRow"><b>'+E(r.label)+'</b><span>'+E(r.value===null?'원본 또는 금액 확인':r.value.toLocaleString('ko-KR'))+'</span></div>').join('');
   const memoLines = (value) => String(value ?? '').split(/\r?\n/).filter(line => line.trim());
   function calHTML(c) {
     const now = new Date();
@@ -72,9 +78,9 @@ export function mountEditor() {
       '<i></i>'.repeat(start);
     for (let d = 1; d <= count; d++) {
       const k = [y, m, d].join('-'),
-        ev = c.events[k],
+        ev = c.events[k] || (c.dateSelector && D.cards.some(x=>x.kind==='databox'&&x.calendarId===c.id&&x.dateView?.mode==='day'&&visibleRows(x,isoDate(new Date(y,m,d))).some(({row})=>row.slice(1).some(v=>String(v??'').trim())))?'기록 있음':''),
         lab = `${y}년 ${m + 1}월 ${d}일 ${ev || '일정 입력'}`;
-      h += `<button class="day ${c.showSelectedMemos === true && d === selectedDay(c) ? 'memoSelected' : ''} ${ev ? 'event' : ''} ${k === [now.getFullYear(), now.getMonth(), now.getDate()].join('-') ? 'today' : ''}" data-act="day" data-day="${d}" aria-pressed="${d === selectedDay(c)}" title="${E(lab)}" aria-label="${E(lab)}">${d}</button>`;
+      h += `<button class="day ${(c.showSelectedMemos === true || c.dateSelector) && d === selectedDay(c) ? 'memoSelected' : ''} ${ev ? 'event' : ''} ${k === [now.getFullYear(), now.getMonth(), now.getDate()].join('-') ? 'today' : ''}" data-act="day" data-day="${d}" aria-pressed="${d === selectedDay(c)}" title="${E(lab)}" aria-label="${E(lab)}">${d}</button>`;
     }
     h += '</div>';
     if (c.showSelectedMemos !== true) return h;
@@ -85,22 +91,22 @@ export function mountEditor() {
     return c.kind === 'calendar'
       ? (c.showSelectedMemos === true ? 435 : 286)
       : c.kind === 'databox'
-        ? Math.min(620, (editing ? 140 : 115) + 40 * (c.connection ? dataset(D.cards,c).rows.length : c.rows.length))
+        ? Math.min(620, (editing ? 140 : 115) + 40 * (c.connection ? dataset(D.cards,c).rows.length : visibleRows(c,viewDate(c)).length))
         : c.kind==='button'?100:194;
   }
   function cardHTML(c, side = '', style = '') {
     if (['markdown', 'textbox', 'image'].includes(c.kind)) return special(c);
     const isCal = c.kind === 'calendar',
       t = c.kind === 'databox',
-      head = isCal ? (c.custom ? c.title + ' · ' : '') + c.ym[0] + '년 ' + (c.ym[1] + 1) + '월' : c.title;
+      head = isCal ? (c.custom ? c.title + ' · ' : '') + c.ym[0] + '년 ' + (c.ym[1] + 1) + '월' : c.title+(c.dateView?.mode==='day'?' · '+viewDate(c):'');
     const appearance=styleAttributes(c.commonStyle);
     return `<article class="widget ${c.kind} ${appearance.classes}" data-id="${c.id}" ${side ? 'data-side="' + side + '"' : ''} style="${style};${appearance.css}" aria-label="${E(head)}">
  <div class="wHead">
  <span class="swatch">${I(defs[c.kind][2])}</span>${c.commonStyle?.showTitle===false?'':'<b>'+E(head)+'</b>'}
- ${t ? '<span class="count">' + (c.connection ? dataset(D.cards,c).rows.length + '개 연결' : c.rows.filter((r) => r[0]).length + ' / ' + c.rows.length) + '</span>' : ''}
+ ${t ? '<span class="count">' + (c.connection ? dataset(D.cards,c).rows.length + '개 연결' : c.hideCompletion?visibleRows(c,viewDate(c)).length+'개':c.rows.filter((r) => r[0]).length + ' / ' + c.rows.length) + '</span>' : ''}
  <span class="spacer"></span>${t && c.columnsLocked===true ? '<span class="dbLockIcon" role="img" aria-label="열 구조 잠김" title="열 구조 잠김">'+I('lock',16)+'</span>' : ''}${isCal ? '<div class="navMonth">' + bIcon('prevMonth', 'prev', '이전 달') + bIcon('nextMonth', 'next', '다음 달') + '</div>' : ''}
  <div class="wActions" role="group" aria-label="템플릿 도구"><button class="icon grip" data-grab="${c.id}" title="드래그하여 이동 · 방향키로 한 단계 이동" aria-label="${E(head)} 이동">${I('grip', 21)}</button>${bIcon('edit', 'edit', head + ' 설정')}</div></div>
- <div class="wBody">${isCal ? calHTML(c) : t ? (c.connection ? linkedHTML(D.cards,c,editing) : dataBoxHTML(c, editing)) : isStandard(c.kind) ? standardHTML(c,D.cards,editing) : aiHTML(c, editing)}</div>
+ <div class="wBody">${isCal ? calHTML(c) : t ? (c.connection ? linkedHTML(D.cards,c,editing) : dataBoxHTML(c, editing,viewDate(c))+(c.summaries?'<div class="coreSummary">'+summaryHTML(c)+'</div>':'')) : isStandard(c.kind) ? standardHTML(c,D.cards,editing) : aiHTML(c, editing)}</div>
  <button data-resize="${c.id}" class="grabSize" aria-label="${E(head)} 크기 조절" title="끌거나 방향키로 크기 조절">${I('size', 17)}</button>
  </article>`;
   }
@@ -209,7 +215,7 @@ export function mountEditor() {
     if(text) specific.push({key:'textTools',label:'텍스트 설정',html:textSettings(c)});
     if(c.kind==='calendar') specific.push({key:'memos',label:'날짜 메모',html:`<label class="styleCheck"><input type="checkbox" id="showSelectedMemos" ${c.showSelectedMemos===true?'checked':''}> 선택 날짜 메모 하단 표시</label>`});
     if(c.kind==='databox'){
-      specific.push({key:'columns',label:'열 구조',html:`<label class="styleCheck"><input type="checkbox" id="columnLock" ${c.columnsLocked===true?'checked':''}> 열 구조 잠금</label><small>잠금 중에도 행과 셀은 편집할 수 있습니다.</small>`});
+      specific.push({key:'columns',label:'열 구조',html:`<label class="styleCheck"><input type="checkbox" id="columnLock" ${c.columnsLocked===true?'checked':''} ${c.hideCompletion?'disabled':''}> 열 구조 잠금</label><small>잠금 중에도 행과 셀은 편집할 수 있습니다.</small>`});
       specific.push({key:'connection',label:'데이터 연결',html:`<small id="connectionLockedNote" ${c.columnsLocked===true?'':'hidden'}>데이터 연결을 수정하려면 열 구조 잠금을 해제하세요.</small><fieldset id="connectionLockArea" class="connectionSettings dbLockArea" aria-label="데이터 연결" ${c.columnsLocked===true?'disabled':''}><div id="connectionSettings"></div></fieldset>`});
     }
     if(c.kind==='button') specific.push({key:'buttonAction',label:'버튼 동작',html:buttonSettings(c)});
@@ -248,7 +254,7 @@ export function mountEditor() {
   const rect = (e) => e.getBoundingClientRect(),
     small = () => paper.clientWidth < 530;
 
-  let chapters = exampleChapters(),
+  let chapters = coreMoments(),
     current = 0,
     homeView = 0,
     managingChapters = false,
@@ -259,7 +265,13 @@ export function mountEditor() {
     links = ['records', 'calendar', 'databox'];
   let folders = [], favorites = [], folder = null, favoritesExpanded = true,
     expandedFolders = new Set(), createFolderId = null, explorerClipboard = null, explorerUndo = [], selectedExplorer = null, contextFolder = null, trash = [];
-  const openDoc = (ch) => ({ ...normalizeTextFormats(migrateCanvas(copy(ch.doc))), chapterName: ch.name });
+  const openDoc = (ch) => {
+    const doc={ ...normalizeTextFormats(migrateCanvas(copy(ch.doc))), chapterName: ch.name };
+    for(const cal of doc.cards.filter(c=>c.dateSelector)){
+      const now=new Date();cal.ym=[now.getFullYear(),now.getMonth()];
+    }
+    return doc;
+  };
   const emptyDoc = () => openDoc({ name: '', doc: toFlow(formDoc('', 0, false)) });
   let D = openDoc(chapters[0]),
     quick = true,
@@ -341,7 +353,7 @@ export function mountEditor() {
     try {
       localStorage.setItem(
         KEY,
-        JSON.stringify({ exampleRevision: EXAMPLE_REVISION, chapters, current, links, quick, showGuides, pinned, homeView, folders, favorites, trash }),
+        JSON.stringify({ exampleRevision: EXAMPLE_REVISION, coreRevision: CORE_REVISION, chapters, current, links, quick, showGuides, pinned, homeView, folders, favorites, trash }),
       );
       lastSaved = true;
     } catch {
@@ -1186,10 +1198,18 @@ export function mountEditor() {
     else if (t.dataset.linkCell !== undefined && c.connection) {
       const col = c.connection.extra.find(x=>x.id===t.dataset.linkCell);
       if (col) { col.values ??= {}; col.values[t.dataset.linkRow] = t.value; }
-    } else if (t.dataset.field && !c.connection) c.rows[+t.closest('[data-row]').dataset.row][+t.dataset.field] = t.value;
+    } else if (t.dataset.field && !c.connection && !t.dataset.computed) c.rows[+t.closest('[data-row]').dataset.row][+t.dataset.field] = t.value;
     for (const linked of D.cards.filter(x=>x.connection && x!==c)) {
       const body = getEl(linked.id)?.querySelector('.wBody');
       if (body) body.innerHTML = linkedHTML(D.cards,linked,editing);
+    }
+    for(const widget of D.cards.filter(x=>x.kind==='databox')){
+      const el=getEl(widget.id);if(!el)continue;
+      const summary=el.querySelector('.coreSummary');if(summary)summary.innerHTML=summaryHTML(widget);
+      for(const input of el.querySelectorAll('[data-computed]')){
+        const row=widget.rows[Number(input.closest('[data-row]').dataset.row)];
+        if(row)input.value=calculatedValue(widget,row,Number(input.dataset.field),viewDate(widget))??'';
+      }
     }
     paintColumnSelection();
     for(const widget of D.cards.filter(x=>x.standard?.sourceUid)) {const out=getEl(widget.id)?.querySelector('.stdOutput');if(out)out.innerHTML=standardOutput(widget,D.cards);}
@@ -2060,6 +2080,9 @@ export function mountEditor() {
       }
       case 'day': {
         selectedDates.set(selectionKey(c), [...c.ym, Number(a.dataset.day)]);
+        if (c.dateSelector) {
+          commitLive();closePop();render();break;
+        }
         if (c.showSelectedMemos === true) {
           closePop();
           render();
@@ -2129,17 +2152,18 @@ export function mountEditor() {
       case 'addRow': {
         let i;
         if(c.connection)break;
+        if(c.calendarId&&!viewDate(c)){toast('연결된 캘린더가 없습니다.');break;}
         change(() => {
-          i = addOrFindRow(c);
+          i = c.dateView?.mode==='day'?addDateRow(c,viewDate(c)):addOrFindRow(c);
           if(c.dataUid)ensureIdentity(c);
         });
-        const field = $('.tableRow[data-row="' + i + '"] .cell', getEl(c.id));
-        field.focus({ preventScroll: true });
-        field.scrollIntoView({ block: 'nearest' });
+        const field = $('.tableRow[data-row="' + i + '"] .dbValue:not([data-computed])', getEl(c.id));
+        field?.focus({ preventScroll: true });
+        field?.scrollIntoView({ block: 'nearest' });
         break;
       }
       case 'delRow':
-        if(!c.connection)change(() => { c.rows.splice(rid,1); c.rowIds?.splice(rid,1); });
+        if(!c.connection)change(() => { c.rows.splice(rid,1); c.rowIds?.splice(rid,1); c.rowDates?.splice(rid,1); });
         break;
       case 'prevMonth':
       case 'nextMonth':

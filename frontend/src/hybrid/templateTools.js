@@ -1,3 +1,4 @@
+import { visibleRows, calculatedValue } from './coreMoments.js';
 import { E, I } from './dom.js';
 import { columnDesign, columnHeader, hybridTracks } from './columnDesign.js';
 
@@ -15,7 +16,7 @@ export function addOrFindRow(c) {
   if (blank >= 0) return blank;
   return c.rows.push([false, ...fields(c).map(() => '')]) - 1;
 }
-export function dataBoxHTML(c, editing) {
+export function dataBoxHTML(c, editing, date = '') {
   const columns = fields(c);
   const locked = editing ? '' : 'readonly';
   const structureEditing=editing&&c.columnsLocked!==true;
@@ -26,25 +27,26 @@ export function dataBoxHTML(c, editing) {
       maxlength="80" placeholder="열 ${j + 1}" value="${E(name)}" ${structureEditing ? '' : 'readonly'}>`,structureEditing),
     )
     .join('');
-  const body = c.rows
-    .map((row, i) => {
+  const body = visibleRows(c,date)
+    .map(({row,index:i}) => {
       const cells = columns
         .map((name, j) => {
-          const value = row[j + 1] ?? '';
+          const calculated=calculatedValue(c,row,j+1,date);
+          const value = calculated ?? row[j + 1] ?? '';
           const tag = j === 1 && ['개발', '운동', '일상'].includes(value) ? value : '';
-          const s=columnDesign(c,'col:'+j), attrs=`data-db-col="col:${j}" data-field="${j+1}" aria-label="${i+1}행 ${E(name||'열 '+(j+1))}" style="text-align:${s.align}" ${locked} maxlength="${j===1?12:200}" placeholder="${E(name)}" autocomplete="off"`;
+          const s=columnDesign(c,'col:'+j), attrs=`data-db-col="col:${j}" data-field="${j+1}" aria-label="${i+1}행 ${E(name||'열 '+(j+1))}" style="text-align:${s.align}" ${calculated!==undefined?'readonly':locked} ${calculated!==undefined?'data-computed="true"':''} maxlength="${c.hideCompletion?2000:j===1?12:200}" placeholder="${E(name)}" autocomplete="off"`;
           const cls=(j===1?'tagInp '+tag:'cell')+(s.wrap?' dbWrap':'')+' dbValue';
           return s.wrap?`<textarea class="${cls}" rows="2" ${attrs}>${E(value)}</textarea>`:`<input class="${cls}" ${attrs} value="${E(value)}">`;
         })
         .join('');
       return `<div class="tableRow ${row[0] ? 'done' : ''}" data-row="${i}">
-      <button role="checkbox" aria-checked="${row[0]}" data-act="done" class="check"
+      <button role="checkbox" aria-checked="${row[0]}" data-act="done" class="check" ${c.hideCompletion?'hidden':''}
         aria-label="${E(row[1] || columns[0])} 완료">${I('check', 14)}</button>
       ${cells}<button class="delRow" data-act="delRow" aria-label="${i + 1}행 삭제" title="행 삭제">${I('minus', 14)}</button></div>`;
     })
     .join('');
   const layout=hybridTracks(c,columns,editing);
-  return `<div class="dataScroll"><div class="dataGrid ${editing ? 'dataGridEditing' : ''}" style="--more:${columns.length - 2};--tracks:${layout.tracks};min-width:${layout.min}px">
+  return `<div class="dataScroll"><div class="dataGrid ${c.hideCompletion?'coreTable':''} ${editing ? 'dataGridEditing' : ''}" style="--more:${columns.length - 2};--tracks:${layout.tracks};min-width:${layout.min}px">
     <div class="tableRow top"><span></span>${headers}${structureEditing ? '<button type="button" class="rowAdd edgeColumnAdd" data-act="addColumn" aria-label="열 추가" title="열 추가">' + I('plus', 16) + '</button>' : ''}</div>${body}
     ${editing ? '<div class="edgeRowAdd"><button type="button" class="rowAdd" data-act="addRow" aria-label="행 추가" title="행 추가">' + I('plus', 16) + '</button></div>' : ''}
     </div></div>`;
