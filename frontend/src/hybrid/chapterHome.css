@@ -597,7 +597,8 @@ body:has(#chapterDialog[open]) {
 /* One alignment grid: disclosure slot, icon, then title on every root row. */
 :root { --rail: 266px; }
 @media (max-width: 920px) { :root { --rail: min(266px, 90vw); } }
-#mainnav #short { margin:0; padding:0; border:0; min-width:0; }
+/* Basic Flow commands and workspace records are separated by whitespace only. */
+#mainnav #short { margin:16px 0 0; padding:0; border:0; min-width:0; }
 #mainnav > .jump { padding-left:31px; }
 #mainnav .explorerTreeRow { width:100%; }
 #mainnav .jump { min-width:0; }
