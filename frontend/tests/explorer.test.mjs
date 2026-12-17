@@ -188,3 +188,15 @@ test('휴지통 메뉴 및 복원 진입은 없애고 기존 데이터와 삭제
   assert.match(editor,/explorerUndo\.push\(copy\(\{[^\n]*trash/);
   assert.match(editor,/explorerUndo\.pop\(\)/);
 });
+
+
+test('Flow 탐색 영역은 검색 뒤 20px 간격으로 분리하고 상위 그룹 구분선은 유지한다',()=>{
+  const editor=readFileSync(new URL('../src/hybrid/editor.js',import.meta.url),'utf8');
+  const css=readFileSync(new URL('../src/hybrid/chapterHome.css',import.meta.url),'utf8');
+  const base=readFileSync(new URL('../src/hybrid/editor.css',import.meta.url),'utf8');
+  assert.match(editor,/navItem\('none', 'search', '검색', 'disabled'\)/);
+  assert.match(editor,/#mainnav'\)\.insertBefore\(favoriteSection,\$\('#mainnav'\)\.children\[3\]\)/);
+  assert.match(base,/#mainnav,\s*#links\s*\{\s*display:\s*grid;\s*gap:\s*4px;/);
+  assert.match(css,/#mainnav #short\s*\{\s*margin:16px 0 0;\s*padding:0;\s*border:0;/);
+  assert.match(css,/\.railGroup \+ \.railGroup[^}]*border-top:1px solid var\(--tempo-border\)/);
+});
