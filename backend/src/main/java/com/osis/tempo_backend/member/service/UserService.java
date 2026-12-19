@@ -6,7 +6,6 @@ import com.osis.tempo_backend.member.entity.UserEntity;
 import com.osis.tempo_backend.member.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.osis.tempo_backend.member.dto.user.UserUpdateRequest;
 
 import java.util.UUID;
 
