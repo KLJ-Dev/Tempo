@@ -57,14 +57,14 @@ Tempo
 - 예시 개편 시 기존 및 신규 하이브리드 로컬 환경을 일정 관리, 학습 노트, 가계부, 프로젝트 관리, 일상과 습관 예시 챕터 5종으로 최초 1회 교체한다. 기존 저장 JSON은 별도 백업 키에 보존하고, 교체 이후 편집/삭제/추가를 정상 저장한다. 예시 추가 버튼은 제거한다.
 - DataBox 열 구조 잠금과 기본 Button(안내 메시지/동일 Chapter 이동)을 지원한다. 잠금은 행·셀 데이터 편집을 제한하지 않으며 서버 권한과는 별개다.
 - 초기 템플릿은 Calendar와 DataBox 두 종류. 기본 하이브리드에는 TextBox/이미지/AI 및 CheckList, Timeline, Chart, Metric, Progress, Habit, D-Day, Timer, Gallery의 로컬 구현을 추가한다(Board 제외). 신규 DataBox는 빈 카드의 + 버튼에서 이미지 또는 테이블 양식을 선택합니다. 데이터 원본과 화면 인스턴스를 분리하고 일정 데이터를 복제하지 않습니다.
-- 메인 UI의 시각 스타일은 Signature(1안)+Focus(3안) 결합형으로 사용자 선택 확정. 메인 UI는 5안 작업형(Chapter/Moment/Template 상세 수정은 버튼 인접 팝오버), 로그인/가입은 3안 좌우 분할형. 네이버·카카오·Google 계정 인증은 후속 기능입니다.
+- 메인 UI의 시각 스타일은 Signature(1안)+Focus(3안) 결합형으로 사용자 선택 확정. 메인 UI는 5안 작업형(Chapter/Moment/Template 상세 수정은 버튼 인접 팝오버), 로그인/가입은 #225 중앙 정렬 단일 폼으로 변경하며 공식 Tempo 로고(심볼과 워드마크)는 그대로 사용한다. Google·카카오 및 네이버 계정 인증은 후속 기능이며 현재 화면에는 Google·카카오만 비활성 표시한다.
 - Instagram 수준의 절제된 색상과 부드러운 조형을 적용합니다. 감성은 일기장, 몰입감은 Football Manager, 편의성은 iOS, 자유도는 Android를 참고합니다. 구체적인 UI 서체·디자인 토큰은 미확정입니다.
 - 초기 범위: 계정·인증·설정, Header/Sidebar, Chapter/Moment 관리, 템플릿 자유 배치·설정, Calendar, DataBox, 공통 원본 참조/기본 필터, 통합 검색.
 - 초기 제외/비활성: Recent Chapters(제거), 플러그인·사용자 조건식/수식/Transform·Likes(비활성), 공유·공동 편집·AI·소셜·고급 연결 기능(후속). 세부 범위는 제작지시서를 따릅니다.
 
 ![확정 메인 레이아웃 — 5안 작업형](docs/images/tempo-v01/approved-main-workspace.svg)
 
-[로그인 좌우 분할형 재구성](docs/images/tempo-v01/approved-login-split.svg) · [기존 iOS풍 시안](docs/images/tempo-v01/ios-ui-direction.svg)
+[과거 로그인 좌우 분할형 재구성](docs/images/tempo-v01/approved-login-split.svg) · [기존 iOS풍 시안](docs/images/tempo-v01/ios-ui-direction.svg)
 
 정적 재구성 시안입니다. 실제 구현 화면이 아닙니다. [전체 UI 시안](docs/images/tempo-v01/mvp-ui-overview.svg) · [데이터 연결 설정](docs/images/tempo-v01/data-connection.svg) · [조건부 디자인(후속)](docs/images/tempo-v01/condition-style-editor.svg).
 
@@ -74,7 +74,7 @@ Tempo
 
 | 영역 | 상태(문서 변경 전 main 기준) |
 |---|---|
-| Frontend | React 18 + TypeScript + Vite. 프론트엔드 1차 개편: 로그인/회원가입 분할 폼(입력 검증 및 미연동 안내), My Chapters 및 기본 Home 선택, Chapter/Moment/Template CRUD, Calendar 일정 및 DataBox 열·행·셀 로컬 CRUD, 가변 그리드 배치/크기 조절과 개별 Drawer 구현. Chapter 톱니바퀴 메뉴, Moment 우상단 연필·− 버튼, Template 버튼 인접 팝업 및 하단 빨간 삭제, X/Y 칸 수 및 배율(기본 10×12, 100%; X 4~24, Y 3~1020, 배율 50~150%), 접이식 Sidebar, 새로 만들기 우측 Chapter 팝업, 검색 비활성, 바로가기 하단 추가/제거, DataBox 빈 행 추가 제한. 새 저장 키 `tempo:workspace:preview:v1` 사용, 기존 기록은 별도 메뉴와 기존 저장 키로 보존. 실제 인증/API/DB 및 공통 DataSource 연동은 미구현. 전체 React 빌드/브라우저는 미검증. |
+| Frontend | React 18 + TypeScript + Vite. 프론트엔드 1차 개편: 로그인/회원가입 중앙 정렬 폼(입력 검증 및 미연동 안내), My Chapters 및 기본 Home 선택, Chapter/Moment/Template CRUD, Calendar 일정 및 DataBox 열·행·셀 로컬 CRUD, 가변 그리드 배치/크기 조절과 개별 Drawer 구현. Chapter 톱니바퀴 메뉴, Moment 우상단 연필·− 버튼, Template 버튼 인접 팝업 및 하단 빨간 삭제, X/Y 칸 수 및 배율(기본 10×12, 100%; X 4~24, Y 3~1020, 배율 50~150%), 접이식 Sidebar, 새로 만들기 우측 Chapter 팝업, 검색 비활성, 바로가기 하단 추가/제거, DataBox 빈 행 추가 제한. 새 저장 키 `tempo:workspace:preview:v1` 사용, 기존 기록은 별도 메뉴와 기존 저장 키로 보존. 실제 인증/API/DB 및 공통 DataSource 연동은 미구현. #225 프론트엔드 빌드 및 로그인/회원가입 브라우저 검증 완료. 다른 화면 전체 통합 검증과 실제 인증·배포는 후속. |
 | Backend | Java 21, Gradle, Spring Boot 4.2.0(선언 기준), Web MVC/JDBC/PostgreSQL 드라이버. 일반 Java Entity 4개 존재. 현재 Repository/REST API/인증 구현 필요. |
 | DB | users, user_settings, tasks, schedules V1~V4 SQL 존재. 로컬 DB 연결 성공은 사용자 보고이며 현행 실제 DB 및 스키마 검증 필요. |
 | 설계 | 1차 User/UserSetting/Chapter/Moment/TemplateInstance. Calendar/DataBox는 공통 템플릿 유형. 2차 DataSource·일정·행/열 확장 설계 보존. 프론트엔드 개편 우선. |
