@@ -129,4 +129,75 @@ public class UserSettingEntity {
     public OffsetDateTime getUpdatedAt() {
         return updatedAt;
     }
+
+    // null인 항목은 기존 설정을 유지한다.
+    public void updateSettings(
+            String language,
+            String timezone,
+            String startPage,
+            String theme,
+            String fontFamily,
+            Short defaultZoom,
+            String accentColor,
+            Boolean autoSave,
+            String defaultTextFormat,
+            Short weekStartDay,
+            Boolean notifyShare,
+            Boolean notifyProject,
+            Boolean notifyEmail
+    ) {
+        if (language != null) {
+            this.language = language;
+        }
+
+        if (timezone != null) {
+            this.timezone = timezone;
+        }
+
+        if (startPage != null) {
+            this.startPage = startPage;
+        }
+
+        if (theme != null) {
+            this.theme = theme;
+        }
+
+        if (fontFamily != null) {
+            this.fontFamily = fontFamily;
+        }
+
+        if (defaultZoom != null) {
+            this.defaultZoom = defaultZoom;
+        }
+
+        if (accentColor != null) {
+            this.accentColor = accentColor;
+        }
+
+        if (autoSave != null) {
+            this.autoSave = autoSave;
+        }
+
+        if (defaultTextFormat != null) {
+            this.defaultTextFormat = defaultTextFormat;
+        }
+
+        if (weekStartDay != null) {
+            this.weekStartDay = weekStartDay;
+        }
+
+        if (notifyShare != null) {
+            this.notifyShare = notifyShare;
+        }
+
+        if (notifyProject != null) {
+            this.notifyProject = notifyProject;
+        }
+
+        if (notifyEmail != null) {
+            this.notifyEmail = notifyEmail;
+        }
+
+        this.updatedAt = OffsetDateTime.now();
+    }
 }
