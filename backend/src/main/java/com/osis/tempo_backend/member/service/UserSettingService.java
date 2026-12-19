@@ -1,6 +1,7 @@
 package com.osis.tempo_backend.member.service;
 
 import com.osis.tempo_backend.member.dto.setting.UserSettingResponse;
+import com.osis.tempo_backend.member.dto.setting.UserSettingUpdateRequest;
 import com.osis.tempo_backend.member.entity.UserSettingEntity;
 import com.osis.tempo_backend.member.repository.UserSettingRepository;
 
@@ -31,6 +32,39 @@ public class UserSettingService {
                                         "조회된 UserSetting이 존재하지 않습니다."
                                 )
                         );
+
+        return toResponse(userSettingEntity);
+    }
+
+    // 회원 환경설정 부분 수정
+    @Transactional
+    public UserSettingResponse updateUserSetting(
+            UUID userId,
+            UserSettingUpdateRequest request
+    ) {
+        UserSettingEntity userSettingEntity =
+                userSettingRepository.findById(userId)
+                        .orElseThrow(() ->
+                                new IllegalArgumentException(
+                                        "조회된 UserSetting이 존재하지 않습니다."
+                                )
+                        );
+
+        userSettingEntity.updateSettings(
+                request.language(),
+                request.timezone(),
+                request.startPage(),
+                request.theme(),
+                request.fontFamily(),
+                request.defaultZoom(),
+                request.accentColor(),
+                request.autoSave(),
+                request.defaultTextFormat(),
+                request.weekStartDay(),
+                request.notifyShare(),
+                request.notifyProject(),
+                request.notifyEmail()
+        );
 
         return toResponse(userSettingEntity);
     }
