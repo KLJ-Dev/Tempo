@@ -65,4 +65,21 @@ public class UserEntity {
     public UserStatus getStatus() {
         return status;
     }
+
+    public String getProfileImageUrl() {
+        return profileImageUrl;
+    }
+
+    public OffsetDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void updateProfile(
+            String displayName,
+            String profileImageUrl
+    ) {
+        this.displayName = displayName;
+        this.profileImageUrl = profileImageUrl;
+        this.updatedAt = OffsetDateTime.now();
+    }
 }

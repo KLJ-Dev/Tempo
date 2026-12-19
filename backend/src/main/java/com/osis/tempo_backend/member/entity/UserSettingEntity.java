@@ -82,4 +82,51 @@ public class UserSettingEntity {
     public String getLanguage() {
         return language;
     }
+    public String getTimezone() {
+        return timezone;
+    }
+
+    public String getStartPage() {
+        return startPage;
+    }
+
+    public String getFontFamily() {
+        return fontFamily;
+    }
+
+    public short getDefaultZoom() {
+        return defaultZoom;
+    }
+
+    public String getAccentColor() {
+        return accentColor;
+    }
+
+    public boolean isAutoSave() {
+        return autoSave;
+    }
+
+    public String getDefaultTextFormat() {
+        return defaultTextFormat;
+    }
+
+    public short getWeekStartDay() {
+        return weekStartDay;
+    }
+
+    public boolean isNotifyShare() {
+        return notifyShare;
+    }
+
+    public boolean isNotifyProject() {
+        return notifyProject;
+    }
+
+    public boolean isNotifyEmail() {
+        return notifyEmail;
+    }
+
+    public OffsetDateTime getUpdatedAt() {
+        return updatedAt;
+    }
 }
