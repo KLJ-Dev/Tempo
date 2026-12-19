@@ -28,9 +28,7 @@ public class UserService {
 
     // 회원정보 수정
     @Transactional
-    public UserResponse updateUser(
-            UUID userId,
-            UserUpdateRequest request
+    public UserResponse updateUser(UUID userId, UserUpdateRequest request
     ) {
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() ->
