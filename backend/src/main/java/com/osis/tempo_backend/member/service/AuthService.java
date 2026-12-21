@@ -1,5 +1,6 @@
 package com.osis.tempo_backend.member.service;
 
+import com.osis.tempo_backend.member.dto.user.UserLoginRequest;
 import com.osis.tempo_backend.member.dto.user.UserRegisterRequest;
 import com.osis.tempo_backend.member.dto.user.UserResponse;
 import com.osis.tempo_backend.member.entity.UserCredentialEntity;
@@ -8,6 +9,9 @@ import com.osis.tempo_backend.member.entity.UserSettingEntity;
 import com.osis.tempo_backend.member.repository.UserCredentialRepository;
 import com.osis.tempo_backend.member.repository.UserRepository;
 import com.osis.tempo_backend.member.repository.UserSettingRepository;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +28,7 @@ public class AuthService {
     private final UserSettingRepository userSettingRepository;
     private final UserCredentialRepository userCredentialRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuthenticationManager authenticationManager;
 
     // 생성자 주입: Spring이 관리하는 Repository와 PasswordEncoder Bean을 전달받는다.
     // 생성자가 하나이므로 @Autowired를 별도로 작성할 필요가 없다.
@@ -31,12 +36,14 @@ public class AuthService {
             UserRepository userRepository,
             UserSettingRepository userSettingRepository,
             UserCredentialRepository userCredentialRepository,
-            PasswordEncoder passwordEncoder)
-    {
+            PasswordEncoder passwordEncoder,
+            AuthenticationManager authenticationManager
+    ) {
         this.userRepository = userRepository;
         this.userSettingRepository = userSettingRepository;
         this.userCredentialRepository = userCredentialRepository;
         this.passwordEncoder = passwordEncoder;
+        this.authenticationManager = authenticationManager;
     }
 
     // @Transactional: 세 테이블 저장을 하나의 DB 트랜잭션으로 묶는다.
@@ -95,5 +102,31 @@ public class AuthService {
                 user.getStatus(),
                 user.getCreatedAt()
         );
+    }
+    public Authentication login(UserLoginRequest request) {
+
+        // 로그인 입력값 검증
+        if (request == null
+                || request.email() == null
+                || request.email().isBlank()
+                || request.password() == null
+                || request.password().isBlank()) {
+            throw new IllegalArgumentException("필수 입력값이 누락되었습니다.");
+        }
+
+        // 이메일 정규화
+        String email = request.email()
+                .strip()
+                .toLowerCase(Locale.ROOT);
+
+        // 인증 전 이메일과 비밀번호를 담는 요청 객체
+        UsernamePasswordAuthenticationToken token =
+                UsernamePasswordAuthenticationToken.unauthenticated(
+                        email,
+                        request.password()
+                );
+
+        // Spring Security에 로그인 인증 위임
+        return authenticationManager.authenticate(token);
     }
 }
