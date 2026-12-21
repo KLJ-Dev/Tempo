@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
+import java.nio.charset.StandardCharsets;
 
 // @Service: 회원가입 업무를 담당하는 객체로 Spring 컨테이너에 등록한다.
 // Controller는 HTTP 요청만 처리하고, 실제 가입 절차는 이 클래스에 위임한다.
@@ -65,6 +66,14 @@ public class AuthService {
                 .strip()
                 .toLowerCase(Locale.ROOT);
 
+        // 가입 정책: 서버에서도 길이를 검증한다. 기본 BCrypt는 UTF-8 72바이트까지 지원한다.
+        if (email.length() > 254 || !email.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")
+                || request.displayName().length() > 100
+                || request.password().length() < 8
+                || request.password().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException("가입 입력값이 올바르지 않습니다.");
+        }
+
         // 3. 이메일 중복 확인: 로그인 식별자인 login_email을 기준으로 조회한다.
         // 동시 가입은 이 조회만으로 방지할 수 없으므로 DB UNIQUE 제약도 유지해야 한다.
         if (userCredentialRepository.existsByLoginEmail(email)) {
@@ -103,6 +112,7 @@ public class AuthService {
                 user.getCreatedAt()
         );
     }
+    // 로그인 검증만 담당한다. HTTP Session 저장은 Controller가 담당한다.
     public Authentication login(UserLoginRequest request) {
 
         // 로그인 입력값 검증
@@ -118,6 +128,10 @@ public class AuthService {
         String email = request.email()
                 .strip()
                 .toLowerCase(Locale.ROOT);
+
+        if (email.length() > 254 || request.password().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException("로그인 입력값이 올바르지 않습니다.");
+        }
 
         // 인증 전 이메일과 비밀번호를 담는 요청 객체
         UsernamePasswordAuthenticationToken token =
