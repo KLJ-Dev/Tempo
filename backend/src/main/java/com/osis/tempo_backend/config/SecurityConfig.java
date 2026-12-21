@@ -26,6 +26,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import java.util.List;
 
 // @Configuration: 공통 보안 설정 클래스이며 @Bean 메서드의 반환 객체를 Spring에 등록한다.
+// 이 파일은 서버 시작 시 객체를 조립한다. 로그인 요청마다 @Bean 메서드를 처음부터 실행하지 않는다.
 @Configuration
 public class SecurityConfig {
 
@@ -57,12 +58,15 @@ public class SecurityConfig {
     public AuthenticationManager authenticationManager(
             DaoAuthenticationProvider authenticationProvider
     ) {
+        // 생성자에 전달한 Provider가 실제 인증을 수행한다. C#에서 인터페이스의 구현체를 주입하는 원리와 같다.
         return new ProviderManager(authenticationProvider);
     }
 
     // SecurityContext는 인증 결과를 담는 객체다. Session과 현재 요청에 저장해 다음 요청에서 복원한다.
     @Bean
     public SecurityContextRepository securityContextRepository() {
+        // 현재 요청용 저장소 + 서버 Session 저장소를 결합한다.
+        // 브라우저는 인증 객체가 아니라 Session ID 쿠키를 전달한다.
         return new DelegatingSecurityContextRepository(
                 new RequestAttributeSecurityContextRepository(),
                 new HttpSessionSecurityContextRepository()
@@ -81,6 +85,8 @@ public class SecurityConfig {
     public SessionAuthenticationStrategy sessionAuthenticationStrategy(
             CsrfTokenRepository csrfTokenRepository
     ) {
+        // 첫 전략은 Session ID를 바꿔 고정 공격을 방어하고, 두 번째는 기존 CSRF 토큰을 교체한다.
+        // AuthController가 직접 인증하므로 이 전략도 Controller에서 명시적으로 호출한다.
         return new CompositeSessionAuthenticationStrategy(List.of(
                 new ChangeSessionIdAuthenticationStrategy(),
                 new CsrfAuthenticationStrategy(csrfTokenRepository)
@@ -105,6 +111,7 @@ public class SecurityConfig {
                 // CSRF 보호를 끄지 않는다. 로그인/가입/로그아웃 POST도 토큰을 요구한다.
                 .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository))
                 // JSON API만 제공하므로 기본 폼 로그인과 HTTP Basic을 사용하지 않는다.
+                // 정해진 AuthController.login()에만 이메일/비밀번호 인증 처리를 연결한다.
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .requestCache(AbstractHttpConfigurer::disable)

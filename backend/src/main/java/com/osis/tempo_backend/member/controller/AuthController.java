@@ -28,10 +28,12 @@ public class AuthController {
 
     private final AuthService authService;
 
-    // 생성자 주입: Spring이 등록한 AuthService를 전달받아 업무 처리를 위임한다.
+    // 인증정보를 Session에 저장/복원하는 객체. SecurityConfig에서 생성한 Bean을 공유한다.
     private final SecurityContextRepository securityContextRepository;
+    // 로그인할 때 세션 ID를 바꾸고 이전 CSRF 토큰을 갱신하는 전략이다.
     private final SessionAuthenticationStrategy sessionAuthenticationStrategy;
 
+    // 생성자 주입: 스프링이 위 세 객체를 만들어 전달한다. 생성자가 하나이므로 @Autowired는 생략한다.
     public AuthController(
             AuthService authService,
             SecurityContextRepository securityContextRepository,
@@ -85,11 +87,11 @@ public class AuthController {
     }
 
     // GET: 다음 요청 때 보안 필터가 Session에서 인증정보를 복원해 Authentication을 전달한다.
-    // 이메일은 서버가 인증한 값이며, 클라이언트가 전달한 사용자 ID를 신뢰하지 않는다.
+    // 서버가 인증한 이메일로 실제 회원 UUID/프로필을 조회한다. 클라이언트가 전달한 사용자 ID를 신뢰하지 않는다.
     @GetMapping("/me")
-    public ResponseEntity<Map<String, String>> me(Authentication authentication) {
+    public ResponseEntity<UserResponse> me(Authentication authentication) {
         return ResponseEntity.ok().header("Cache-Control", "no-store")
-                .body(Map.of("email", authentication.getName()));
+                .body(authService.currentUser(authentication.getName()));
     }
 
     // 인증 실패 이유(미가입/비밀번호 오류/비활성 등)를 구별해 외부에 노출하지 않는다.

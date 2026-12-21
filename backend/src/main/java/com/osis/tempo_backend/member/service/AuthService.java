@@ -5,11 +5,13 @@ import com.osis.tempo_backend.member.dto.user.UserRegisterRequest;
 import com.osis.tempo_backend.member.dto.user.UserResponse;
 import com.osis.tempo_backend.member.entity.UserCredentialEntity;
 import com.osis.tempo_backend.member.entity.UserEntity;
+import com.osis.tempo_backend.member.entity.UserStatus;
 import com.osis.tempo_backend.member.entity.UserSettingEntity;
 import com.osis.tempo_backend.member.repository.UserCredentialRepository;
 import com.osis.tempo_backend.member.repository.UserRepository;
 import com.osis.tempo_backend.member.repository.UserSettingRepository;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -19,8 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Locale;
 import java.nio.charset.StandardCharsets;
 
-// @Service: 회원가입 업무를 담당하는 객체로 Spring 컨테이너에 등록한다.
-// Controller는 HTTP 요청만 처리하고, 실제 가입 절차는 이 클래스에 위임한다.
+// @Service: 회원가입과 로그인 업무를 담당하는 객체로 Spring 컨테이너에 등록한다.
+// Controller는 HTTP 요청/Session을 담당하고, 실제 회원 업무는 이 클래스에 위임한다.
 @Service
 public class AuthService {
 
@@ -31,7 +33,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
 
-    // 생성자 주입: Spring이 관리하는 Repository와 PasswordEncoder Bean을 전달받는다.
+    // 생성자 주입: Repository(DB), PasswordEncoder(해시), AuthenticationManager(인증 엔진)를 전달받는다.
     // 생성자가 하나이므로 @Autowired를 별도로 작성할 필요가 없다.
     public AuthService(
             UserRepository userRepository,
@@ -112,7 +114,9 @@ public class AuthService {
                 user.getCreatedAt()
         );
     }
-    // 로그인 검증만 담당한다. HTTP Session 저장은 Controller가 담당한다.
+    // 로그인 검증 및 최근 인증 시각 갱신을 담당한다. HTTP Session 저장은 Controller가 담당한다.
+    // 트랜잭션에서 회원 Entity를 조회하고 변경하면 commit 시 JPA가 변경사항을 반영한다.
+    @Transactional
     public Authentication login(UserLoginRequest request) {
 
         // 로그인 입력값 검증
@@ -133,14 +137,45 @@ public class AuthService {
             throw new IllegalArgumentException("로그인 입력값이 올바르지 않습니다.");
         }
 
-        // 인증 전 이메일과 비밀번호를 담는 요청 객체
+        // 인증 전 이메일과 비밀번호를 담는 요청 객체. 이름에 Token이 있지만 JWT가 아니다.
         UsernamePasswordAuthenticationToken token =
                 UsernamePasswordAuthenticationToken.unauthenticated(
                         email,
                         request.password()
                 );
 
-        // Spring Security에 로그인 인증 위임
-        return authenticationManager.authenticate(token);
+        // 중단점: ProviderManager -> DaoAuthenticationProvider -> CustomUserDetailsService.
+        // 실패하면 예외가 발생하므로 아래의 최근 로그인 시각 갱신은 실행되지 않는다.
+        Authentication authentication = authenticationManager.authenticate(token);
+
+        // 인증에 성공한 서버의 식별자로 회원을 다시 조회한다. 클라이언트가 보낸 UUID는 사용하지 않는다.
+        // 제작지시서의 last_login_at 정책에 따라 현재 시각을 기록한다.
+        UserEntity user = findActiveUser(authentication.getName());
+        user.recordSuccessfulLogin();
+
+        // 인증 결과를 Controller로 반환한다. HTTP 응답에는 Authentication 자체를 보내지 않는다.
+        return authentication;
+    }
+
+    // /me 전용 읽기 트랜잭션: 서버가 복원한 인증정보로 현재 회원의 UUID 및 프로필을 조회한다.
+    @Transactional(readOnly = true)
+    public UserResponse currentUser(String loginEmail) {
+        UserEntity user = findActiveUser(loginEmail);
+        // 로그인 식별자는 user_credentials.login_email이다. 비밀번호 해시를 DTO에 담지 않는다.
+        return new UserResponse(user.getId(), loginEmail, user.getDisplayName(),
+                user.getProfileImageUrl(), user.getStatus(), user.getCreatedAt());
+    }
+
+    // 로그인 이메일 -> 인증정보에 연결된 회원 UUID -> UserEntity. 미등록/비활성 계정은 동일 오류로 처리한다.
+    private UserEntity findActiveUser(String loginEmail) {
+        UserCredentialEntity credential = userCredentialRepository.findByLoginEmail(loginEmail)
+                .orElseThrow(() -> new BadCredentialsException("인증 회원을 찾을 수 없습니다."));
+        UserEntity user = userRepository.findById(credential.getUserId())
+                .orElseThrow(() -> new BadCredentialsException("인증 회원을 찾을 수 없습니다."));
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new BadCredentialsException("인증 회원을 찾을 수 없습니다.");
+        }
+        return user;
     }
 }
+
