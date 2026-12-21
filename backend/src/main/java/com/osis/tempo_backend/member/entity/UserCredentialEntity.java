@@ -6,6 +6,7 @@ import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
+// 자체 이메일 로그인의 인증정보 전용 Entity. 사용자 프로필과 비밀번호 해시를 분리한다.
 @Entity
 @Table(name = "user_credentials")
 public class UserCredentialEntity {
@@ -37,6 +38,7 @@ public class UserCredentialEntity {
     @Column(name = "user_id")
     private UUID userId;
 
+    // users.id를 이 테이블의 PK/FK로 공유하므로 별도 로그인 ID(UUID)를 생성하지 않는다.
     @MapsId
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id")
@@ -46,6 +48,7 @@ public class UserCredentialEntity {
             unique = true, length = 254)
     private String loginEmail;
 
+    // 평문 비밀번호를 저장하지 않는다. PasswordEncoder.encode()의 결과만 저장한다.
     @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
 

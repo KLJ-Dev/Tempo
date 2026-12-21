@@ -16,6 +16,7 @@ import java.util.Locale;
 
 // @Service: Spring이 관리하는 인증정보 조회 객체로 등록한다.
 // UserDetailsService는 Spring Security가 제공하는 규격이며 별도의 로그인 API가 아니다.
+// AuthService가 이 클래스를 직접 호출하지 않는 이유: DAO Provider가 인터페이스를 통해 호출한다.
 // DaoAuthenticationProvider가 인증 시 호출해 Tempo DB의 회원정보를 가져온다.
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
@@ -63,6 +64,7 @@ public class CustomUserDetailsService implements UserDetailsService {
                         );
 
         // Tempo Entity를 Spring Security 전용 UserDetails 객체로 변환한다.
+        // 반환 후 제어는 DaoAuthenticationProvider로 다시 돌아가며 그곳에서 PasswordEncoder.matches()가 실행된다.
         // USER는 초기 권한이며 ROLE_USER로 변환된다. ACTIVE가 아닌 계정은 비활성 처리한다.
         // 해시는 인증 엔진 내부에서만 사용하고 HTTP 응답으로 반환하지 않는다.
         return User.withUsername(credential.getLoginEmail())

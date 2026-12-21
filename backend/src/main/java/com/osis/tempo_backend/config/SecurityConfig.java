@@ -11,8 +11,22 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
+import org.springframework.security.web.authentication.session.CompositeSessionAuthenticationStrategy;
+import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
+import org.springframework.security.web.context.DelegatingSecurityContextRepository;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import java.util.List;
 
 // @Configuration: 공통 보안 설정 클래스이며 @Bean 메서드의 반환 객체를 Spring에 등록한다.
+// 이 파일은 서버 시작 시 객체를 조립한다. 로그인 요청마다 @Bean 메서드를 처음부터 실행하지 않는다.
 @Configuration
 public class SecurityConfig {
 
@@ -39,32 +53,86 @@ public class SecurityConfig {
     }
 
     // AuthenticationManager는 인증 요청의 진입점이고 ProviderManager는 그 구현체다.
-    // 향후 AuthService.login()에서 authenticate()를 호출하면 위 Provider에 인증을 위임한다.
-    // 현재는 Bean만 등록하며 로그인 API 또는 로그인 상태 유지 기능은 아직 구현하지 않는다.
+    // AuthService.login()에서 authenticate()를 호출하면 위 Provider에 인증을 위임한다.
     @Bean
     public AuthenticationManager authenticationManager(
             DaoAuthenticationProvider authenticationProvider
     ) {
+        // 생성자에 전달한 Provider가 실제 인증을 수행한다. C#에서 인터페이스의 구현체를 주입하는 원리와 같다.
         return new ProviderManager(authenticationProvider);
     }
 
-    // SecurityFilterChain: Controller 실행 전 HTTP 요청의 접근 정책을 적용한다.
-    // CSRF 보호는 기본 설정을 유지한다. permitAll은 CSRF 검사를 생략한다는 뜻이 아니다.
+    // SecurityContext는 인증 결과를 담는 객체다. Session과 현재 요청에 저장해 다음 요청에서 복원한다.
+    @Bean
+    public SecurityContextRepository securityContextRepository() {
+        // 현재 요청용 저장소 + 서버 Session 저장소를 결합한다.
+        // 브라우저는 인증 객체가 아니라 Session ID 쿠키를 전달한다.
+        return new DelegatingSecurityContextRepository(
+                new RequestAttributeSecurityContextRepository(),
+                new HttpSessionSecurityContextRepository()
+        );
+    }
+
+    // CSRF 토큰의 서버 측 원본은 Session에 보관한다.
+    // 브라우저는 GET /api/auth/csrf로 받은 토큰을 POST 요청 헤더에 넣어야 한다.
+    @Bean
+    public CsrfTokenRepository csrfTokenRepository() {
+        return new HttpSessionCsrfTokenRepository();
+    }
+
+    // 직접 만든 로그인 Controller의 세션 고정 방어 및 CSRF 갱신 전략이다.
+    @Bean
+    public SessionAuthenticationStrategy sessionAuthenticationStrategy(
+            CsrfTokenRepository csrfTokenRepository
+    ) {
+        // 첫 전략은 Session ID를 바꿔 고정 공격을 방어하고, 두 번째는 기존 CSRF 토큰을 교체한다.
+        // AuthController가 직접 인증하므로 이 전략도 Controller에서 명시적으로 호출한다.
+        return new CompositeSessionAuthenticationStrategy(List.of(
+                new ChangeSessionIdAuthenticationStrategy(),
+                new CsrfAuthenticationStrategy(csrfTokenRepository)
+        ));
+    }
+
+    // HTTP 요청이 Controller에 도달하기 전 실행되는 보안 필터 체인이다.
     @Bean
     public SecurityFilterChain securityFilterChain(
-            HttpSecurity http
+            HttpSecurity http,
+            SecurityContextRepository securityContextRepository,
+            CsrfTokenRepository csrfTokenRepository
     ) throws Exception {
+        http
+                // 같은 Repository를 Controller에도 주입하여 저장과 복원 방식을 일치시킨다.
+                .securityContext(context -> context
+                        .securityContextRepository(securityContextRepository)
+                        .requireExplicitSave(true))
+                // 인증/CSRF 등에 필요할 때만 Session을 생성한다.
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+                // CSRF 보호를 끄지 않는다. 로그인/가입/로그아웃 POST도 토큰을 요구한다.
+                .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository))
+                // JSON API만 제공하므로 기본 폼 로그인과 HTTP Basic을 사용하지 않는다.
+                // 정해진 AuthController.login()에만 이메일/비밀번호 인증 처리를 연결한다.
+                .formLogin(AbstractHttpConfigurer::disable)
+                .httpBasic(AbstractHttpConfigurer::disable)
+                .requestCache(AbstractHttpConfigurer::disable)
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint((request, response, exception) ->
+                                response.setStatus(401)))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
+                        // 아직 소유권 검사를 만들지 않은 회원/업무 API는 기존처럼 차단한다.
+                        .anyRequest().denyAll())
+                // LogoutFilter가 POST 요청의 Session과 인증정보를 지운다.
+                .logout(logout -> logout
+                        .logoutUrl("/api/auth/logout")
+                        .invalidateHttpSession(true)
+                        .clearAuthentication(true)
+                        .deleteCookies("JSESSIONID")
+                        .logoutSuccessHandler((request, response, authentication) ->
+                                response.setStatus(204)));
 
-        // 회원가입 POST 요청만 익명 접근을 허용하고, 아직 미구현인 나머지 API는 차단한다.
-        http.authorizeHttpRequests(auth -> auth
-                .requestMatchers(
-                        HttpMethod.POST,
-                        "/api/auth/register"
-                ).permitAll()
-                .anyRequest().denyAll()
-        );
-
-        // 설정을 바탕으로 실제 보안 필터 체인을 생성한다.
         return http.build();
     }
 }
