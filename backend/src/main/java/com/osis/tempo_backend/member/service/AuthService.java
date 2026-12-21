@@ -14,14 +14,19 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
 
+// @Service: 회원가입 업무를 담당하는 객체로 Spring 컨테이너에 등록한다.
+// Controller는 HTTP 요청만 처리하고, 실제 가입 절차는 이 클래스에 위임한다.
 @Service
 public class AuthService {
 
+    // final: 생성자에서 전달받은 의존성 참조를 이후 변경하지 않는다.
     private final UserRepository userRepository;
     private final UserSettingRepository userSettingRepository;
     private final UserCredentialRepository userCredentialRepository;
     private final PasswordEncoder passwordEncoder;
 
+    // 생성자 주입: Spring이 관리하는 Repository와 PasswordEncoder Bean을 전달받는다.
+    // 생성자가 하나이므로 @Autowired를 별도로 작성할 필요가 없다.
     public AuthService(
             UserRepository userRepository,
             UserSettingRepository userSettingRepository,
@@ -34,6 +39,8 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    // @Transactional: 세 테이블 저장을 하나의 DB 트랜잭션으로 묶는다.
+    // Spring을 통해 호출할 때 기본적으로 런타임 예외가 발생하면 전체 저장을 롤백한다.
     @Transactional
     public UserResponse register(UserRegisterRequest request){
         // 1. 기본 입력 검증
@@ -46,30 +53,31 @@ public class AuthService {
                 || request.displayName().isBlank()) {
             throw new IllegalArgumentException("필수 입력값이 누락되었습니다.");
         }
-        // 2. 이메일 정규화
+        // 2. 이메일 정규화: 앞뒤 공백 제거 및 로케일에 관계없이 소문자로 통일한다.
         String email = request.email()
                 .strip()
                 .toLowerCase(Locale.ROOT);
 
-        // 3. 이메일 중복 확인
+        // 3. 이메일 중복 확인: 로그인 식별자인 login_email을 기준으로 조회한다.
+        // 동시 가입은 이 조회만으로 방지할 수 없으므로 DB UNIQUE 제약도 유지해야 한다.
         if (userCredentialRepository.existsByLoginEmail(email)) {
             throw new IllegalArgumentException("이미 가입된 이메일입니다.");
         }
-        // 4. 비밀번호 해시 생성
+        // 4. 비밀번호 해시 생성: 평문 비밀번호 대신 PasswordEncoder의 단방향 해시만 저장한다.
         String passwordHash =
                 passwordEncoder.encode(request.password());
 
-        // 5. 회원정보 저장
+        // 5. 회원정보 저장: JPA Repository에 저장을 요청하고 생성된 회원 객체를 받는다.
         UserEntity user = userRepository.save(
                 new UserEntity(email, request.displayName())
         );
 
-        // 6. 기본 환경설정 저장
+        // 6. 기본 환경설정 저장: @MapsId로 회원 UUID를 PK/FK로 공유한다.
         userSettingRepository.save(
                 new UserSettingEntity(user)
         );
 
-        // 7. 인증정보 저장
+        // 7. 인증정보 저장: 자체 로그인 이메일과 비밀번호 해시를 회원에 연결한다.
         userCredentialRepository.save(
                 new UserCredentialEntity(
                         user,
@@ -78,7 +86,7 @@ public class AuthService {
                 )
         );
 
-        // 8. Response DTO 반환
+        // 8. Response DTO 반환: 외부에 필요한 회원 정보만 전달하며 비밀번호와 해시는 제외한다.
         return new UserResponse(
                 user.getId(),
                 user.getEmail(),
