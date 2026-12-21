@@ -14,12 +14,16 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
 
+// @Service: Spring이 관리하는 인증정보 조회 객체로 등록한다.
+// UserDetailsService는 Spring Security가 제공하는 규격이며 별도의 로그인 API가 아니다.
+// DaoAuthenticationProvider가 인증 시 호출해 Tempo DB의 회원정보를 가져온다.
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
 
     private final UserRepository userRepository;
     private final UserCredentialRepository userCredentialRepository;
 
+    // 생성자 주입: 인증정보 조회와 회원 상태 확인에 필요한 Repository를 전달받는다.
     public CustomUserDetailsService(
             UserRepository userRepository,
             UserCredentialRepository userCredentialRepository
@@ -28,14 +32,19 @@ public class CustomUserDetailsService implements UserDetailsService {
         this.userCredentialRepository = userCredentialRepository;
     }
 
+    // @Override: UserDetailsService 인터페이스의 조회 메서드를 구현한다.
+    // @Transactional(readOnly = true): 회원정보 조회용 트랜잭션이며 쓰기 작업을 하지 않는다.
+    // username은 Tempo에서 로그인 이메일을 의미한다. 비밀번호 비교는 Provider가 담당한다.
     @Override
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String username)
             throws UsernameNotFoundException {
 
+        // 회원가입과 같은 이메일 정규화 규칙을 적용한다.
         String email = username.strip()
                 .toLowerCase(Locale.ROOT);
 
+        // 인증정보 테이블에서 로그인 이메일과 저장된 비밀번호 해시를 조회한다.
         UserCredentialEntity credential =
                 userCredentialRepository.findByLoginEmail(email)
                         .orElseThrow(() ->
@@ -44,6 +53,7 @@ public class CustomUserDetailsService implements UserDetailsService {
                                 )
                         );
 
+        // 인증정보의 회원 UUID로 프로필과 계정 상태를 조회한다.
         UserEntity user =
                 userRepository.findById(credential.getUserId())
                         .orElseThrow(() ->
@@ -52,6 +62,9 @@ public class CustomUserDetailsService implements UserDetailsService {
                                 )
                         );
 
+        // Tempo Entity를 Spring Security 전용 UserDetails 객체로 변환한다.
+        // USER는 초기 권한이며 ROLE_USER로 변환된다. ACTIVE가 아닌 계정은 비활성 처리한다.
+        // 해시는 인증 엔진 내부에서만 사용하고 HTTP 응답으로 반환하지 않는다.
         return User.withUsername(credential.getLoginEmail())
                 .password(credential.getPasswordHash())
                 .roles("USER")
