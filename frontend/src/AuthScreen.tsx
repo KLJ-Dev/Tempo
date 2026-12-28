@@ -81,7 +81,7 @@ export function AuthScreen({ onBack }: { onBack: () => void }) {
     }
   };
 
-  // 계정별 Chapter 소유권 검증은 후속이다. 로컬 기록을 회원 데이터로 표시하지 않는다.
+  // 서버 Chapter 작업공간과 기존 로컬 미리보기는 별도 데이터로 유지한다.
   if (user) return (
     <div className="tp-auth">
       <main className="tp-auth-main">
@@ -91,7 +91,8 @@ export function AuthScreen({ onBack }: { onBack: () => void }) {
           <p>{user.email}</p>
           <p className="tp-auth-notice" role="status">{notice || '서버 세션이 유지되고 있습니다.'}</p>
           <button className="tp-primary tp-auth-submit" type="button" disabled={busy} onClick={() => void logout()}>로그아웃</button>
-          <p className="tp-auth-notice">작업공간은 아직 계정별 서버 저장과 연결되지 않은 로컬 미리보기입니다.</p>
+          <p className="tp-auth-notice">서버 Chapter 작업공간을 이용할 수 있습니다. 기존 로컬 기록은 별도로 유지됩니다.</p>
+          <button className="tp-primary tp-auth-submit" type="button" disabled={busy} onClick={() => location.assign('?workspace=chapters')}>서버 작업공간 열기</button>
           <button className="tp-guest" type="button" disabled={busy} onClick={onBack}>로컬 미리보기로 돌아가기</button>
         </div>
       </main>
