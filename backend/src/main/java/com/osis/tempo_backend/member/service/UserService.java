@@ -12,6 +12,7 @@ import java.util.UUID;
 @Service
 public class UserService {
 
+    // 회원 Entity의 DB 접근을 담당하는 Spring Data JPA 객체.
     private final UserRepository userRepository;
 
     public UserService(UserRepository userRepository){
@@ -22,25 +23,26 @@ public class UserService {
     @Transactional(readOnly = true)
     public UserResponse getUser(UUID userId)
     {
-        UserEntity user = userRepository.findById(userId).orElseThrow(()->new IllegalArgumentException("회원을 찾을 수 없습니다."));
-        return toResponse(user);
+        UserEntity user = this.userRepository.findById(userId).orElseThrow(()->new IllegalArgumentException("회원을 찾을 수 없습니다."));
+        return this.toResponse(user);
     }
 
     // 회원정보 수정
     @Transactional
     public UserResponse updateUser(UUID userId, UserUpdateRequest request
     ) {
-        UserEntity user = userRepository.findById(userId)
+        UserEntity user = this.userRepository.findById(userId)
                 .orElseThrow(() ->
                         new IllegalArgumentException("회원을 찾을 수 없습니다.")
                 );
 
+        // 관리 상태 Entity의 필드를 변경하면 쓰기 트랜잭션에서 JPA 변경 감지로 저장된다.
         user.updateProfile(
                 request.displayName(),
                 request.profileImageUrl()
         );
 
-        return toResponse(user);
+        return this.toResponse(user);
     }
 
     // Entity -> DTO 변환
