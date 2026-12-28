@@ -44,4 +44,21 @@ public class ChapterEntity {
         this.createdAt = OffsetDateTime.now();
         this.updatedAt = this.createdAt;
     }
+
+    public UUID getId() { return this.id; }
+    public String getName() { return this.name; }
+    public int getSortOrder() { return this.sortOrder; }
+    public OffsetDateTime getCreatedAt() { return this.createdAt; }
+    public OffsetDateTime getUpdatedAt() { return this.updatedAt; }
+
+    // 관리 상태의 Entity를 변경하면 쓰기 트랜잭션에서 JPA가 UPDATE를 수행한다.
+    public void updateName(String name) {
+        this.name = name;
+        this.updatedAt = OffsetDateTime.now();
+    }
+
+    public void updateSortOrder(int sortOrder) {
+        this.sortOrder = sortOrder;
+        this.updatedAt = OffsetDateTime.now();
+    }
 }
