@@ -63,6 +63,8 @@ public class CustomUserDetailsService implements UserDetailsService {
                                 )
                         );
 
+        // Spring Security는 Tempo의 Entity/테이블 구조를 모르므로 공통 UserDetails 규격으로 변환한다.
+        // 이 객체는 인증 검증에 필요한 식별자, 해시, 계정 상태, 권한을 제공한다.
         // Tempo Entity를 Spring Security 전용 UserDetails 객체로 변환한다.
         // 반환 후 제어는 DaoAuthenticationProvider로 다시 돌아가며 그곳에서 PasswordEncoder.matches()가 실행된다.
         // USER는 초기 권한이며 ROLE_USER로 변환된다. ACTIVE가 아닌 계정은 비활성 처리한다.
