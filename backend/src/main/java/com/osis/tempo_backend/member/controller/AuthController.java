@@ -54,6 +54,8 @@ public class AuthController {
         return authService.register(request);
     }
 
+    // CSRF 토큰은 브라우저가 의도하지 않은 요청을 보내도록 유도하는 공격을 방어한다.
+    // 로그인 인증 요청용 Token과는 목적이 다르다.
     // GET: 브라우저는 POST 요청 전에 이 API로 CSRF 토큰과 헤더 이름을 읽는다.
     // 토큰을 실제로 읽으면 Spring Security가 지연 생성한 토큰을 Session에 저장한다.
     @GetMapping("/csrf")
@@ -76,11 +78,15 @@ public class AuthController {
         // 중단점 2: 인증 성공 시 기존 Session ID 변경 및 이전 CSRF 토큰 폐기.
         sessionAuthenticationStrategy.onAuthentication(authentication, httpRequest, httpResponse);
 
+        // Authentication은 인증된 사용자와 권한 정보이고 SecurityContext는 이를 담는 보관 객체다.
+        // Holder에 등록하는 이유는 현재 요청의 다른 코드에서도 인증정보를 참조할 수 있게 하기 위해서다.
         // 인증 결과를 SecurityContext에 넣고 현재 요청의 인증 상태로 등록한다.
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
 
+        // HTTP 요청은 서로 독립적이므로 Holder 등록만으로 다음 요청까지 인증 상태가 유지되지는 않는다.
+        // Session에 Context를 저장하면 브라우저의 세션 ID로 다음 요청에서 복원할 수 있다.
         // 중단점 3: 다음 HTTP 요청에서도 로그인 상태를 유지하도록 Session에 저장한다.
         // Authentication 전체나 비밀번호를 JSON으로 반환하지 않는다.
         securityContextRepository.saveContext(context, httpRequest, httpResponse);

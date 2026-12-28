@@ -38,6 +38,7 @@ public class SecurityConfig {
                 .createDelegatingPasswordEncoder();
     }
 
+    // Provider는 실제 검증 담당자다. 조회 방법과 해시 비교 방법을 별도 객체로 전달받는다.
     // DB 기반 인증 Provider 등록: UserDetailsService로 회원정보를 조회하고
     // PasswordEncoder로 입력 비밀번호와 저장된 해시를 비교한다.
     // Bean 메서드 인자도 Spring이 주입하며, 현재 UserDetailsService 구현은 CustomUserDetailsService다.
@@ -52,6 +53,7 @@ public class SecurityConfig {
         return provider;
     }
 
+    // 공통 인터페이스를 사용하는 이유는 인증 호출부가 구체적인 검증 방식에 의존하지 않도록 하기 위해서다.
     // AuthenticationManager는 인증 요청의 진입점이고 ProviderManager는 그 구현체다.
     // AuthService.login()에서 authenticate()를 호출하면 위 Provider에 인증을 위임한다.
     @Bean
@@ -102,6 +104,7 @@ public class SecurityConfig {
     ) throws Exception {
         http
                 // 같은 Repository를 Controller에도 주입하여 저장과 복원 방식을 일치시킨다.
+                // requireExplicitSave(true): 직접 인증한 Controller가 Context 저장을 명시적으로 요청해야 한다.
                 .securityContext(context -> context
                         .securityContextRepository(securityContextRepository)
                         .requireExplicitSave(true))
@@ -118,6 +121,8 @@ public class SecurityConfig {
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint((request, response, exception) ->
                                 response.setStatus(401)))
+                // 인증은 누구인지 확인하는 것, 인가는 어떤 요청을 허용할지 결정하는 것이다.
+                // permitAll은 접근 허용이며 CSRF 검사를 생략한다는 의미는 아니다.
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
