@@ -27,10 +27,15 @@ import java.nio.charset.StandardCharsets;
 public class AuthService {
 
     // final: 생성자에서 전달받은 의존성 참조를 이후 변경하지 않는다.
+    // 회원 프로필 Entity의 DB 조회 및 저장 담당.
     private final UserRepository userRepository;
+    // 회원별 환경설정 Entity의 DB 접근 담당.
     private final UserSettingRepository userSettingRepository;
+    // 로그인 이메일과 비밀번호 해시의 DB 접근 담당.
     private final UserCredentialRepository userCredentialRepository;
+    // SecurityConfig에서 등록한 비밀번호 해시 생성/검증 객체.
     private final PasswordEncoder passwordEncoder;
+    // SecurityConfig에서 등록한 인증 요청 진입점. 실제 검증은 Provider에 위임한다.
     private final AuthenticationManager authenticationManager;
 
     // 생성자 주입: Repository(DB), PasswordEncoder(해시), AuthenticationManager(인증 엔진)를 전달받는다.
@@ -78,25 +83,25 @@ public class AuthService {
 
         // 3. 이메일 중복 확인: 로그인 식별자인 login_email을 기준으로 조회한다.
         // 동시 가입은 이 조회만으로 방지할 수 없으므로 DB UNIQUE 제약도 유지해야 한다.
-        if (userCredentialRepository.existsByLoginEmail(email)) {
+        if (this.userCredentialRepository.existsByLoginEmail(email)) {
             throw new IllegalArgumentException("이미 가입된 이메일입니다.");
         }
         // 4. 비밀번호 해시 생성: 평문 비밀번호 대신 PasswordEncoder의 단방향 해시만 저장한다.
         String passwordHash =
-                passwordEncoder.encode(request.password());
+                this.passwordEncoder.encode(request.password());
 
         // 5. 회원정보 저장: JPA Repository에 저장을 요청하고 생성된 회원 객체를 받는다.
-        UserEntity user = userRepository.save(
+        UserEntity user = this.userRepository.save(
                 new UserEntity(email, request.displayName())
         );
 
         // 6. 기본 환경설정 저장: @MapsId로 회원 UUID를 PK/FK로 공유한다.
-        userSettingRepository.save(
+        this.userSettingRepository.save(
                 new UserSettingEntity(user)
         );
 
         // 7. 인증정보 저장: 자체 로그인 이메일과 비밀번호 해시를 회원에 연결한다.
-        userCredentialRepository.save(
+        this.userCredentialRepository.save(
                 new UserCredentialEntity(
                         user,
                         email,
@@ -151,11 +156,11 @@ public class AuthService {
         // Manager는 직접 DB를 조회하지 않고 등록된 Provider에 검증을 위임한다.
         // 중단점: ProviderManager -> DaoAuthenticationProvider -> CustomUserDetailsService.
         // 실패하면 예외가 발생하므로 아래의 최근 로그인 시각 갱신은 실행되지 않는다.
-        Authentication authentication = authenticationManager.authenticate(token);
+        Authentication authentication = this.authenticationManager.authenticate(token);
 
         // 인증에 성공한 서버의 식별자로 회원을 다시 조회한다. 클라이언트가 보낸 UUID는 사용하지 않는다.
         // 제작지시서의 last_login_at 정책에 따라 현재 시각을 기록한다.
-        UserEntity user = findActiveUser(authentication.getName());
+        UserEntity user = this.findActiveUser(authentication.getName());
         // JPA 변경 감지(Dirty Checking): @Transactional 안에서 조회한 Entity는 영속성 컨텍스트가 관리한다.
         // 관리 상태의 Entity 필드가 변경되면 JPA가 기존 상태와 비교하여 변경사항을 감지한다.
         // flush 시 UPDATE SQL을 실행하고 정상 commit 시 DB 변경을 확정한다(롤백 시 취소).
@@ -170,7 +175,7 @@ public class AuthService {
     // /me 전용 읽기 트랜잭션: 서버가 복원한 인증정보로 현재 회원의 UUID 및 프로필을 조회한다.
     @Transactional(readOnly = true)
     public UserResponse currentUser(String loginEmail) {
-        UserEntity user = findActiveUser(loginEmail);
+        UserEntity user = this.findActiveUser(loginEmail);
         // 로그인 식별자는 user_credentials.login_email이다. 비밀번호 해시를 DTO에 담지 않는다.
         return new UserResponse(user.getId(), loginEmail, user.getDisplayName(),
                 user.getProfileImageUrl(), user.getStatus(), user.getCreatedAt());
@@ -178,9 +183,9 @@ public class AuthService {
 
     // 로그인 이메일 -> 인증정보에 연결된 회원 UUID -> UserEntity. 미등록/비활성 계정은 동일 오류로 처리한다.
     private UserEntity findActiveUser(String loginEmail) {
-        UserCredentialEntity credential = userCredentialRepository.findByLoginEmail(loginEmail)
+        UserCredentialEntity credential = this.userCredentialRepository.findByLoginEmail(loginEmail)
                 .orElseThrow(() -> new BadCredentialsException("인증 회원을 찾을 수 없습니다."));
-        UserEntity user = userRepository.findById(credential.getUserId())
+        UserEntity user = this.userRepository.findById(credential.getUserId())
                 .orElseThrow(() -> new BadCredentialsException("인증 회원을 찾을 수 없습니다."));
         if (user.getStatus() != UserStatus.ACTIVE) {
             throw new BadCredentialsException("인증 회원을 찾을 수 없습니다.");
