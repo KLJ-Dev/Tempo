@@ -53,27 +53,27 @@ public class UserEntity {
     }
 
     public UUID getId() {
-        return id;
+        return this.id;
     }
 
     public String getEmail() {
-        return email;
+        return this.email;
     }
 
     public String getDisplayName() {
-        return displayName;
+        return this.displayName;
     }
 
     public UserStatus getStatus() {
-        return status;
+        return this.status;
     }
 
     public String getProfileImageUrl() {
-        return profileImageUrl;
+        return this.profileImageUrl;
     }
 
     public OffsetDateTime getCreatedAt() {
-        return createdAt;
+        return this.createdAt;
     }
 
     // 로그인 성공 직후 호출한다. JPA 트랜잭션 안에서 변경하면 dirty checking으로 UPDATE된다.
