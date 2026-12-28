@@ -21,7 +21,9 @@ import java.util.Locale;
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
 
+    // 회원 프로필과 계정 상태 조회 담당.
     private final UserRepository userRepository;
+    // 로그인 식별자와 비밀번호 해시 조회 담당.
     private final UserCredentialRepository userCredentialRepository;
 
     // 생성자 주입: 인증정보 조회와 회원 상태 확인에 필요한 Repository를 전달받는다.
@@ -47,7 +49,7 @@ public class CustomUserDetailsService implements UserDetailsService {
 
         // 인증정보 테이블에서 로그인 이메일과 저장된 비밀번호 해시를 조회한다.
         UserCredentialEntity credential =
-                userCredentialRepository.findByLoginEmail(email)
+                this.userCredentialRepository.findByLoginEmail(email)
                         .orElseThrow(() ->
                                 new UsernameNotFoundException(
                                         "회원을 찾을 수 없습니다."
@@ -56,7 +58,7 @@ public class CustomUserDetailsService implements UserDetailsService {
 
         // 인증정보의 회원 UUID로 프로필과 계정 상태를 조회한다.
         UserEntity user =
-                userRepository.findById(credential.getUserId())
+                this.userRepository.findById(credential.getUserId())
                         .orElseThrow(() ->
                                 new UsernameNotFoundException(
                                         "회원을 찾을 수 없습니다."
