@@ -137,6 +137,9 @@ public class AuthService {
             throw new IllegalArgumentException("로그인 입력값이 올바르지 않습니다.");
         }
 
+        // AuthenticationManager.authenticate()는 이메일/비밀번호 각각이 아니라 Authentication 객체를 받는다.
+        // 따라서 두 입력값을 Spring Security의 표준 인증 요청 양식(Token)으로 묶는다.
+        // unauthenticated()는 아직 검증되지 않은 요청임을 표시한다.
         // 인증 전 이메일과 비밀번호를 담는 요청 객체. 이름에 Token이 있지만 JWT가 아니다.
         UsernamePasswordAuthenticationToken token =
                 UsernamePasswordAuthenticationToken.unauthenticated(
@@ -144,6 +147,8 @@ public class AuthService {
                         request.password()
                 );
 
+        // token을 authenticate()의 인수로 전달한다. 성공하면 인증된 Authentication 객체를 반환받는다.
+        // Manager는 직접 DB를 조회하지 않고 등록된 Provider에 검증을 위임한다.
         // 중단점: ProviderManager -> DaoAuthenticationProvider -> CustomUserDetailsService.
         // 실패하면 예외가 발생하므로 아래의 최근 로그인 시각 갱신은 실행되지 않는다.
         Authentication authentication = authenticationManager.authenticate(token);
