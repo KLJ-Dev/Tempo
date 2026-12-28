@@ -32,6 +32,7 @@ public class SecurityConfig {
 
     // 회원가입에서 encode(), 로그인 인증에서 matches()를 사용하는 공통 해시 처리 객체다.
     // DelegatingPasswordEncoder는 해시의 알고리즘 식별자를 사용해 검증 방식을 선택한다.
+    // 사용처: AuthService.register() 및 DaoAuthenticationProvider. Spring이 반환 객체를 타입으로 주입한다.
     @Bean
     public PasswordEncoder passwordEncoder() {
         return PasswordEncoderFactories
@@ -42,6 +43,7 @@ public class SecurityConfig {
     // DB 기반 인증 Provider 등록: UserDetailsService로 회원정보를 조회하고
     // PasswordEncoder로 입력 비밀번호와 저장된 해시를 비교한다.
     // Bean 메서드 인자도 Spring이 주입하며, 현재 UserDetailsService 구현은 CustomUserDetailsService다.
+    // 사용처: authenticationManager()의 매개변수. UserDetailsService는 DB 조회, PasswordEncoder는 해시 검증 담당이다.
     @Bean
     public DaoAuthenticationProvider authenticationProvider(
             UserDetailsService userDetailsService,
@@ -56,6 +58,7 @@ public class SecurityConfig {
     // 공통 인터페이스를 사용하는 이유는 인증 호출부가 구체적인 검증 방식에 의존하지 않도록 하기 위해서다.
     // AuthenticationManager는 인증 요청의 진입점이고 ProviderManager는 그 구현체다.
     // AuthService.login()에서 authenticate()를 호출하면 위 Provider에 인증을 위임한다.
+    // 사용처: AuthService 생성자. ProviderManager는 등록된 Provider에 인증 요청을 전달한다.
     @Bean
     public AuthenticationManager authenticationManager(
             DaoAuthenticationProvider authenticationProvider
@@ -65,6 +68,7 @@ public class SecurityConfig {
     }
 
     // SecurityContext는 인증 결과를 담는 객체다. Session과 현재 요청에 저장해 다음 요청에서 복원한다.
+    // 사용처: AuthController의 saveContext()와 SecurityFilterChain의 인증 복원.
     @Bean
     public SecurityContextRepository securityContextRepository() {
         // 현재 요청용 저장소 + 서버 Session 저장소를 결합한다.
@@ -77,12 +81,14 @@ public class SecurityConfig {
 
     // CSRF 토큰의 서버 측 원본은 Session에 보관한다.
     // 브라우저는 GET /api/auth/csrf로 받은 토큰을 POST 요청 헤더에 넣어야 한다.
+    // 사용처: SecurityFilterChain의 CSRF 검사 및 SessionAuthenticationStrategy의 기존 토큰 폐기.
     @Bean
     public CsrfTokenRepository csrfTokenRepository() {
         return new HttpSessionCsrfTokenRepository();
     }
 
     // 직접 만든 로그인 Controller의 세션 고정 방어 및 CSRF 갱신 전략이다.
+    // 사용처: AuthController.login()의 onAuthentication(). 로그인 성공 직후 세션 ID 변경과 CSRF 토큰 폐기를 수행한다.
     @Bean
     public SessionAuthenticationStrategy sessionAuthenticationStrategy(
             CsrfTokenRepository csrfTokenRepository
@@ -96,6 +102,7 @@ public class SecurityConfig {
     }
 
     // HTTP 요청이 Controller에 도달하기 전 실행되는 보안 필터 체인이다.
+    // 사용처: Spring Security가 HTTP 요청마다 자동 적용한다. HttpSecurity는 보안 규칙을 조립하는 빌더다.
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
