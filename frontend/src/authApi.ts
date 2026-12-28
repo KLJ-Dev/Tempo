@@ -25,7 +25,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 // 로그인/로그아웃 시 이전 토큰이 폐기되므로 매 POST 직전에 새 토큰을 조회한다.
-async function csrf(): Promise<CsrfResponse> {
+export async function csrf(): Promise<CsrfResponse> {
   const value = await json(await checked(await fetch('/api/auth/csrf', {
     credentials: 'same-origin', cache: 'no-store',
   })));
