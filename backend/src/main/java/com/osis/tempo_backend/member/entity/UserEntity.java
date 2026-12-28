@@ -77,6 +77,8 @@ public class UserEntity {
     }
 
     // 로그인 성공 직후 호출한다. JPA 트랜잭션 안에서 변경하면 dirty checking으로 UPDATE된다.
+    // 이 메서드 자체는 SQL을 실행하지 않고 객체의 lastLoginAt 필드만 변경한다.
+    // 호출자가 쓰기 트랜잭션 안에서 관리 상태의 Entity를 수정할 때 JPA가 변경을 DB에 반영한다.
     public void recordSuccessfulLogin() {
         this.lastLoginAt = OffsetDateTime.now();
     }

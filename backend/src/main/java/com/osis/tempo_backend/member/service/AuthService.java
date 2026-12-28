@@ -156,6 +156,11 @@ public class AuthService {
         // 인증에 성공한 서버의 식별자로 회원을 다시 조회한다. 클라이언트가 보낸 UUID는 사용하지 않는다.
         // 제작지시서의 last_login_at 정책에 따라 현재 시각을 기록한다.
         UserEntity user = findActiveUser(authentication.getName());
+        // JPA 변경 감지(Dirty Checking): @Transactional 안에서 조회한 Entity는 영속성 컨텍스트가 관리한다.
+        // 관리 상태의 Entity 필드가 변경되면 JPA가 기존 상태와 비교하여 변경사항을 감지한다.
+        // flush 시 UPDATE SQL을 실행하고 정상 commit 시 DB 변경을 확정한다(롤백 시 취소).
+        // 따라서 여기서는 별도의 Repository.save()나 직접 UPDATE SQL 실행이 필요 없다.
+        // 단순 new 객체나 관리가 종료된 Entity의 필드 변경만으로는 자동 갱신되지 않는다.
         user.recordSuccessfulLogin();
 
         // 인증 결과를 Controller로 반환한다. HTTP 응답에는 Authentication 자체를 보내지 않는다.
