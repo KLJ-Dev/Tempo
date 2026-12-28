@@ -134,6 +134,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
+                        // Chapter API는 세션 인증이 필요하다. 실제 소유권은 ChapterService에서 확인한다.
+                        .requestMatchers(HttpMethod.GET, "/api/chapters", "/api/chapters/*").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/chapters").authenticated()
+                        .requestMatchers(HttpMethod.PATCH, "/api/chapters/*").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/api/chapters/*").authenticated()
                         // 아직 소유권 검사를 만들지 않은 회원/업무 API는 기존처럼 차단한다.
                         .anyRequest().denyAll())
                 // LogoutFilter가 POST 요청의 Session과 인증정보를 지운다.
