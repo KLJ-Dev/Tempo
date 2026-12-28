@@ -3,7 +3,6 @@ package com.osis.tempo_backend.member.entity;
 import jakarta.persistence.*;
 
 import java.time.OffsetDateTime;
-import java.util.Optional;
 import java.util.UUID;
 
 // 자체 이메일 로그인의 인증정보 전용 Entity. 사용자 프로필과 비밀번호 해시를 분리한다.
