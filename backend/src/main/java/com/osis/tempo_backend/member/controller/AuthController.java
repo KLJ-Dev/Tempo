@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/auth")
 public class AuthController {
 
+    // 회원가입 및 로그인 검증 업무를 위임하는 서비스 객체.
     private final AuthService authService;
 
     // 인증정보를 Session에 저장/복원하는 객체. SecurityConfig에서 생성한 Bean을 공유한다.
@@ -51,7 +52,7 @@ public class AuthController {
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse register(@RequestBody UserRegisterRequest request){
-        return authService.register(request);
+        return this.authService.register(request);
     }
 
     // CSRF 토큰은 브라우저가 의도하지 않은 요청을 보내도록 유도하는 공격을 방어한다.
@@ -73,10 +74,10 @@ public class AuthController {
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse
     ) {
-        Authentication authentication = authService.login(request);
+        Authentication authentication = this.authService.login(request);
 
         // 중단점 2: 인증 성공 시 기존 Session ID 변경 및 이전 CSRF 토큰 폐기.
-        sessionAuthenticationStrategy.onAuthentication(authentication, httpRequest, httpResponse);
+        this.sessionAuthenticationStrategy.onAuthentication(authentication, httpRequest, httpResponse);
 
         // Authentication은 인증된 사용자와 권한 정보이고 SecurityContext는 이를 담는 보관 객체다.
         // Holder에 등록하는 이유는 현재 요청의 다른 코드에서도 인증정보를 참조할 수 있게 하기 위해서다.
@@ -89,7 +90,7 @@ public class AuthController {
         // Session에 Context를 저장하면 브라우저의 세션 ID로 다음 요청에서 복원할 수 있다.
         // 중단점 3: 다음 HTTP 요청에서도 로그인 상태를 유지하도록 Session에 저장한다.
         // Authentication 전체나 비밀번호를 JSON으로 반환하지 않는다.
-        securityContextRepository.saveContext(context, httpRequest, httpResponse);
+        this.securityContextRepository.saveContext(context, httpRequest, httpResponse);
     }
 
     // GET: 다음 요청 때 보안 필터가 Session에서 인증정보를 복원해 Authentication을 전달한다.
@@ -97,7 +98,7 @@ public class AuthController {
     @GetMapping("/me")
     public ResponseEntity<UserResponse> me(Authentication authentication) {
         return ResponseEntity.ok().header("Cache-Control", "no-store")
-                .body(authService.currentUser(authentication.getName()));
+                .body(this.authService.currentUser(authentication.getName()));
     }
 
     // 인증 실패 이유(미가입/비밀번호 오류/비활성 등)를 구별해 외부에 노출하지 않는다.

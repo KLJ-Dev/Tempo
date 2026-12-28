@@ -11,27 +11,27 @@ import java.util.UUID;
 @Table(name = "user_credentials")
 public class UserCredentialEntity {
     public UUID getUserId() {
-        return userId;
+        return this.userId;
     }
 
     public String getLoginEmail() {
-        return loginEmail;
+        return this.loginEmail;
     }
 
     public String getPasswordHash() {
-        return passwordHash;
+        return this.passwordHash;
     }
 
     public boolean isEmailVerified() {
-        return emailVerified;
+        return this.emailVerified;
     }
 
     public OffsetDateTime getCreatedAt() {
-        return createdAt;
+        return this.createdAt;
     }
 
     public OffsetDateTime getUpdatedAt() {
-        return updatedAt;
+        return this.updatedAt;
     }
 
     @Id

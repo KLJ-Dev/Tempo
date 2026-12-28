@@ -13,6 +13,7 @@ import java.util.UUID;
 @Service
 public class UserSettingService {
 
+    // 회원 환경설정 Entity의 DB 접근 담당.
     private final UserSettingRepository userSettingRepository;
 
     public UserSettingService(
@@ -33,7 +34,7 @@ public class UserSettingService {
                                 )
                         );
 
-        return toResponse(userSettingEntity);
+        return this.toResponse(userSettingEntity);
     }
 
     // 회원 환경설정 부분 수정
@@ -43,13 +44,14 @@ public class UserSettingService {
             UserSettingUpdateRequest request
     ) {
         UserSettingEntity userSettingEntity =
-                userSettingRepository.findById(userId)
+                this.userSettingRepository.findById(userId)
                         .orElseThrow(() ->
                                 new IllegalArgumentException(
                                         "조회된 UserSetting이 존재하지 않습니다."
                                 )
                         );
 
+        // null이 아닌 설정만 변경하며 JPA 변경 감지로 정상 커밋 시 저장된다.
         userSettingEntity.updateSettings(
                 request.language(),
                 request.timezone(),
@@ -66,7 +68,7 @@ public class UserSettingService {
                 request.notifyEmail()
         );
 
-        return toResponse(userSettingEntity);
+        return this.toResponse(userSettingEntity);
     }
 
     // Entity -> DTO 변환

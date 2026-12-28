@@ -72,62 +72,62 @@ public class UserSettingEntity {
     }
 
     public UUID getUserId() {
-        return userId;
+        return this.userId;
     }
 
     public String getTheme() {
-        return theme;
+        return this.theme;
     }
 
     public String getLanguage() {
-        return language;
+        return this.language;
     }
     public String getTimezone() {
-        return timezone;
+        return this.timezone;
     }
 
     public String getStartPage() {
-        return startPage;
+        return this.startPage;
     }
 
     public String getFontFamily() {
-        return fontFamily;
+        return this.fontFamily;
     }
 
     public short getDefaultZoom() {
-        return defaultZoom;
+        return this.defaultZoom;
     }
 
     public String getAccentColor() {
-        return accentColor;
+        return this.accentColor;
     }
 
     public boolean isAutoSave() {
-        return autoSave;
+        return this.autoSave;
     }
 
     public String getDefaultTextFormat() {
-        return defaultTextFormat;
+        return this.defaultTextFormat;
     }
 
     public short getWeekStartDay() {
-        return weekStartDay;
+        return this.weekStartDay;
     }
 
     public boolean isNotifyShare() {
-        return notifyShare;
+        return this.notifyShare;
     }
 
     public boolean isNotifyProject() {
-        return notifyProject;
+        return this.notifyProject;
     }
 
     public boolean isNotifyEmail() {
-        return notifyEmail;
+        return this.notifyEmail;
     }
 
     public OffsetDateTime getUpdatedAt() {
-        return updatedAt;
+        return this.updatedAt;
     }
 
     // null인 항목은 기존 설정을 유지한다.
