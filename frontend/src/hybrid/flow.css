@@ -699,7 +699,7 @@
 #paper .plainBlock .mdline:first-child:not(:only-child){padding-right:0}
 #paper .plainBlock .protected{margin:0}
 #paper .plainBlock .wActions{top:0;right:0;opacity:0;transition:opacity .1s}
-.editing #paper .plainBlock:hover .wActions,.editing #paper .plainBlock:focus-within .wActions{opacity:1}
+.editing #paper .blockItem .plainBlock:hover .wActions,.editing #paper .blockItem .plainBlock:focus-within .wActions{opacity:1}
 #paper.guides .plainBlock:hover,#paper.guides .plainBlock:focus-within{border-color:var(--line)}
 .blockPlus{position:absolute;top:2px;left:-22px;z-index:8;width:22px;height:26px;display:grid;place-items:center;color:var(--tempo-muted);border:0;background:transparent;border-radius:4px;opacity:0}
 .blockItem:hover>.blockPlus,.blockItem:focus-within>.blockPlus{opacity:1}
@@ -712,7 +712,7 @@
 #paper .blockItem .grabSize{display:none!important}
 @container(max-width:530px){.blockRow{grid-template-columns:minmax(0,1fr)!important;gap:10px}.blockDivider{display:none}}
 @media(max-width:600px){.blockRow{grid-template-columns:minmax(0,1fr)!important;gap:10px}.blockDivider{display:none}#paper .blockStory{padding-left:16px;padding-right:5px}}
-@media(pointer:coarse){.editing #paper .plainBlock .wActions,.editing .blockPlus{opacity:1}.blockPlus{left:-19px;width:19px;min-height:30px}.editing #paper .plainBlock .blockBody{padding-right:65px}}
+@media(pointer:coarse){.editing #paper .blockItem .plainBlock .wActions,.editing .blockPlus{opacity:1}.blockPlus{left:-19px;width:19px;min-height:30px}.editing #paper .plainBlock .blockBody{padding-right:65px}}
 
 /* Notion-like left block toolbar, separate from the template's own settings. */
 #paper .blockStory{padding-left:48px}
@@ -744,10 +744,8 @@
 #paper .canvasText .plainBlock .rawInput{height:100%;min-height:0;box-sizing:border-box;padding:0;margin:0;resize:none}
 #paper .canvasItem>.widget.special:not(.plainBlock){overflow:auto}
 #paper .canvasItem .plainBlock .wActions{top:0;right:0;opacity:0}
-.editing #paper .canvasItem:hover .plainBlock .wActions,.editing #paper .canvasItem:focus-within .plainBlock .wActions{opacity:1}
-.editing .canvasItem:hover,.editing .canvasItem:focus-within{z-index:10}
+.editing .canvasItem.activeTemplate{z-index:10}
 .editing #paper.guides .canvasText>.plainBlock{outline:1px dashed var(--line)}
-.editing #paper .canvasText:hover>.plainBlock,.editing #paper .canvasText:focus-within>.plainBlock{outline:1px solid var(--accent-muted)}
 .canvasItem .edge{display:block;touch-action:none}
 /* Cursor follows the axis of the handle, including the four corners. */
 .canvasItem .edge:is(.e-n,.e-s){cursor:ns-resize}
@@ -778,9 +776,7 @@
 #paper .canvasItem .special .wActions{top:3px;right:4px}
 #paper.newCanvas .canvasText>.plainBlock{overflow:visible}
 #paper .canvasText .plainBlock .wActions{top:0;right:0;z-index:9;opacity:0}
-.editing #paper .canvasText:hover .plainBlock .wActions,.editing #paper .canvasText:focus-within .plainBlock .wActions{opacity:1}
 @media(pointer:coarse){
- .editing #paper .canvasText .plainBlock .wActions{opacity:1}
  #paper .canvasText .plainBlock .wActions .icon{min-width:28px;min-height:28px;width:28px}
 }
 
@@ -992,17 +988,14 @@ body #workspace{width:min(calc(100% - clamp(16px,4%,48px)),calc(100% - var(--tem
   #pop .dateMemoCheck,#pop .dateMemoActions .jump { min-height:44px; }
 }
 
-/* Moment 직접 편집: 도구는 평소 숨기고 공간과 배치는 유지한다. */
-.editing #paper .canvasItem .wActions { opacity:0; pointer-events:none; transition:opacity .12s; }
-.editing #paper .canvasItem:hover .wActions,
-.editing #paper .canvasItem:focus-within .wActions { opacity:1; pointer-events:auto; }
+/* Moment 직접 편집: 마우스/터치 공통 클릭 활성화. 일반 선택과 삭제 선택은 구분한다. */
+.editing #paper .canvasItem .widget .wActions { opacity:0; pointer-events:none; transition:opacity .12s; }
+.editing #paper .canvasItem.activeTemplate .widget .wActions { opacity:1; pointer-events:auto; }
 .editing #paper .canvasItem:not(.selectedTemplate) { outline:0; }
-.editing #paper .canvasItem:hover:not(.selectedTemplate),
-.editing #paper .canvasItem:focus-within:not(.selectedTemplate) { outline:1px solid var(--tempo-border); }
+.editing #paper .canvasItem.activeTemplate:not(.selectedTemplate) { outline:1px solid var(--tempo-border); }
 .editing #paper.guides .canvasText>.plainBlock { outline:0; }
-.editing #paper.guides .canvasText:hover>.plainBlock,
-.editing #paper.guides .canvasText:focus-within>.plainBlock { outline:1px solid var(--accent-muted); }
-#paper .canvasItem .edge { background:transparent; box-shadow:none; }
+#paper .canvasItem .edge { background:transparent; box-shadow:none; pointer-events:none; }
+.editing #paper .canvasItem.activeTemplate .edge { pointer-events:auto; }
 #paper .canvasItem .edge:after { display:none; }
 #paper .canvasItem .edge[data-grab] { cursor:move; }
 #paper .canvasItem .moveEdge:is(.e-n,.e-s) { height:6px; }
@@ -1011,7 +1004,6 @@ body #workspace{width:min(calc(100% - clamp(16px,4%,48px)),calc(100% - var(--tem
 #paper .canvasItem .resizeCorner { width:12px; height:12px; }
 #paper .momentMarkdown { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; font-family:monospace; line-height:1.7; margin:0; padding:16px; color:var(--tempo-text); user-select:text; }
 @media (hover:none), (pointer:coarse) {
-  .editing #paper .canvasItem .wActions { opacity:1; pointer-events:auto; }
   #paper .canvasItem .moveEdge:is(.e-n,.e-s) { height:10px; }
   #paper .canvasItem .moveEdge:is(.e-e,.e-w) { width:10px; }
   #paper .canvasItem .edge:is(.e-ne,.e-se,.e-sw,.e-nw) { width:18px; height:18px; }

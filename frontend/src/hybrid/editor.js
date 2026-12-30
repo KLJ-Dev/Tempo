@@ -22,7 +22,7 @@ import { newTextBlock, removeBlock } from './blockLayout.js';
 import { CANVAS_VERSION, COLS, STEP, GAP, plain, initialHeight, migrateCanvas, insertTemplate, bottom, canPlace, moveRect, resizeRect, viewportRect, planInsertion, planResize, planContentGrowth } from './templateCanvas.js';
 import { pointerGhostRect } from './dragGeometry.js';
 import { snapPlacement, sameNeighborPlan, alignmentSegments } from './alignmentGuides.js';
-import { combineSelection, selectionBounds, rectangleSelection, planGroupMove } from './templateSelection.js';
+import { combineSelection, selectionBounds, rectangleSelection, planGroupMove, templateSelectionIntent } from './templateSelection.js';
 import { initChapterDialog, removeChapters } from './chapterHome.js';
 import { newId, normalizeExplorer, migrateChapterRoots, reorderChapters, descendants, canMoveFolder, collectionTreeHTML, favoriteHeaderHTML, treeMenuButtonHTML, socialNavHTML, johnnyPopupHTML, explorerHTML } from './explorer.js';
 import scene from './cover.svg';
@@ -301,6 +301,8 @@ export function mountEditor() {
     showGuides = true,
     drag = null,
     selectedTemplates = new Set(),
+    activeTemplateId = null,
+    keyboardNavigation = false,
     marquee = null,
     anchor,
     toastTimer,
@@ -633,6 +635,8 @@ export function mountEditor() {
     closePop();
     document.body.classList.remove('railOpen');
     const leavingChapters = atChapters;
+    setActiveTemplate(null);
+    if(current!==i||leavingChapters)selectedTemplates.clear();
     managingChapters = false;
     selectedChapters.clear();
     atChapters = false;
@@ -690,7 +694,17 @@ export function mountEditor() {
   // Each text/template owns its content and stable ID; rows only own placement.
   const story=()=>D.story;
   function setBody(c,value){c.text=value;}
+  // 클릭 활성화는 일시적인 UI 상태이며 삭제 대상 선택 및 저장 데이터와 별개다.
+  function paintActiveTemplate(){
+    if(!editing||atChapters||!D.cards.some(c=>c.id===activeTemplateId))activeTemplateId=null;
+    for(const el of $$('.canvasItem',paper))el.classList.toggle('activeTemplate',el.dataset.object===activeTemplateId);
+  }
+  function setActiveTemplate(id){
+    activeTemplateId=id;
+    paintActiveTemplate();
+  }
   function paintSelection(){
+    paintActiveTemplate();
     selectedTemplates=new Set([...selectedTemplates].filter(id=>editing&&!atChapters&&card(id)));
     for(const el of $$('.canvasItem',paper)){
       el.classList.toggle('selectedTemplate',selectedTemplates.has(el.dataset.object));
@@ -733,7 +747,10 @@ export function mountEditor() {
     const m=marquee;if(!m)return;
     marquee=null;m.overlay?.remove();
     if(cancel){selectedTemplates=m.previous;paintSelection();}
-    if(m.live){swallow=true;setTimeout(()=>swallow=false,60);}
+    if(m.live){
+      if(!cancel&&selectedTemplates.size)setActiveTemplate([...selectedTemplates].at(-1));
+      swallow=true;setTimeout(()=>swallow=false,60);
+    }
   }
   function deleteSelectedTemplates(){
     if(!editing||atChapters||!selectedTemplates.size)return;
@@ -875,6 +892,7 @@ export function mountEditor() {
     document.body.classList.toggle('editing', editing);
     document.body.classList.toggle('reading', !editing);
     if (atChapters) {
+      activeTemplateId=null;
       selectedTemplates.clear();
       paper.innerHTML = '';
       $('#chapterHome').innerHTML = explorerHTML(chapters, folders, folder, pinned, favorites, homeView);
@@ -915,6 +933,7 @@ export function mountEditor() {
     commitLive();
     closePop();
     rawOpen = raw;
+    activeTemplateId=null;
     overrides.clear();
     selectedTemplates.clear();
     selectedColumn=null;
@@ -1361,21 +1380,21 @@ export function mountEditor() {
     const surface=e.target.closest('.canvasSurface');
     if(!surface)return;
     const object=e.target.closest('.canvasItem');
-    if(!object){startMarquee(e,surface);return;}
     const a=e.target.closest('[data-grab],[data-canvas-resize]');
-    const mode=selectionMode(e),id=object.dataset.object;
+    const mode=selectionMode(e),id=object?.dataset.object;
     const interactive=e.target.closest('input,select,textarea,button,a,[contenteditable],[data-db-col]');
-    if(mode!=='replace'&&(!interactive||a)){
-      e.preventDefault();closePop();selectTemplates([id],mode);focusCanvas();return;
+    const intent=templateSelectionIntent({onTemplate:!!object,handle:!!a,interactive:!!interactive,mode,pointerType:e.pointerType});
+    if(intent==='marquee'){startMarquee(e,surface);return;}
+    if(intent==='select'){
+      e.preventDefault();closePop();selectTemplates([id],mode);focusCanvas();setActiveTemplate(selectedTemplates.has(id)?id:[...selectedTemplates].at(-1)??null);return;
     }
-    if(!a){
-      if(!interactive)selectTemplates([id]);
-      return;
-    }
+    if(intent==='clear'){if(mode==='replace')selectTemplates([]);return;}
+    // 활성 템플릿의 핸들만 조작 가능하다. 단독 이동이 삭제 대상으로 바뀌지 않는다.
+    if(id!==activeTemplateId)return;
     const resize=a.hasAttribute('data-canvas-resize');
     if(resize&&card(id)?.sizeLocked===true)return;
-    if(resize||!selectedTemplates.has(id))selectTemplates([id]);
-    const groupIds=!resize&&selectedTemplates.size>1?new Set(selectedTemplates):null;
+    if(resize||!selectedTemplates.has(id))selectTemplates([]);
+    const groupIds=!resize&&selectedTemplates.has(id)&&selectedTemplates.size>1?new Set(selectedTemplates):null;
     const groupStart=groupIds?selectionBounds(D.cards,groupIds):null;
 
     e.preventDefault();
@@ -1444,14 +1463,14 @@ export function mountEditor() {
     showPop(
       a,
       '보기 설정',
-      opt('bounds', '템플릿 경계', showGuides, '마우스를 올렸을 때 템플릿 경계를 강조합니다.'),
+      opt('bounds', '템플릿 경계', showGuides, '템플릿을 클릭했을 때 경계를 강조합니다.'),
     );
   }
   function guide(a) {
     showPop(
       a,
       '문서 편집',
-      `<p>일반 보기에서 직접 입력하고 수정합니다. Markdown 텍스트는 더블클릭하여 개별 원문을 편집하고 Esc로 일반 표시로 돌아갑니다.</p><p>테두리를 끌면 이동하고 모서리를 끌면 크기를 조절합니다. 우측 상단 연필로 템플릿을 설정합니다.</p><p>변경은 자동 저장되며 Ctrl+Z로 실행 취소합니다. Markdown 보기는 읽기 전용입니다.</p>`,
+      `<p>일반 보기에서 직접 입력하고 수정합니다. Markdown 텍스트는 더블클릭하여 개별 원문을 편집하고 Esc로 일반 표시로 돌아갑니다.</p><p>템플릿을 클릭하거나 터치하면 테두리 이동·모서리 크기 조절과 우측 상단 연필이 활성화됩니다. 바깥을 클릭하면 숨겨집니다.</p><p>변경은 자동 저장되며 Ctrl+Z로 실행 취소합니다. Markdown 보기는 읽기 전용입니다.</p>`,
     );
   }
   let photoId;
@@ -2204,6 +2223,30 @@ export function mountEditor() {
     }
     if(key==='sizeLock')$('[data-act=autoHeight]',pop).disabled=e.target.checked;
   });
+  // 실제 클릭/탭만 도구를 활성화한다. 브라우저의 터치 후 고정 :hover는 사용하지 않는다.
+  listen(document,'pointerdown',e=>{
+    keyboardNavigation=false;
+    if(!editing||atChapters||e.button!==0)return;
+    const item=e.target.closest('.canvasItem');
+    const inTemplate=!!item&&paper.contains(item);
+    const inTemplatePopup=e.target.closest('#pop')&&anchor?.closest('.canvasItem');
+    if(!inTemplate&&!inTemplatePopup)setActiveTemplate(null);
+    if(inTemplate&&selectionMode(e)==='replace'&&!e.target.closest('[data-grab],[data-canvas-resize]'))selectTemplates([]);
+    if(!inTemplate&&!e.target.closest('#pop,#viewActions,.canvasSurface'))selectTemplates([]);
+  },true);
+  listen(document,'click',e=>{
+    if(!editing||atChapters||swallow||drag||marquee)return;
+    const item=e.target.closest('.canvasItem');
+    if(item&&paper.contains(item))setActiveTemplate(item.dataset.object);
+  },true);
+  // 키보드 사용자는 Tab으로 도구에 접근해도 해당 템플릿이 활성화된다.
+  listen(document,'keydown',e=>{if(e.key==='Tab')keyboardNavigation=true;},true);
+  listen(document,'focusin',e=>{
+    if(!keyboardNavigation||!editing||atChapters)return;
+    const item=e.target.closest('.canvasItem');
+    if(item&&paper.contains(item))setActiveTemplate(item.dataset.object);
+    else if(!e.target.closest('#pop'))setActiveTemplate(null);
+  });
   listen(
     document,
     'pointerdown',
@@ -2251,7 +2294,7 @@ export function mountEditor() {
       }
       if (atChapters && managingChapters) { managingChapters = false; selectedChapters.clear(); render(); return; }
       if (overrides.size) {commitLive();overrides.clear();render();e.preventDefault();return;}
-      if(editing&&selectedTemplates.size){selectTemplates([]);e.preventDefault();return;}
+      if(editing&&(selectedTemplates.size||activeTemplateId)){selectTemplates([]);setActiveTemplate(null);e.preventDefault();return;}
       return;
     }
     if (drag) {
@@ -2268,7 +2311,7 @@ export function mountEditor() {
     }
     const typing=el.closest('input,textarea,select,[contenteditable="true"],[contenteditable="plaintext-only"]');
     if(editing&&!atChapters&&pop.hidden&&!typing){
-      if(ctrl&&e.key.toLowerCase()==='a'){e.preventDefault();selectTemplates(D.cards.map(c=>c.id));focusCanvas();return;}
+      if(ctrl&&e.key.toLowerCase()==='a'){e.preventDefault();selectTemplates(D.cards.map(c=>c.id));focusCanvas();setActiveTemplate(D.cards.at(-1)?.id??null);return;}
       if(e.key==='Delete'&&selectedTemplates.size){e.preventDefault();deleteSelectedTemplates();return;}
     }
     if (editing && el.matches('.rawInput') && ctrl && ['z','y'].includes(e.key.toLowerCase())) {

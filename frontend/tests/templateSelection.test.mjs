@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { combineSelection, selectionBounds, rectangleSelection, planGroupMove } from '../src/hybrid/templateSelection.js';
+import { combineSelection, selectionBounds, rectangleSelection, planGroupMove, templateSelectionIntent } from '../src/hybrid/templateSelection.js';
 import { canPlace } from '../src/hybrid/templateCanvas.js';
 const c=(id,x,y,w=4,h=20)=>({id,kind:'databox',placement:{x,y,w,h}});
 
@@ -38,4 +38,32 @@ test('그룹 전체가 경계를 벗어나면 배치 무효',()=>{
   assert.equal(planGroupMove(cards,ids,-1,0),null);
   assert.equal(planGroupMove(cards,ids,5,0),null);
   assert.equal(planGroupMove(cards,ids,0,-1),null);
+});
+
+
+test('일반 콘텐츠 클릭/터치는 활성화만 하고 삭제 선택을 만들지 않는다',()=>{
+  for(const pointerType of ['mouse','touch','pen']){
+    assert.equal(templateSelectionIntent({onTemplate:true,pointerType}),'clear');
+    assert.equal(templateSelectionIntent({onTemplate:true,interactive:true,pointerType}),'clear');
+    assert.equal(templateSelectionIntent({onTemplate:true,handle:true,pointerType}),'drag');
+  }
+});
+test('Ctrl/Shift 명시적 선택과 마우스 범위 선택은 유지하고 터치 빈 영역은 스크롤한다',()=>{
+  assert.equal(templateSelectionIntent({onTemplate:true,mode:'toggle'}),'select');
+  assert.equal(templateSelectionIntent({onTemplate:true,mode:'add',handle:true,interactive:true}),'select');
+  assert.equal(templateSelectionIntent({onTemplate:true,mode:'toggle',interactive:true}),'clear');
+  assert.equal(templateSelectionIntent({onTemplate:false,pointerType:'mouse'}),'marquee');
+  assert.equal(templateSelectionIntent({onTemplate:false,pointerType:'touch'}),'clear');
+  assert.equal(templateSelectionIntent({onTemplate:false,pointerType:'pen'}),'clear');
+});
+
+test('캔버스 도구 CSS는 활성 상태가 있어야 표시되고 비활성 핸들의 포인터를 차단한다',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const css=await readFile(new URL('../src/hybrid/flow.css',import.meta.url),'utf8');
+  assert.match(css,/\.canvasItem \.widget \.wActions\s*\{[^}]*opacity:0;[^}]*pointer-events:none/);
+  assert.match(css,/\.canvasItem\.activeTemplate \.widget \.wActions\s*\{[^}]*opacity:1;[^}]*pointer-events:auto/);
+  assert.match(css,/\.canvasItem \.edge\s*\{[^}]*pointer-events:none/);
+  assert.match(css,/\.canvasItem\.activeTemplate \.edge\s*\{[^}]*pointer-events:auto/);
+  assert.doesNotMatch(css,/\.canvas(?:Item|Text)(?::hover|:focus-within)[^{]*\.wActions\s*\{[^}]*opacity:1/);
+  assert.doesNotMatch(css,/@media\s*\([^)]*(?:coarse|none)[^)]*\)\s*\{\s*\.editing #paper \.canvas(?:Item|Text)[^{]*\.wActions\s*\{[^}]*opacity:1/);
 });
