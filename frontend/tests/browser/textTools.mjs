@@ -12,7 +12,17 @@ try {
   page.setDefaultTimeout(6000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(process.env.TEMPO_URL || 'http://127.0.0.1:4173/');
-  await page.locator('[data-act=choose]').nth(1).click();
+  // Seed the two text templates explicitly; default examples have changed over time.
+  await page.evaluate(async()=>{
+    const key='tempo:workspace:hybrid:v2',workspace=JSON.parse(localStorage.getItem(key));
+    const a={id:'test-text',kind:'markdown',title:'글',text:'작은 목표를 세우고 학습 과정과 결과를 기록합니다.'};
+    a.textFormat='text';a.placement={x:1,y:1,w:12,h:30};
+    const b={id:'test-md',kind:'markdown',title:'글',text:'## 학습 노트'};
+    b.textFormat='markdown';b.placement={x:1,y:40,w:12,h:30};
+    workspace.chapters[0].doc={...workspace.chapters[0].doc,canvasVersion:1,cards:[a,b],story:{id:'story',kind:'markdown',text:''}};
+    workspace.pinned=0;localStorage.setItem(key,JSON.stringify(workspace));
+  });
+  await page.reload();
   const row=page.locator('.rowText').filter({hasText:'작은 목표를 세우고'});
   const toolbar=page.locator('.contextTextTools'),popup=page.locator('.contextTextPopup');
   assert.equal(await toolbar.isVisible(),false,'읽기 모드에서는 숨김');
@@ -36,6 +46,7 @@ try {
   await popup.waitFor({state:'hidden'});
   assert(await page.locator('.rowText[contenteditable]').evaluateAll(els=>els.some(e=>e.textContent.includes('작은⚽'))));
   await page.setViewportSize({width:1280,height:800});
+  await page.locator('.rowText').filter({hasText:'학습 노트'}).dblclick();
   const raw=page.locator('.rawInput').first();
   await raw.scrollIntoViewIfNeeded();
   await raw.focus();
@@ -59,11 +70,11 @@ try {
   assert((await raw.inputValue()).includes('📅'));
   assert(!(await raw.inputValue()).includes('/emoji'));
   // Read mode and persistence.
-  await page.locator('[data-act=finish]').click();
+  await page.locator('[data-act=raw]').click();
   await toolbar.waitFor({state:'hidden'});
   await popup.waitFor({state:'hidden'});
   await page.reload();
-  await page.locator('[data-act=choose]').nth(1).click();
+  await page.locator('[data-act=gui]').waitFor();
   assert((await page.locator('#paper').innerText()).includes('작은⚽'));
   assert((await page.locator('#paper').innerText()).includes('📅'));
   assert.deepEqual(errors,[]);

@@ -1,0 +1,63 @@
+// Vite 실행 후: TEMPO_URL=http://127.0.0.1:5173 CHROMIUM_PATH=... node tests/browser/momentDirectEdit.mjs
+import assert from 'node:assert/strict';
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright-core');
+const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
+try {
+  const page=await browser.newPage({viewport:{width:1280,height:900}});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(process.env.TEMPO_URL||'http://127.0.0.1:5173');
+  await page.locator('#chapterName').waitFor();
+  await page.evaluate(()=>{
+    const key='tempo:workspace:hybrid:v2',w=JSON.parse(localStorage.getItem(key));
+    w.chapters[0].doc={...w.chapters[0].doc,canvasVersion:1,story:{id:'story',kind:'markdown',text:''},cards:[
+      {id:'test-text',kind:'markdown',title:'글',text:'테스트 일반 텍스트',textFormat:'text',placement:{x:1,y:1,w:10,h:24}},
+      {id:'test-md',kind:'markdown',title:'글',text:'## 테스트 제목',textFormat:'markdown',placement:{x:1,y:40,w:10,h:40}}
+    ]};
+    w.pinned=0;localStorage.setItem(key,JSON.stringify(w));
+  });
+  await page.reload();
+  await page.locator('[data-act=gui]').waitFor();
+  assert.equal(await page.locator('[data-act=gui]').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('[data-act=finish]').count(),0);
+  const item=page.locator('[data-object=test-text]'),pen=item.locator('[data-act=edit]');
+  await page.mouse.move(1,1);await page.waitForTimeout(200);
+  assert.equal(await pen.evaluate(el=>getComputedStyle(el.closest('.wActions')).opacity),'0');
+  await item.hover();await page.waitForTimeout(200);
+  assert.equal(await pen.evaluate(el=>getComputedStyle(el.closest('.wActions')).opacity),'1');
+  await pen.click();assert(await page.locator('#pop').isVisible());await page.keyboard.press('Escape');
+  await item.locator('.rowText').fill('직접 입력 검증');
+  await page.waitForTimeout(800);
+  const stored=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('tempo:workspace:hybrid:v2')).chapters[0].doc.cards.find(x=>x.id==='test-text'));
+  assert.equal((await stored()).text,'직접 입력 검증');
+  const gesture=async(selector,dx,dy,cursor)=>{
+    const edge=item.locator(selector);
+    assert.equal(await edge.evaluate(el=>getComputedStyle(el).cursor),cursor);
+    const r=await edge.boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
+    await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y+dy,{steps:12});await page.mouse.up();
+    await page.waitForTimeout(200);
+  };
+  const before=(await stored()).placement;
+  await gesture('.moveEdge.e-n',90,8,'move');
+  const moved=(await stored()).placement;assert.notEqual(moved.x,before.x);
+  await gesture('.resizeCorner.e-se',60,30,'nwse-resize');
+  const resized=(await stored()).placement;assert(resized.w>moved.w&&resized.h>moved.h);
+  await page.keyboard.press('Control+z');assert.deepEqual((await stored()).placement,moved);
+  await page.locator('[data-act=raw]').click();
+  assert(await page.locator('.momentMarkdown').isVisible());
+  assert((await page.locator('.momentMarkdown').innerText()).includes('직접 입력 검증'));
+  assert.equal(await page.locator('#paper [contenteditable]').count(),0);
+  await page.locator('[data-act=gui]').click();
+  await page.locator('[data-act=chapterMenu]').click();
+  assert.equal(await page.locator('#pop [data-act=begin]').count(),0);
+  await page.locator('#pop [data-act=chapterSettings]').click();assert(await page.locator('#chapterRename').isVisible());
+  await page.keyboard.press('Escape');
+  await page.locator('[data-object=test-md] .rowText').dblclick();
+  await page.locator('.rawInput').fill('## Markdown 변경');
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await page.locator('[data-act=gui]').waitFor();
+  assert((await page.locator('#paper').innerText()).includes('직접 입력 검증'));
+  assert((await page.locator('#paper').innerText()).includes('Markdown 변경'));
+  assert.deepEqual(errors,[]);
+  console.log('PASS: 직접 입력, 호버 연필, 이동, 크기, 실행 취소, 보기 전환, Markdown 원문, 재접속');
+} finally {await browser.close();}

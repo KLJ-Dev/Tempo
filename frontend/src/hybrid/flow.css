@@ -991,3 +991,28 @@ body #workspace{width:min(calc(100% - clamp(16px,4%,48px)),calc(100% - var(--tem
   #pop.dateMemoPop { width:calc(100vw - 20px); max-height:calc(100dvh - 20px); padding-bottom:max(16px,env(safe-area-inset-bottom)); }
   #pop .dateMemoCheck,#pop .dateMemoActions .jump { min-height:44px; }
 }
+
+/* Moment 직접 편집: 도구는 평소 숨기고 공간과 배치는 유지한다. */
+.editing #paper .canvasItem .wActions { opacity:0; pointer-events:none; transition:opacity .12s; }
+.editing #paper .canvasItem:hover .wActions,
+.editing #paper .canvasItem:focus-within .wActions { opacity:1; pointer-events:auto; }
+.editing #paper .canvasItem:not(.selectedTemplate) { outline:0; }
+.editing #paper .canvasItem:hover:not(.selectedTemplate),
+.editing #paper .canvasItem:focus-within:not(.selectedTemplate) { outline:1px solid var(--tempo-border); }
+.editing #paper.guides .canvasText>.plainBlock { outline:0; }
+.editing #paper.guides .canvasText:hover>.plainBlock,
+.editing #paper.guides .canvasText:focus-within>.plainBlock { outline:1px solid var(--accent-muted); }
+#paper .canvasItem .edge { background:transparent; box-shadow:none; }
+#paper .canvasItem .edge:after { display:none; }
+#paper .canvasItem .edge[data-grab] { cursor:move; }
+#paper .canvasItem .moveEdge:is(.e-n,.e-s) { height:6px; }
+#paper .canvasItem .moveEdge:is(.e-e,.e-w) { width:6px; }
+#paper .canvasItem .edge:focus-visible { outline:2px solid var(--tempo-active); }
+#paper .canvasItem .resizeCorner { width:12px; height:12px; }
+#paper .momentMarkdown { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; font-family:monospace; line-height:1.7; margin:0; padding:16px; color:var(--tempo-text); user-select:text; }
+@media (hover:none), (pointer:coarse) {
+  .editing #paper .canvasItem .wActions { opacity:1; pointer-events:auto; }
+  #paper .canvasItem .moveEdge:is(.e-n,.e-s) { height:10px; }
+  #paper .canvasItem .moveEdge:is(.e-e,.e-w) { width:10px; }
+  #paper .canvasItem .edge:is(.e-ne,.e-se,.e-sw,.e-nw) { width:18px; height:18px; }
+}
