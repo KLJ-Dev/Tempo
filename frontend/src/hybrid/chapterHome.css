@@ -680,3 +680,10 @@ body:has(#chapterDialog[open]) {
 .johnnyComposer { display:flex; align-items:center; gap:6px; }
 #pop .johnnyComposer input { min-width:0; flex:1; }
 .johnnyComposer button { flex-shrink:0; }
+
+/* Moment와 Chapter가 동일한 보기 전환 버튼을 공유한다. */
+#viewActions .momentViewOptions { display:flex; align-items:center; gap:2px; border:1px solid var(--tempo-border); border-radius:9px; padding:2px; background:var(--tempo-hover); }
+#viewActions .momentViewOptions button { display:grid; place-items:center; width:36px; height:36px; border:0; color:var(--tempo-muted); padding:0; }
+#viewActions .momentViewOptions button[aria-pressed=true] { background:var(--tempo-bg); color:var(--tempo-active); }
+#viewActions .momentViewOptions button:hover { color:var(--tempo-active); }
+body.reading #viewActions:has(.momentViewOptions) { border:0; background:transparent; gap:6px; }
