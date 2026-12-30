@@ -144,6 +144,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/chapters/*/folders").authenticated()
                         .requestMatchers(HttpMethod.PATCH, "/api/chapters/*/folders/*").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/chapters/*/folders/*").authenticated()
+                        // Moment API 인증 및 CSRF 유지. 소유권은 MomentService가 검사한다.
+                        .requestMatchers(HttpMethod.GET, "/api/chapters/*/moments", "/api/chapters/*/moments/*").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/chapters/*/moments").authenticated()
+                        .requestMatchers(HttpMethod.PATCH, "/api/chapters/*/moments/*").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/api/chapters/*/moments/*").authenticated()
                         // 아직 소유권 검사를 만들지 않은 회원/업무 API는 기존처럼 차단한다.
                         .anyRequest().denyAll())
                 // LogoutFilter가 POST 요청의 Session과 인증정보를 지운다.

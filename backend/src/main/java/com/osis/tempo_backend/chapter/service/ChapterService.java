@@ -7,6 +7,7 @@ import com.osis.tempo_backend.chapter.entity.ChapterEntity;
 import com.osis.tempo_backend.chapter.repository.ChapterRepository;
 import com.osis.tempo_backend.member.entity.UserEntity;
 import com.osis.tempo_backend.folder.repository.FolderRepository;
+import com.osis.tempo_backend.moment.repository.MomentRepository;
 import com.osis.tempo_backend.member.repository.UserRepository;
 import com.osis.tempo_backend.member.service.AuthService;
 import org.springframework.http.HttpStatus;
@@ -25,17 +26,21 @@ public class ChapterService {
     private final ChapterRepository chapterRepository;
     // 하위 Folder가 존재하는 Chapter 삭제를 방지한다.
     private final FolderRepository folderRepository;
+    // Chapter 직속 Moment도 삭제 전 확인한다.
+    private final MomentRepository momentRepository;
     // 신규 Chapter의 소유 회원 Entity 조회 객체.
     private final UserRepository userRepository;
     // 기존 인증 서비스: 세션의 로그인 이메일로 활성 회원 UUID를 확인한다.
     private final AuthService authService;
 
     public ChapterService(ChapterRepository chapterRepository,
-                          UserRepository userRepository, AuthService authService, FolderRepository folderRepository) {
+                          UserRepository userRepository, AuthService authService, FolderRepository folderRepository,
+                          MomentRepository momentRepository) {
         this.chapterRepository = chapterRepository;
         this.userRepository = userRepository;
         this.authService = authService;
         this.folderRepository = folderRepository;
+        this.momentRepository = momentRepository;
     }
 
     @Transactional(readOnly = true)
@@ -92,6 +97,9 @@ public class ChapterService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Chapter를 찾을 수 없습니다."));
         if (this.folderRepository.existsByChapter_Id(id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "하위 Folder가 있는 Chapter는 삭제할 수 없습니다.");
+        }
+        if (this.momentRepository.existsByChapter_Id(id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "하위 Moment가 있는 Chapter는 삭제할 수 없습니다.");
         }
         this.chapterRepository.delete(chapter);
     }
