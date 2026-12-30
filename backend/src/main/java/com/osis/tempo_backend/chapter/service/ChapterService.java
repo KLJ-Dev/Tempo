@@ -6,6 +6,7 @@ import com.osis.tempo_backend.chapter.dto.ChapterResponse;
 import com.osis.tempo_backend.chapter.entity.ChapterEntity;
 import com.osis.tempo_backend.chapter.repository.ChapterRepository;
 import com.osis.tempo_backend.member.entity.UserEntity;
+import com.osis.tempo_backend.folder.repository.FolderRepository;
 import com.osis.tempo_backend.member.repository.UserRepository;
 import com.osis.tempo_backend.member.service.AuthService;
 import org.springframework.http.HttpStatus;
@@ -22,16 +23,19 @@ import java.util.UUID;
 public class ChapterService {
     // Chapter DB 접근 객체.
     private final ChapterRepository chapterRepository;
+    // 하위 Folder가 존재하는 Chapter 삭제를 방지한다.
+    private final FolderRepository folderRepository;
     // 신규 Chapter의 소유 회원 Entity 조회 객체.
     private final UserRepository userRepository;
     // 기존 인증 서비스: 세션의 로그인 이메일로 활성 회원 UUID를 확인한다.
     private final AuthService authService;
 
     public ChapterService(ChapterRepository chapterRepository,
-                          UserRepository userRepository, AuthService authService) {
+                          UserRepository userRepository, AuthService authService, FolderRepository folderRepository) {
         this.chapterRepository = chapterRepository;
         this.userRepository = userRepository;
         this.authService = authService;
+        this.folderRepository = folderRepository;
     }
 
     @Transactional(readOnly = true)
@@ -83,7 +87,13 @@ public class ChapterService {
 
     @Transactional
     public void deleteChapter(String loginEmail, UUID id) {
-        this.chapterRepository.delete(this.findOwnedChapter(id, this.currentUserId(loginEmail)));
+        // Folder 생성/이동/삭제와 동일한 Chapter 잠금을 사용한다.
+        ChapterEntity chapter = this.chapterRepository.findOwnedForUpdate(id, this.currentUserId(loginEmail))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Chapter를 찾을 수 없습니다."));
+        if (this.folderRepository.existsByChapter_Id(id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "하위 Folder가 있는 Chapter는 삭제할 수 없습니다.");
+        }
+        this.chapterRepository.delete(chapter);
     }
 
     private UUID currentUserId(String loginEmail) {
