@@ -23,7 +23,16 @@ try {
   await page.mouse.move(1,1);await page.waitForTimeout(200);
   assert.equal(await pen.evaluate(el=>getComputedStyle(el.closest('.wActions')).opacity),'0');
   await item.hover();await page.waitForTimeout(200);
+  assert.equal(await pen.evaluate(el=>getComputedStyle(el.closest('.wActions')).opacity),'0');
+  assert.equal(await item.locator('.moveEdge.e-n').evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+  await item.click();await page.waitForTimeout(200);
   assert.equal(await pen.evaluate(el=>getComputedStyle(el.closest('.wActions')).opacity),'1');
+  assert.equal(await item.locator('.moveEdge.e-n').evaluate(el=>getComputedStyle(el).pointerEvents),'auto');
+  assert.equal(await page.locator('.selectedTemplate').count(),0);
+  assert(await page.locator('[data-act=deleteSelection]').isHidden());
+  await page.locator('#chapterName').click();await page.waitForTimeout(200);
+  assert.equal(await pen.evaluate(el=>getComputedStyle(el.closest('.wActions')).opacity),'0');
+  await item.click();await page.waitForTimeout(200);
   await pen.click();assert(await page.locator('#pop').isVisible());await page.keyboard.press('Escape');
   await item.locator('.rowText').fill('직접 입력 검증');
   await page.waitForTimeout(800);
@@ -42,6 +51,7 @@ try {
   await gesture('.resizeCorner.e-se',60,30,'nwse-resize');
   const resized=(await stored()).placement;assert(resized.w>moved.w&&resized.h>moved.h);
   await page.keyboard.press('Control+z');assert.deepEqual((await stored()).placement,moved);
+  assert(await page.locator('[data-act=deleteSelection]').isHidden());
   await page.locator('[data-act=raw]').click();
   assert(await page.locator('.momentMarkdown').isVisible());
   assert((await page.locator('.momentMarkdown').innerText()).includes('직접 입력 검증'));
@@ -58,6 +68,27 @@ try {
   await page.locator('[data-act=gui]').waitFor();
   assert((await page.locator('#paper').innerText()).includes('직접 입력 검증'));
   assert((await page.locator('#paper').innerText()).includes('Markdown 변경'));
+  // 실제 터치 에뮬레이션: 연필과 조작 영역은 선택된 템플릿에만 표시한다.
+  const storage=await page.evaluate(()=>localStorage.getItem('tempo:workspace:hybrid:v2'));
+  const touch=await browser.newPage({viewport:{width:1000,height:900},hasTouch:true,isMobile:true});
+  touch.on('pageerror',e=>errors.push(e.message));
+  await touch.goto(process.env.TEMPO_URL||'http://127.0.0.1:5173');
+  await touch.evaluate(value=>localStorage.setItem('tempo:workspace:hybrid:v2',value),storage);
+  await touch.reload();
+  await touch.locator('[data-act=gui]').waitFor();
+  const a=touch.locator('[data-object=test-text]'),b=touch.locator('[data-object=test-md]');
+  const opacity=el=>el.locator('.wActions').evaluate(n=>getComputedStyle(n).opacity);
+  assert.equal(await opacity(a),'0');assert.equal(await opacity(b),'0');
+  await a.tap();await touch.waitForTimeout(200);
+  assert.equal(await opacity(a),'1');assert.equal(await opacity(b),'0');
+  assert.equal(await touch.locator('.selectedTemplate').count(),0);
+  assert(await touch.locator('[data-act=deleteSelection]').isHidden());
+  await b.tap();await touch.waitForTimeout(200);
+  assert.equal(await opacity(a),'0');assert.equal(await opacity(b),'1');
+  await touch.locator('#chapterName').tap();await touch.waitForTimeout(200);
+  assert.equal(await opacity(a),'0');assert.equal(await opacity(b),'0');
+  assert.equal(await touch.locator('.activeTemplate').count(),0);
+  await touch.close();
   assert.deepEqual(errors,[]);
-  console.log('PASS: 직접 입력, 호버 연필, 이동, 크기, 실행 취소, 보기 전환, Markdown 원문, 재접속');
+  console.log('PASS: PC/터치 클릭 활성화, 바깥 해제, 이동, 크기, 자동 저장, 실행 취소, 보기 전환, Markdown 원문, 재접속');
 } finally {await browser.close();}

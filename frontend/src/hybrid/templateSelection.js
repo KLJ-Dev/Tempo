@@ -8,6 +8,12 @@ export function combineSelection(previous,hits,mode='replace'){
   }
   return next;
 }
+// 일반 클릭(콘텐츠 활성화)과 삭제 대상 선택은 서로 다른 동작이다.
+export function templateSelectionIntent({onTemplate, handle=false, interactive=false, mode='replace', pointerType='mouse'}){
+  if(!onTemplate)return pointerType==='mouse'?'marquee':'clear';
+  if(mode!=='replace'&&(!interactive||handle))return 'select';
+  return handle?'drag':'clear';
+}
 export function selectionBounds(cards,ids){
   const rects=cards.filter(c=>ids.has(c.id)&&c.placement).map(c=>c.placement);
   if(!rects.length)return null;
