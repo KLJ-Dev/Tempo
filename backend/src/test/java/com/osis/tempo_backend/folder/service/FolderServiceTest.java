@@ -9,6 +9,7 @@ import com.osis.tempo_backend.folder.repository.FolderRepository;
 import com.osis.tempo_backend.member.dto.user.UserResponse;
 import com.osis.tempo_backend.member.entity.UserStatus;
 import com.osis.tempo_backend.member.service.AuthService;
+import com.osis.tempo_backend.moment.repository.MomentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -30,9 +31,10 @@ class FolderServiceTest {
     private final String email = "owner@example.test";
     private final ChapterRepository chapters = mock(ChapterRepository.class);
     private final FolderRepository folders = mock(FolderRepository.class);
+    private final MomentRepository moments = mock(MomentRepository.class);
     private final AuthService auth = mock(AuthService.class);
     private final ChapterEntity chapter = mock(ChapterEntity.class);
-    private final FolderService service = new FolderService(this.folders, this.chapters, this.auth);
+    private final FolderService service = new FolderService(this.folders, this.chapters, this.auth, this.moments);
 
     @BeforeEach
     void setUp() {
@@ -160,6 +162,15 @@ class FolderServiceTest {
         UUID missing = UUID.randomUUID();
         this.expectStatus(HttpStatus.NOT_FOUND, () -> this.service.getFolder(this.email, this.chapterId, missing));
         this.expectStatus(HttpStatus.NOT_FOUND, () -> this.service.deleteFolder(this.email, this.chapterId, missing));
+        verify(this.folders, never()).delete(any());
+    }
+
+    @Test
+    void protectsFolderContainingMoment() {
+        UUID id = UUID.randomUUID();
+        this.folder(id, null);
+        when(this.moments.existsByChapter_IdAndFolder_Id(this.chapterId, id)).thenReturn(true);
+        this.expectStatus(HttpStatus.CONFLICT, () -> this.service.deleteFolder(this.email, this.chapterId, id));
         verify(this.folders, never()).delete(any());
     }
 }

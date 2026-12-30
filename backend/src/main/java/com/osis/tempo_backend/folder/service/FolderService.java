@@ -8,6 +8,7 @@ import com.osis.tempo_backend.folder.dto.FolderUpdateRequest;
 import com.osis.tempo_backend.folder.entity.FolderEntity;
 import com.osis.tempo_backend.folder.repository.FolderRepository;
 import com.osis.tempo_backend.member.service.AuthService;
+import com.osis.tempo_backend.moment.repository.MomentRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.stereotype.Service;
@@ -24,13 +25,15 @@ import java.util.UUID;
 public class FolderService {
     private final FolderRepository folderRepository; // Folder DB 조회·저장
     private final ChapterRepository chapterRepository; // Chapter 소유권 조회·잠금
+    private final MomentRepository momentRepository; // 하위 Moment 보호
     private final AuthService authService; // 세션의 이메일로 활성 사용자 조회
 
     public FolderService(FolderRepository folderRepository, ChapterRepository chapterRepository,
-                         AuthService authService) {
+                         AuthService authService, MomentRepository momentRepository) {
         this.folderRepository = folderRepository;
         this.chapterRepository = chapterRepository;
         this.authService = authService;
+        this.momentRepository = momentRepository;
     }
 
     @Transactional(readOnly = true)
@@ -105,6 +108,9 @@ public class FolderService {
         FolderEntity folder = this.findFolder(chapterId, id);
         if (this.folderRepository.existsByChapter_IdAndParentFolder_Id(chapterId, id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "하위 Folder가 있는 Folder는 삭제할 수 없습니다.");
+        }
+        if (this.momentRepository.existsByChapter_IdAndFolder_Id(chapterId, id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "하위 Moment가 있는 Folder는 삭제할 수 없습니다.");
         }
         this.folderRepository.delete(folder);
     }

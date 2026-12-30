@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { getCurrentUser, logoutUser, type CurrentUser } from './authApi';
-import { ChapterApiError, listChapters, getChapter, createChapter, updateChapter, deleteChapter, type Chapter } from './chapterApi';
+import { ChapterApiError, listChapters, getChapter, createChapter, updateChapter, deleteChapter, listFolders, listMoments, type Chapter, type Folder, type Moment } from './chapterApi';
+import ServerChapterContents from './ServerChapterContents';
 import logo from './hybrid/logo.webp';
 import './serverChapters.css';
 
@@ -9,6 +10,8 @@ export default function ServerChapters() {
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [selected, setSelected] = useState<Chapter | null>(null);
+  const [folders, setFolders] = useState<Folder[]>([]);
+  const [moments, setMoments] = useState<Moment[]>([]);
   const [name, setName] = useState('');
   const [editName, setEditName] = useState('');
   const [order, setOrder] = useState('');
@@ -44,15 +47,21 @@ export default function ServerChapters() {
     setNotice('');
     try {
       const current = await getCurrentUser();
-      if (!current || current.email !== user.email) { setChapters([]); setSelected(null); login(); return; }
+      if (!current || current.email !== user.email) { setChapters([]); setSelected(null); setFolders([]); setMoments([]); login(); return; }
       await action();
     } catch (error) {
-      if (error instanceof ChapterApiError && error.status === 401) { setChapters([]); setSelected(null); login(); }
+      if (error instanceof ChapterApiError && error.status === 401) { setChapters([]); setSelected(null); setFolders([]); setMoments([]); login(); }
       else setNotice(error instanceof Error ? error.message : '요청 실패');
     } finally { lock.current = false; setBusy(false); }
   }
 
-  function select(chapter: Chapter) {
+  async function loadContents(chapterId: string) {
+    const [folderRows, momentRows] = await Promise.all([listFolders(chapterId), listMoments(chapterId)]);
+    setFolders(folderRows); setMoments(momentRows);
+  }
+
+  async function select(chapter: Chapter) {
+    await loadContents(chapter.id);
     setSelected(chapter); setEditName(chapter.name); setOrder(String(chapter.sortOrder));
   }
 
@@ -60,7 +69,7 @@ export default function ServerChapters() {
     const rows = await listChapters();
     setChapters(rows);
     const row = rows.find(item => item.id === id);
-    if (row) select(row); else setSelected(null);
+    if (row) await select(row); else { setSelected(null); setFolders([]); setMoments([]); }
   }
 
   function create(event: FormEvent) {
@@ -113,17 +122,17 @@ export default function ServerChapters() {
       </nav>
       <div className="sc-account">
         <span>{user?.email || '서버 연결 확인 중'}</span>
-        <button disabled={busy || !user} onClick={() => void run(async () => { await logoutUser(); setChapters([]); setSelected(null); login(); })}>로그아웃</button>
+        <button disabled={busy || !user} onClick={() => void run(async () => { await logoutUser(); setChapters([]); setSelected(null); setFolders([]); setMoments([]); login(); })}>로그아웃</button>
         <a href="?workspace=login">계정 화면</a>
         <a href={location.pathname}>로컬 미리보기 (별도 데이터)</a>
       </div>
     </aside>
     <main className="sc-main">
       <header><h1>{selected?.name || 'My Chapters'}</h1><button disabled={busy || !user} onClick={() => void run(() => refresh(selected?.id))}>새로고침</button></header>
-      <p className="sc-muted">PostgreSQL 서버 Chapter 관리 · Folder, Moment, Template 연동 예정</p>
+      <p className="sc-muted">PostgreSQL 서버 Chapter · Folder · Moment 관리</p>
       <p role="status" aria-live="polite">{busy ? '서버 요청 처리 중…' : notice}</p>
       {!user && !busy && <button onClick={login}>로그인 다시 확인</button>}
-      {user && selected ? <form className="sc-detail" onSubmit={save}>
+      {user && selected ? <><form className="sc-detail" onSubmit={save}>
         <label htmlFor="sc-name">Chapter 이름</label>
         <input id="sc-name" required maxLength={100} value={editName} onChange={e => setEditName(e.target.value)} disabled={busy}/>
         <label htmlFor="sc-order">정렬 순서 (작은 숫자가 먼저 표시됩니다)</label>
@@ -131,7 +140,10 @@ export default function ServerChapters() {
         <p className="sc-muted">최근 수정: {new Date(selected.updatedAt).toLocaleString('ko-KR')}</p>
         <div className="sc-actions"><button type="submit" disabled={busy || !editName.trim()}>저장</button>
           <button type="button" className="sc-danger" disabled={busy} onClick={remove}>삭제</button></div>
-      </form> : user && <section aria-label="Chapter 목록" className="sc-list">
+      </form>
+        <ServerChapterContents key={selected.id} chapterId={selected.id} folders={folders} moments={moments}
+          busy={busy} run={run} refresh={() => loadContents(selected.id)} setNotice={setNotice}/>
+      </> : user && <section aria-label="Chapter 목록" className="sc-list">
         {!chapters.length && !busy && <p>Chapter가 없습니다. 새 Chapter를 생성해 주세요.</p>}
         {chapters.map(item => <button key={item.id} disabled={busy} onClick={() => void run(async () => select(await getChapter(item.id)))}>
           <strong>{item.name}</strong><span className="sc-muted">순서 {item.sortOrder}</span></button>)}
