@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { momentMarkdown, momentViewButtons, templateHandles } from '../src/hybrid/momentView.js';
+import { momentMarkdown, momentViewButtons, templateHandles, templateSourceVisible } from '../src/hybrid/momentView.js';
 
 test('Moment 보기 아이콘은 두 개, 선택 상태 및 툴팁을 제공한다',()=>{
   const html=momentViewButtons(true);
@@ -31,4 +31,16 @@ test('Markdown 보기에서 배치 순서와 날짜별 데이터, 표 값 및 �
   assert(md.includes('회의'));
   assert(!md.includes('다른 날짜'));
   assert.equal(JSON.stringify(doc),before);
+});
+
+test('같은 캔버스에서 텍스트만 원문 표시, 일별 노트와 비텍스트는 기존 렌더러 유지',()=>{
+  const text={id:'t',kind:'markdown',textFormat:'text',text:'# 문자'}, md={id:'m',kind:'textbox',textFormat:'markdown',text:'**본문**'};
+  const before=JSON.stringify([text,md]);
+  assert(!templateSourceVisible(text,false,new Set(['t'])));
+  assert(templateSourceVisible(text,true));
+  assert(templateSourceVisible(md,true));
+  assert(templateSourceVisible(md,false,new Set(['m'])));
+  for(const kind of ['calendar','databox','image','checklist','ai'])assert(!templateSourceVisible({kind},true));
+  assert(!templateSourceVisible({...md,dateView:{mode:'day'}},true));
+  assert.equal(JSON.stringify([text,md]),before);
 });

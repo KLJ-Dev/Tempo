@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { getCurrentUser, loginUser, logoutUser, registerUser, type CurrentUser } from './authApi';
+import { getCurrentUser, loginUser, registerUser } from './authApi';
 import { tempoLogo } from './Workspace';
 
 export function AuthScreen({ onBack }: { onBack: () => void }) {
@@ -11,13 +11,12 @@ export function AuthScreen({ onBack }: { onBack: () => void }) {
   const [notice, setNotice] = useState('');
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(true);
-  const [user, setUser] = useState<CurrentUser | null>(null);
 
   // 새로고침 후에도 서버가 반환하는 Session 인증 상태를 기준으로 화면을 표시한다.
   useEffect(() => {
     let active = true;
     getCurrentUser().then(current => {
-      if (active) setUser(current);
+      if (active && current) location.replace('?workspace=main');
     }).catch(() => {
       if (active) setNotice('인증 서버 연결을 확인해 주세요. 로컬 미리보기는 계속 사용할 수 있습니다.');
     }).finally(() => {
@@ -53,8 +52,8 @@ export function AuthScreen({ onBack }: { onBack: () => void }) {
         switchMode(false);
         setNotice('회원가입되었습니다. 등록한 이메일로 로그인해 주세요.');
       } else {
-        setUser(await loginUser(email, password));
-        setNotice('서버 로그인 및 세션 확인이 완료되었습니다.');
+        await loginUser(email, password);
+        location.replace('?workspace=main');
       }
     } catch (error) {
       setNotice(error instanceof Error ? error.message : '인증 요청에 실패했습니다.');
@@ -67,37 +66,6 @@ export function AuthScreen({ onBack }: { onBack: () => void }) {
     }
   };
 
-  const logout = async () => {
-    setBusy(true);
-    setNotice('');
-    try {
-      await logoutUser();
-      setUser(null);
-      setNotice('로그아웃되었습니다.');
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : '로그아웃에 실패했습니다.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  // 서버 Chapter 작업공간과 기존 로컬 미리보기는 별도 데이터로 유지한다.
-  if (user) return (
-    <div className="tp-auth">
-      <main className="tp-auth-main">
-        <div className="tp-auth-form">
-          <img className="tp-auth-logo" src={tempoLogo} alt="Tempo" />
-          <h1>로그인 완료</h1>
-          <p>{user.email}</p>
-          <p className="tp-auth-notice" role="status">{notice || '서버 세션이 유지되고 있습니다.'}</p>
-          <button className="tp-primary tp-auth-submit" type="button" disabled={busy} onClick={() => void logout()}>로그아웃</button>
-          <p className="tp-auth-notice">서버 Chapter 작업공간을 이용할 수 있습니다. 기존 로컬 기록은 별도로 유지됩니다.</p>
-          <button className="tp-primary tp-auth-submit" type="button" disabled={busy} onClick={() => location.assign('?workspace=chapters')}>서버 작업공간 열기</button>
-          <button className="tp-guest" type="button" disabled={busy} onClick={onBack}>로컬 미리보기로 돌아가기</button>
-        </div>
-      </main>
-    </div>
-  );
 
   return (
     <div className="tp-auth">
@@ -132,7 +100,7 @@ export function AuthScreen({ onBack }: { onBack: () => void }) {
             <button type="button" disabled title="카카오 로그인 연동 예정"><span className="tp-social-kakao" aria-hidden="true" />카카오로 계속하기</button>
           </div>
           <p className="tp-auth-switch">{register ? '이미 계정이 있으신가요?' : '계정이 없으신가요?'} <button type="button" disabled={busy} onClick={() => switchMode(!register)}>{register ? '로그인' : '회원가입'}</button></p>
-          <p className="tp-auth-notice" role="status">{notice || '로컬 Spring Boot 서버에서 회원가입 및 Session 로그인을 실습합니다.'}</p>
+          {notice && <p className="tp-auth-notice" role="status">{notice}</p>}
           <button className="tp-guest" type="button" onClick={onBack}>인증 없이 로컬 미리보기로 돌아가기</button>
         </div>
       </main>

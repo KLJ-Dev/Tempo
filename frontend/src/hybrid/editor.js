@@ -12,7 +12,7 @@ import { columnDesign, setColumnDesign, clampWidth, fitWidth, hybridTracks, desi
 import { isStandard, standardHTML, updateStandard, standardAction, output as standardOutput, timerText } from './standardTemplates.js';
 import { ensureIdentity, dataset, validSource, createDraft, chooseSource, saveConnection, connectionHTML, connectionPreview, linkedHTML } from './dataConnection.js';
 import { info, printChars, templateTextFormat, normalizeTextFormats, templateLine } from './markdown.js';
-import { momentMarkdown, momentViewButtons, templateHandles } from './momentView.js';
+import { templateSourceVisible, momentViewButtons, templateHandles } from './momentView.js';
 import { defs, clamp, copy, make, formDoc, toFlow } from './documents.js';
 import { loadExampleWorkspace, EXAMPLE_REVISION } from './exampleChapters.js';
 import { coreMoments, CORE_REVISION, isoDate, visibleRows, addDateRow, calculatedValue, summaryValues, dailyNoteText, setDailyNote } from './coreMoments.js';
@@ -29,7 +29,7 @@ import scene from './cover.svg';
 import { mountTextTools, formatSelection } from './textTools.js';
 import { propertiesHTML, readProperties, styleAttributes, sideMargin, updateBorderEditor } from './templateStyle.js';
 
-export function mountEditor() {
+export function mountEditor(accountEmail = '', onLogout = null) {
   const lifecycle = new AbortController();
   function listen(target, event, handler, options = {}) {
     target.addEventListener(event, handler, {
@@ -265,7 +265,9 @@ export function mountEditor() {
     pop.dataset.k = k;
     $('#eventName').focus();
   }
-  const KEY = 'tempo:workspace:hybrid:v2';
+  // 인증 진입 시 브라우저 내 계정별 저장 키를 사용한다. 기존 미리보기는 변경하지 않는다.
+  const KEY = 'tempo:workspace:hybrid:v2' + (accountEmail ? ':account:' + encodeURIComponent(accountEmail) : '');
+  let loggingOut = false;
   const paper = $('#paper'),
     pop = $('#pop'),
     exportDialog = $('#exportDialog');
@@ -656,8 +658,8 @@ export function mountEditor() {
   }
   let overrides = new Set(),
     activeLine = null;
-  // Markdown 원문 편집은 개별 템플릿에서만 열며 일반 Text는 문자 그대로 유지한다.
-  const isSource = c => editing && overrides.has(c.id) && templateTextFormat(c)==='markdown';
+  // 동일한 캔버스에서 텍스트만 원문 편집기로 표시한다. 일반 Text의 형식은 유지한다.
+  const isSource = c => editing && templateSourceVisible(c, rawOpen, overrides);
   const isText = (c) => c?.kind === 'markdown' || c?.kind === 'textbox';
 
   const background = (c) => (c.background === 'seoul' ? scene : c.background || '');
@@ -686,10 +688,10 @@ export function mountEditor() {
         ? `<img class="photo" alt="${title}" src="${E(c.url)}">`
         : `<button class="photoSlot" data-act="photo">${I('image', 30)}이미지 선택</button>`;
     const appearance=styleAttributes(c.commonStyle);
-    return `<article data-id="${c.id}" aria-label="${title}" style="${appearance.css}" class="widget ${appearance.classes} special ${c.kind}${c.kind==='markdown'&&!c.background?' plainBlock':''} ${c.kind === 'textbox' ? 'markdown boxText' : ''} ${c.background && !raw ? 'banner' : ''} ${raw ? 'raw' : ''}">
- <div class="wActions" role="group" aria-label="템플릿 도구">${bIcon('edit', 'edit', title + ' 설정')}${raw?bIcon('rawDone','check','원문 편집 닫기'):''}</div>
+    return `<article data-id="${c.id}" aria-label="${title}" style="${appearance.css}" class="widget ${appearance.classes} special ${c.kind}${c.kind==='markdown'&&!c.background?' plainBlock':''} ${c.kind === 'textbox' ? 'markdown boxText' : ''} ${c.background && (!raw || rawOpen) ? 'banner' : ''} ${raw ? 'raw' : ''}">
+ <div class="wActions" role="group" aria-label="템플릿 도구">${bIcon('edit', 'edit', title + ' 설정')}${raw&&!rawOpen?bIcon('rawDone','check','원문 편집 닫기'):''}</div>
  ${c.commonStyle?.showTitle===true?'<div class="commonSpecialTitle">'+title+'</div>':''}
- ${c.background ? (raw ? `<div class="bgInfo" title="배경은 텍스트 박스의 연필 메뉴에서 변경할 수 있습니다"><img alt="" src="${E(background(c))}">텍스트 박스 · 배경 사진</div>` : `<img class="coverImg" alt="" src="${E(background(c))}">`) : ''}<div class="blockBody">${body}</div><button class="grabSize" data-resize="${c.id}" aria-label="${title} 크기 조절">${I('size')}</button></article>`;
+ ${c.background ? (raw && !rawOpen ? `<div class="bgInfo" title="배경은 텍스트 박스의 연필 메뉴에서 변경할 수 있습니다"><img alt="" src="${E(background(c))}">텍스트 박스 · 배경 사진</div>` : `<img class="coverImg" alt="" src="${E(background(c))}">`) : ''}<div class="blockBody">${body}</div><button class="grabSize" data-resize="${c.id}" aria-label="${title} 크기 조절">${I('size')}</button></article>`;
   }
   // Each text/template owns its content and stable ID; rows only own placement.
   const story=()=>D.story;
@@ -808,13 +810,15 @@ export function mountEditor() {
       return height;
     }finally{clone.remove();}
   }
-  function layout(){
+  function layout(allowGrowth = true){
     if(atChapters)return;
     const surface=$('.canvasSurface',paper);if(!surface)return;
     // Never reposition the canvas while a user is dragging or resizing.
-    if(!drag&&!marquee&&!columnDrag){
+    if(allowGrowth&&!drag&&!marquee&&!columnDrag){
       const heights=new Map();
       for(const c of D.cards){
+        // 원문 편집에 필요한 스크롤은 템플릿 내부에서 처리한다.
+        if(rawOpen && isText(c))continue;
         const el=getEl(c.id);
         if(el){const h=contentHeight(el,c);if(h!==null)heights.set(c.id,h);}
       }
@@ -879,7 +883,7 @@ export function mountEditor() {
     render();
     $('.rawInput',getEl(id))?.focus({preventScroll:true});
   },true);
-  function render() {
+  function render(allowGrowth = true) {
     textTools?.hide();
     if (anchor?.matches('[data-act=chapterMenu]')) closePop();
     $('#chapterHome').hidden = !atChapters;
@@ -888,7 +892,7 @@ export function mountEditor() {
     $('#workspace').style.setProperty('--tempo-side-margin',sideMargin(D.sideMargin)*2+'%');
     paper.style.zoom = String(zoomPercent(D.zoom) / 100);
     paper.style.setProperty('--tempo-canvas-zoom',paper.style.zoom);
-    editing = !atChapters && !rawOpen;
+    editing = !atChapters;
     document.body.classList.toggle('editing', editing);
     document.body.classList.toggle('reading', !editing);
     if (atChapters) {
@@ -910,23 +914,21 @@ export function mountEditor() {
       ? '<button class="btn selectedDelete" data-act="deleteSelection" hidden>'+I('trash',16)+'<span></span></button>' : '')
       + momentViewButtons(rawOpen) + bIcon('chapterMenu','ellipsis','모먼트 메뉴','aria-expanded="false"');
     $('#viewActions').hidden = false;
-    paper.className = 'newCanvas ' + (showGuides ? 'guides' : '');
-    paper.innerHTML = rawOpen
-      ? '<pre class="momentMarkdown" aria-label="Markdown 보기 (읽기 전용)" tabindex="0">'+E(momentMarkdown(D,viewDate))+'</pre>'
-      : '<article data-id="story" class="story templateStory">' + flowHTML() + '</article>';
+    paper.className = 'newCanvas ' + (showGuides ? 'guides' : '') + (rawOpen ? ' markdownView' : '');
+    paper.innerHTML = '<article data-id="story" class="story templateStory">' + flowHTML() + '</article>';
     paintColumnSelection();
     paintSelection();
     if (!editing && !quick) $$('.check', paper).forEach((e) => e.setAttribute('aria-disabled', 'true'));
     sidebar();
     setStatus();
-    layout();
+    layout(allowGrowth);
     if (scrollY !== sy) window.scrollTo(0, sy);
   }
   function renderPaper() {
     render();
   }
-  // 일반 보기는 직접 편집, Markdown 보기는 읽기 전용이다. 전환 전 입력을 저장한다.
-  function startEdit() { if(rawOpen)showView(false); }
+  // 두 보기는 직접 편집을 지원한다. 전환 전 입력을 저장한다.
+  function startEdit() { /* 기존 호출 지점 호환: 별도 편집 모드 전환은 필요 없다. */ }
   function showView(raw) {
     if(drag)cancelDrag();
     finishMarquee(true);
@@ -937,7 +939,7 @@ export function mountEditor() {
     overrides.clear();
     selectedTemplates.clear();
     selectedColumn=null;
-    render();
+    render(false);
     $('[data-act="'+(raw?'raw':'gui')+'"]')?.focus({preventScroll:true});
   }
   function readOffset(row, node, off) {
@@ -1470,7 +1472,7 @@ export function mountEditor() {
     showPop(
       a,
       '문서 편집',
-      `<p>일반 보기에서 직접 입력하고 수정합니다. Markdown 텍스트는 더블클릭하여 개별 원문을 편집하고 Esc로 일반 표시로 돌아갑니다.</p><p>템플릿을 클릭하거나 터치하면 테두리 이동·모서리 크기 조절과 우측 상단 연필이 활성화됩니다. 바깥을 클릭하면 숨겨집니다.</p><p>변경은 자동 저장되며 Ctrl+Z로 실행 취소합니다. Markdown 보기는 읽기 전용입니다.</p>`,
+      `<p>일반 보기에서 직접 입력하고 수정합니다. Markdown 텍스트는 더블클릭하여 개별 원문을 편집하고 Esc로 일반 표시로 돌아갑니다.</p><p>템플릿을 클릭하거나 터치하면 테두리 이동·모서리 크기 조절과 우측 상단 연필이 활성화됩니다. 바깥을 클릭하면 숨겨집니다.</p><p>변경은 자동 저장되며 Ctrl+Z로 실행 취소합니다. Markdown 보기에서는 같은 위치·크기로 텍스트 원문을 편집하며 표·캘린더·이미지도 그대로 조작합니다.</p>`,
     );
   }
   let photoId;
@@ -1690,11 +1692,10 @@ export function mountEditor() {
         showPop(
           a,
           'Tempo',
-          navItem('profile', 'book', '프로필') +
-            navItem('settings', 'sliders', '설정') +
+          (accountEmail ? navItem('serverChapters','book','서버 작업공간') : navItem('profile', 'book', '프로필') + navItem('settings', 'sliders', '설정')) +
             navItem('prefs', 'sliders', '보기 설정') +
             navItem('none', 'star', '테마', 'disabled') +
-            navItem('login', 'next', '로그인') + navItem('guide', 'help', '사용 방법'),
+            (accountEmail ? navItem('logout', 'next', '로그아웃') : navItem('login', 'next', '로그인')) + navItem('guide', 'help', '사용 방법'),
         );
         break;
       case 'chapterMenu':
@@ -1786,6 +1787,13 @@ export function mountEditor() {
         break;
       }
 
+      case 'logout':
+        if(!onLogout || loggingOut)break;
+        loggingOut=true;commitLive();closePop();
+        Promise.resolve().then(onLogout).then(()=>location.replace('?workspace=login')).catch(error=>toast(error instanceof Error?error.message:'로그아웃에 실패했습니다.')).finally(()=>{loggingOut=false;});
+        break;
+      case 'serverChapters':
+        commitLive();location.assign('?workspace=chapters');break;
       case 'profile':
       case 'login':
       case 'settings':
@@ -1934,7 +1942,6 @@ export function mountEditor() {
         document.body.classList.remove('railOpen');
         if (!chapters.length) { toast('먼저 모먼트를 생성하세요.'); break; }
         if (atChapters) goChapter(current);
-        if (rawOpen) showView(false);
         const target = D.cards.find((c) => c.kind === k);
         if (target) navigate(getEl(target.id));
         else toast('이 Moment에 해당 템플릿이 없습니다.');
@@ -1970,7 +1977,7 @@ export function mountEditor() {
         if (act === 'quick') quick = !quick;
         else showGuides = !showGuides;
         persist();
-        if (!rawOpen) renderPaper();
+        renderPaper();
         prefs(pAnchor);
         break;
       }
@@ -1979,7 +1986,6 @@ export function mountEditor() {
         document.body.classList.remove('railOpen');
         if (!chapters.length) break;
         if (atChapters) goChapter(current);
-        if (rawOpen) showView(false);
         navigate(act === 'jump' ? $('[data-pid="' + a.dataset.to + '"]', paper) : getEl(a.dataset.ref));
         break;
       }

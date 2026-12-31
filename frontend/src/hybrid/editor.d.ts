@@ -1,1 +1,1 @@
-export function mountEditor(): () => void;
+export function mountEditor(accountEmail?: string, onLogout?: (() => Promise<void>) | null): () => void;

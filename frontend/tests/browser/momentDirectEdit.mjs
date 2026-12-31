@@ -7,11 +7,15 @@ try {
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(process.env.TEMPO_URL||'http://127.0.0.1:5173');
   await page.locator('#chapterName').waitFor();
-  await page.evaluate(()=>{
+  await page.evaluate(async()=>{
+    const {make}=await import('/src/hybrid/documents.js');
     const key='tempo:workspace:hybrid:v2',w=JSON.parse(localStorage.getItem(key));
     w.chapters[0].doc={...w.chapters[0].doc,canvasVersion:1,story:{id:'story',kind:'markdown',text:''},cards:[
       {id:'test-text',kind:'markdown',title:'글',text:'테스트 일반 텍스트',textFormat:'text',placement:{x:1,y:1,w:10,h:24}},
-      {id:'test-md',kind:'markdown',title:'글',text:'## 테스트 제목',textFormat:'markdown',placement:{x:1,y:40,w:10,h:40}}
+      {id:'test-md',kind:'markdown',title:'글',text:'## 테스트 제목',textFormat:'markdown',placement:{x:1,y:40,w:10,h:40}},
+      {...make('databox',1,0,0,100,240),id:'test-table',columns:['내용'],rows:[[false,'첫 행']],placement:{x:0,y:140,w:12,h:80}},
+      {...make('calendar',1,0,0,100,290),id:'test-calendar',placement:{x:12,y:140,w:12,h:100}},
+      {...make('image',1,0,0,100,200),id:'test-image',placement:{x:0,y:250,w:10,h:60}}
     ]};
     w.pinned=0;localStorage.setItem(key,JSON.stringify(w));
   });
@@ -52,11 +56,22 @@ try {
   const resized=(await stored()).placement;assert(resized.w>moved.w&&resized.h>moved.h);
   await page.keyboard.press('Control+z');assert.deepEqual((await stored()).placement,moved);
   assert(await page.locator('[data-act=deleteSelection]').isHidden());
+  const bounds=()=>page.locator('#paper .canvasItem').evaluateAll(items=>items.map(el=>({id:el.dataset.object,x:el.style.left,y:el.style.top,w:el.style.width,h:el.style.height})));
+  const positions=await bounds();
   await page.locator('[data-act=raw]').click();
-  assert(await page.locator('.momentMarkdown').isVisible());
-  assert((await page.locator('.momentMarkdown').innerText()).includes('직접 입력 검증'));
-  assert.equal(await page.locator('#paper [contenteditable]').count(),0);
+  assert.equal(await page.locator('.momentMarkdown').count(),0);
+  assert.deepEqual(await bounds(),positions);
+  assert(await page.locator('[data-object=test-calendar] .wBody').isVisible());
+  assert(await page.locator('[data-object=test-image] .photoSlot').isVisible());
+  const tableCell=page.locator('[data-object=test-table] [data-field="1"]').first();
+  await tableCell.fill('Markdown에서도 표 편집');
+  assert.equal(await tableCell.inputValue(),'Markdown에서도 표 편집');
+  assert.equal(await item.locator('.rawInput').inputValue(),'직접 입력 검증');
+  await page.locator('[data-object=test-md] .rawInput').fill('## 원문 수정');
   await page.locator('[data-act=gui]').click();
+  assert.deepEqual(await bounds(),positions);
+  assert((await page.locator('[data-object=test-md]').innerText()).includes('원문 수정'));
+  assert.equal(await tableCell.inputValue(),'Markdown에서도 표 편집');
   await page.locator('[data-act=chapterMenu]').click();
   assert.equal(await page.locator('#pop [data-act=begin]').count(),0);
   await page.locator('#pop [data-act=chapterSettings]').click();assert(await page.locator('#chapterRename').isVisible());

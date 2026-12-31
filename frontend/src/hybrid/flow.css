@@ -1008,3 +1008,6 @@ body #workspace{width:min(calc(100% - clamp(16px,4%,48px)),calc(100% - var(--tem
   #paper .canvasItem .moveEdge:is(.e-e,.e-w) { width:10px; }
   #paper .canvasItem .edge:is(.e-ne,.e-se,.e-sw,.e-nw) { width:18px; height:18px; }
 }
+
+/* Markdown 보기는 동일 캔버스: 원문이 길어도 전환만으로 좌표/크기가 변하지 않는다. */
+#paper.markdownView .canvasItem .rawInput { overflow:auto; scrollbar-width:thin; }
