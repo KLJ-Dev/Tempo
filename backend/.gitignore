@@ -35,3 +35,8 @@ out/
 
 ### VS Code ###
 .vscode/
+
+# 로컬 환경 설정 및 비밀정보
+.env
+.env.*
+application-local.properties
