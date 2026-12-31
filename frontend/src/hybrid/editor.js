@@ -1472,7 +1472,7 @@ export function mountEditor(accountEmail = '', onLogout = null) {
     showPop(
       a,
       '문서 편집',
-      `<p>일반 보기에서 직접 입력하고 수정합니다. Markdown 텍스트는 더블클릭하여 개별 원문을 편집하고 Esc로 일반 표시로 돌아갑니다.</p><p>템플릿을 클릭하거나 터치하면 테두리 이동·모서리 크기 조절과 우측 상단 연필이 활성화됩니다. 바깥을 클릭하면 숨겨집니다.</p><p>변경은 자동 저장되며 Ctrl+Z로 실행 취소합니다. Markdown 보기에서는 같은 위치·크기로 텍스트 원문을 편집하며 표·캘린더·이미지도 그대로 조작합니다.</p>`,
+      `<p>일반 보기에서 직접 입력하고 수정합니다. Markdown 텍스트는 더블클릭하여 개별 원문을 편집하고 Esc로 일반 표시로 돌아갑니다.</p><p>PC에서는 마우스를 올리면 우측 상단 연필만 나타납니다. 클릭하거나 터치하면 테두리 이동·모서리 크기 조절도 활성화됩니다. 바깥을 클릭하면 선택이 해제됩니다.</p><p>변경은 자동 저장되며 Ctrl+Z로 실행 취소합니다. Markdown 보기에서는 같은 위치·크기로 텍스트 원문을 편집하며 표·캘린더·이미지도 그대로 조작합니다.</p>`,
     );
   }
   let photoId;
@@ -2229,7 +2229,7 @@ export function mountEditor(accountEmail = '', onLogout = null) {
     }
     if(key==='sizeLock')$('[data-act=autoHeight]',pop).disabled=e.target.checked;
   });
-  // 실제 클릭/탭만 도구를 활성화한다. 브라우저의 터치 후 고정 :hover는 사용하지 않는다.
+  // 클릭/탭만 조작 영역을 활성화한다. CSS의 PC 호버는 연필만 표시한다.
   listen(document,'pointerdown',e=>{
     keyboardNavigation=false;
     if(!editing||atChapters||e.button!==0)return;
