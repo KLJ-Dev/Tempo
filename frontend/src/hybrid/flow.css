@@ -988,9 +988,15 @@ body #workspace{width:min(calc(100% - clamp(16px,4%,48px)),calc(100% - var(--tem
   #pop .dateMemoCheck,#pop .dateMemoActions .jump { min-height:44px; }
 }
 
-/* Moment 직접 편집: 마우스/터치 공통 클릭 활성화. 일반 선택과 삭제 선택은 구분한다. */
+/* Moment 직접 편집: PC 호버는 연필만, 마우스/터치 클릭은 조작 영역까지 활성화한다. */
 .editing #paper .canvasItem .widget .wActions { opacity:0; pointer-events:none; transition:opacity .12s; }
 .editing #paper .canvasItem.activeTemplate .widget .wActions { opacity:1; pointer-events:auto; }
+/* 터치의 고정 :hover를 피하기 위해 호버 가능한 정밀 포인터에서만 연필을 노출한다. */
+@media (hover:hover) and (pointer:fine) {
+  .editing #paper .canvasItem:not(.activeTemplate):hover .widget .wActions { opacity:1; pointer-events:none; }
+  .editing #paper .canvasItem:not(.activeTemplate):hover .widget .wActions > [data-act="edit"] { pointer-events:auto; }
+  .editing #paper .canvasItem:not(.activeTemplate):hover .widget .wActions > :not([data-act="edit"]) { display:none; }
+}
 .editing #paper .canvasItem:not(.selectedTemplate) { outline:0; }
 .editing #paper .canvasItem.activeTemplate:not(.selectedTemplate) { outline:1px solid var(--tempo-border); }
 .editing #paper.guides .canvasText>.plainBlock { outline:0; }

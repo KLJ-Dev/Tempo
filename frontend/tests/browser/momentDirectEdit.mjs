@@ -27,8 +27,16 @@ try {
   await page.mouse.move(1,1);await page.waitForTimeout(200);
   assert.equal(await pen.evaluate(el=>getComputedStyle(el.closest('.wActions')).opacity),'0');
   await item.hover();await page.waitForTimeout(200);
-  assert.equal(await pen.evaluate(el=>getComputedStyle(el.closest('.wActions')).opacity),'0');
+  assert.equal(await pen.evaluate(el=>getComputedStyle(el.closest('.wActions')).opacity),'1');
+  assert.equal(await pen.evaluate(el=>getComputedStyle(el).pointerEvents),'auto');
   assert.equal(await item.locator('.moveEdge.e-n').evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+  assert.equal(await item.locator('.resizeCorner.e-se').evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+  assert.equal(await page.locator('.activeTemplate').count(),0);
+  await page.mouse.move(1,1);await page.waitForTimeout(200);
+  assert.equal(await pen.evaluate(el=>getComputedStyle(el.closest('.wActions')).opacity),'0');
+  await item.hover();await pen.click();assert(await page.locator('#pop').isVisible());
+  await page.keyboard.press('Escape');
+  await page.locator('#chapterName').click();
   await item.click();await page.waitForTimeout(200);
   assert.equal(await pen.evaluate(el=>getComputedStyle(el.closest('.wActions')).opacity),'1');
   assert.equal(await item.locator('.moveEdge.e-n').evaluate(el=>getComputedStyle(el).pointerEvents),'auto');
@@ -61,6 +69,9 @@ try {
   await page.locator('[data-act=raw]').click();
   assert.equal(await page.locator('.momentMarkdown').count(),0);
   assert.deepEqual(await bounds(),positions);
+  await item.hover();await page.waitForTimeout(200);
+  assert.equal(await pen.evaluate(el=>getComputedStyle(el.closest('.wActions')).opacity),'1');
+  assert.equal(await item.locator('.moveEdge.e-n').evaluate(el=>getComputedStyle(el).pointerEvents),'none');
   assert(await page.locator('[data-object=test-calendar] .wBody').isVisible());
   assert(await page.locator('[data-object=test-image] .photoSlot').isVisible());
   const tableCell=page.locator('[data-object=test-table] [data-field="1"]').first();
@@ -105,5 +116,5 @@ try {
   assert.equal(await touch.locator('.activeTemplate').count(),0);
   await touch.close();
   assert.deepEqual(errors,[]);
-  console.log('PASS: PC/터치 클릭 활성화, 바깥 해제, 이동, 크기, 자동 저장, 실행 취소, 보기 전환, Markdown 원문, 재접속');
+  console.log('PASS: PC 연필 호버 및 터치 클릭 활성화, 바깥 해제, 이동, 크기, 자동 저장, 실행 취소, 보기 전환, Markdown 원문, 재접속');
 } finally {await browser.close();}

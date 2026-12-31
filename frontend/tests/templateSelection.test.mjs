@@ -57,7 +57,7 @@ test('Ctrl/Shift 명시적 선택과 마우스 범위 선택은 유지하고 터
   assert.equal(templateSelectionIntent({onTemplate:false,pointerType:'pen'}),'clear');
 });
 
-test('캔버스 도구 CSS는 활성 상태가 있어야 표시되고 비활성 핸들의 포인터를 차단한다',async()=>{
+test('캔버스 도구 CSS는 클릭 활성 상태 및 비활성 핸들 차단을 유지한다',async()=>{
   const {readFile}=await import('node:fs/promises');
   const css=await readFile(new URL('../src/hybrid/flow.css',import.meta.url),'utf8');
   assert.match(css,/\.canvasItem \.widget \.wActions\s*\{[^}]*opacity:0;[^}]*pointer-events:none/);
@@ -66,4 +66,13 @@ test('캔버스 도구 CSS는 활성 상태가 있어야 표시되고 비활성 
   assert.match(css,/\.canvasItem\.activeTemplate \.edge\s*\{[^}]*pointer-events:auto/);
   assert.doesNotMatch(css,/\.canvas(?:Item|Text)(?::hover|:focus-within)[^{]*\.wActions\s*\{[^}]*opacity:1/);
   assert.doesNotMatch(css,/@media\s*\([^)]*(?:coarse|none)[^)]*\)\s*\{\s*\.editing #paper \.canvas(?:Item|Text)[^{]*\.wActions\s*\{[^}]*opacity:1/);
+});
+
+test('정밀 포인터 호버는 연필만 클릭 가능하게 하며 나머지 도구를 숨긴다',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const css=await readFile(new URL('../src/hybrid/flow.css',import.meta.url),'utf8');
+  assert.match(css,/@media \(hover:hover\) and \(pointer:fine\) \{\s*\.editing #paper \.canvasItem:not\(\.activeTemplate\):hover \.widget \.wActions \{ opacity:1; pointer-events:none; \}/);
+  assert.match(css,/\.canvasItem:not\(\.activeTemplate\):hover \.widget \.wActions > \[data-act="edit"\] \{ pointer-events:auto; \}/);
+  assert.match(css,/\.canvasItem:not\(\.activeTemplate\):hover \.widget \.wActions > :not\(\[data-act="edit"\]\) \{ display:none; \}/);
+  assert.doesNotMatch(css,/\.canvasItem[^\n]*:hover[^\n]*\.edge\s*\{[^}]*pointer-events:auto/);
 });
