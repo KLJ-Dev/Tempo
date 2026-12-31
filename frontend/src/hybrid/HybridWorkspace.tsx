@@ -5,8 +5,8 @@ import './editor.css';
 import './flow.css';
 import './chapterHome.css';
 
-export default function HybridWorkspace() {
-  useLayoutEffect(mountEditor, []);
+export default function HybridWorkspace({ accountEmail = '', onLogout = null }: { accountEmail?: string; onLogout?: (() => Promise<void>) | null }) {
+  useLayoutEffect(() => mountEditor(accountEmail, onLogout), [accountEmail, onLogout]);
   return (
     <>
       <aside id="rail" aria-label="Tempo 메뉴">

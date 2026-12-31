@@ -1,4 +1,11 @@
 import { E, I } from './dom.js';
+import { templateTextFormat } from './markdown.js';
+
+// 일반 Text의 문자 그대로 저장하는 형식과 일별 노트의 별도 데이터는 유지한다.
+export function templateSourceVisible(c, raw, overrides = new Set()) {
+  if (!['markdown','textbox'].includes(c.kind) || c.dateView?.mode === 'day') return false;
+  return raw || (overrides.has(c.id) && templateTextFormat(c) === 'markdown');
+}
 import { dataset } from './dataConnection.js';
 import { fields } from './templateTools.js';
 import { dailyNoteText, visibleRows, calculatedValue } from './coreMoments.js';
