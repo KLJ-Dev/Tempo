@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { normalizeExplorer, migrateChapterRoots, reorderChapters, descendants, canMoveFolder, explorerItems, treeHTML, collectionTreeHTML, favoriteHeaderHTML, treeMenuButtonHTML, socialNavHTML, johnnyPopupHTML, explorerHTML } from '../src/hybrid/explorer.js';
+import { normalizeExplorer, migrateChapterRoots, reorderChapters, descendants, canMoveFolder, explorerItems, treeHTML, collectionTreeHTML, favoriteHeaderHTML, treeMenuButtonHTML, socialNavHTML, johnnyPopupHTML, explorerHTML, planExplorerDrop, applyExplorerDrop, placeExplorerItem, normalizeExplorerTypes, explorerDropZone, explorerFilterHTML, explorerCreateMenuHTML } from '../src/hybrid/explorer.js';
 test('legacy Moment shortcuts migrate without altering documents or other metadata',()=>{
   const doc={cards:[{id:'a',text:'saved'}]}, chapters=[{name:'one',doc},{name:'two',doc}];
   const state=normalizeExplorer(chapters,{links:['records','c1']});
@@ -28,7 +28,7 @@ test('named groups stay separate from default Moments and display indented child
   const chapters=[{explorerId:'a',folderId:null,name:'Default'},{explorerId:'b',folderId:'group',name:'Group document'},{explorerId:'c',folderId:'folder',name:'Nested document'}];
   const state=normalizeExplorer(chapters,{folders,favorites:['group']});
   assert.deepEqual(state.favorites,['group']);
-  assert.deepEqual(explorerItems(chapters,state.folders,null).map(x=>x.id),['regular','a']);
+  assert.deepEqual(explorerItems(chapters,state.folders,null).map(x=>x.id),['group','regular','a']);
   assert.deepEqual(explorerItems(chapters,state.folders,'group').map(x=>x.id),['folder','b']);
   assert.equal(canMoveFolder(folders,'group','regular'),false);
   assert.equal(canMoveFolder(folders,'regular','group'),true);
@@ -36,7 +36,7 @@ test('named groups stay separate from default Moments and display indented child
   assert.match(html,/My &lt;group&gt;/);
   assert.match(html,/--depth:1[^>]*data-ex-id="folder"/);
   assert.match(html,/--depth:2[^>]*data-ex-id="c"/);
-  assert.doesNotMatch(html,/Default|Root folder/);
+  assert.match(html,/Default|Root folder/);
   assert.doesNotMatch(collectionTreeHTML(chapters,folders,new Set(),null,-1),/Inside/);
   assert.match(html,/title="Nested document"/);
 });
@@ -59,17 +59,17 @@ test('legacy root migration keeps Moment and folder IDs, nesting, favorites and 
   assert.deepEqual(state.favorites,['m','root','old']);
   assert.equal(migrateChapterRoots(moments,folders),false);
   assert.equal(folders.length,4);
-  assert.deepEqual(explorerItems(moments,folders,null),[]);
+  assert.deepEqual(explorerItems(moments,folders,null).map(x=>x.id),['old',chapter.id]);
 });
 
-test('Chapter root lists only Chapters and name-only creation; children offer Moment and folder creation',()=>{
-  const folders=[{id:'chapter',name:'Work',collection:true,parentId:null},{id:'folder',name:'Files',parentId:'chapter'}];
-  const moments=[{explorerId:'m',name:'Document',folderId:'chapter'}];
+test('Workspace root lists all independent types and unified creation; children retain template creation',()=>{
+  const folders=[{id:'chapter',name:'Work',collection:true,parentId:null},{id:'folder',name:'Files',parentId:'chapter'},{id:'rootfolder',name:'Root Files',parentId:null}];
+  const moments=[{explorerId:'m',name:'Document',folderId:'chapter'},{explorerId:'rootmoment',name:'Independent',folderId:null}];
   const root=explorerHTML(moments,folders,null,null,[]);
-  assert.match(root,/새 Chapter/);
+  assert.match(root,/새로 만들기/);
   assert.match(root,/Work/);
   assert.match(root,/data-ex-chapter="true" draggable="true"/);
-  assert.doesNotMatch(root,/새 Moment|새 폴더|Files|Document/);
+  assert.match(root,/Root Files/);assert.match(root,/Independent/);assert.doesNotMatch(root,/Document/);
   const child=explorerHTML(moments,folders,'chapter',null,[]);
   assert.match(child,/새 Moment/);
   assert.match(child,/새 폴더/);
@@ -199,4 +199,58 @@ test('Flow 탐색 영역은 검색 뒤 20px 간격으로 분리하고 상위 그
   assert.match(base,/#mainnav,\s*#links\s*\{\s*display:\s*grid;\s*gap:\s*4px;/);
   assert.match(css,/#mainnav #short\s*\{\s*margin:16px 0 0;\s*padding:0;\s*border:0;/);
   assert.match(css,/\.railGroup \+ \.railGroup[^}]*border-top:1px solid var\(--tempo-border\)/);
+});
+
+test('unified order changes across all sibling types without reindexing Moments',()=>{
+ const doc={cards:[{id:'saved',text:'data'}]},m=[{explorerId:'m',name:'M',folderId:null,doc},{explorerId:'n',name:'N',folderId:null,doc}];
+ const f=[{id:'c',name:'C',collection:true,parentId:null},{id:'f',name:'F',parentId:null}];
+ const drop=(a,b,z,p=null)=>{const plan=planExplorerDrop(m,f,a,b,z,p);assert.ok(plan);applyExplorerDrop(m,f,plan);};
+ drop('m','c','before');
+ assert.deepEqual(explorerItems(m,f,null).map(x=>x.id),['m','c','f','n']);
+ drop('n','m','before');
+ assert.deepEqual(explorerItems(m,f,null).map(x=>x.id),['n','m','c','f']);
+ drop('f','c','inside');
+ assert.equal(f[1].parentId,'c');
+ drop('n','f','inside');
+ assert.equal(m[1].folderId,'f');
+ drop('n',null,'background');
+ assert.equal(m[1].folderId,null);
+ assert.equal(m[0].doc,doc);assert.equal(m[0].explorerId,'m');
+ assert.equal(planExplorerDrop(m,f,'c','f','inside'),null);
+ assert.equal(planExplorerDrop(m,f,'c','f','before'),null);
+ assert.equal(planExplorerDrop(m,f,'f','f','inside'),null);
+ assert.equal(planExplorerDrop(m,f,'m','n','after')?.parent,null);
+});
+test('Moment center drop wraps both in a new folder at target position, across parents',()=>{
+ const m=[{explorerId:'a',name:'A',folderId:'c',doc:{cards:[1]}},{explorerId:'b',name:'B',folderId:null,doc:{cards:[2]}},{explorerId:'d',name:'D',folderId:null}];
+ const f=[{id:'c',name:'C',collection:true,parentId:null}];
+ const plan=planExplorerDrop(m,f,'a','b','inside');
+ assert.equal(m[0].folderId,'c');assert.equal(f.length,1);
+ assert.equal(applyExplorerDrop(m,f,plan,()=> 'new'),'new');
+ assert.deepEqual(explorerItems(m,f,null).map(x=>x.id),['c','new','d']);
+ assert.deepEqual(explorerItems(m,f,'new').map(x=>x.id),['b','a']);
+ assert.deepEqual(m[0].doc.cards,[1]);assert.deepEqual(m[1].doc.cards,[2]);
+ const saved=JSON.parse(JSON.stringify({m,f}));
+ assert.deepEqual(explorerItems(saved.m,saved.f,'new').map(x=>x.id),['b','a']);
+});
+test('folder nesting rejects cycles for center and insertion edges',()=>{
+ const m=[],f=[{id:'a',parentId:null},{id:'b',parentId:'a'},{id:'c',parentId:'b'},{id:'d',parentId:null}];
+ for(const zone of ['inside','before','after'])assert.equal(planExplorerDrop(m,f,'a','c',zone),null);
+ assert.ok(planExplorerDrop(m,f,'d','b','inside'));
+ assert.equal(planExplorerDrop(m,f,'a',null,'background','missing'),null);
+ assert.equal(planExplorerDrop(m,f,'a',null,'background','c'),null);
+});
+test('root filters preserve nested children and new items can be first',()=>{
+ const m=[{explorerId:'a',name:'Root M',folderId:null},{explorerId:'b',name:'Nested M',folderId:'c'}];
+ const f=[{id:'c',name:'Root C',collection:true,parentId:null},{id:'f',name:'Root F',parentId:null}];
+ assert.ok(placeExplorerItem(m,f,'a',null,true));
+ assert.equal(explorerItems(m,f,null)[0].id,'a');
+ const html=collectionTreeHTML(m,f,new Set(['c']),null,-1,['chapter']);
+ assert.match(html,/Root C|Nested M/);assert.match(html,/Nested M/);assert.doesNotMatch(html,/Root M|Root F/);
+ assert.equal(collectionTreeHTML(m,f,new Set(),null,-1,[]),'');
+ assert.deepEqual(normalizeExplorerTypes(['moment','fake','moment']),['moment']);
+ assert.deepEqual(normalizeExplorerTypes(),['chapter','folder','moment']);
+ assert.match(explorerFilterHTML(['moment']),/aria-checked="true" data-act="exFilter" data-kind="moment"/);
+ assert.equal((explorerCreateMenuHTML().match(/data-act="exQuickCreate"/g)||[]).length,3);
+ assert.deepEqual([0.1,0.5,0.9].map(explorerDropZone),['before','inside','after']);
 });

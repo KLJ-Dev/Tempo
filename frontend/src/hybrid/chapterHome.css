@@ -687,3 +687,23 @@ body:has(#chapterDialog[open]) {
 #viewActions .momentViewOptions button[aria-pressed=true] { background:var(--tempo-bg); color:var(--tempo-active); }
 #viewActions .momentViewOptions button:hover { color:var(--tempo-active); }
 body.reading #viewActions:has(.momentViewOptions) { border:0; background:transparent; gap:6px; }
+
+/* Unified workspace: root type filter and common drag feedback. */
+.explorerSpaceHeader { display:flex; align-items:center; gap:4px; margin-top:12px; border-radius:6px; }
+.explorerSpaceHeader > .jump:first-child { flex:1; min-width:0; padding-left:13px; font-weight:600; }
+#rail .explorerFilterButton { flex:0 0 auto; width:auto; padding:0 7px; display:flex; align-items:center; gap:5px; font-size:12px; color:var(--tempo-muted); }
+#mainnav [data-act=exCreateMenu] > .ic:last-child { margin-left:auto; width:14px; }
+.explorerTypeIcon { flex:none; display:inline-flex; align-items:center; justify-content:center; }
+.explorerTypeIcon.type-chapter, [data-ex-chapter=true] > .jump > .ic { color:#8466b2; }
+.explorerTypeIcon.type-folder, [data-ex-type=folder]:not([data-ex-chapter]) > .jump > .ic { color:#b58b45; }
+.explorerTypeIcon.type-moment, [data-ex-type=moment] > .jump > .ic { color:#6385a9; }
+.explorerFilterOptions .filterCheck { margin-left:auto; min-width:18px; }
+.explorerFilterOptions .jump[aria-checked=true] .filterCheck { color:var(--accent); }
+.explorerTreeRow[draggable=true], .explorerRow[draggable=true] { cursor:grab; position:relative; }
+.explorerTreeRow[draggable=true] .jump, .explorerRow[draggable=true] .explorerOpen { cursor:grab; }
+.explorerTreeRow[draggable=true] .explorerTreeMenu { cursor:pointer; }
+.explorerRootEnd { min-height:14px; border-radius:5px; }
+.explorerDropBefore { box-shadow:inset 0 2px 0 var(--accent); }
+.explorerDropAfter { box-shadow:inset 0 -2px 0 var(--accent); }
+.explorerDropInside { outline:2px solid var(--accent); outline-offset:-2px; background:var(--pale); border-radius:6px; }
+#rail #mainnav .explorerTreeRow[draggable=true] .jump[aria-current=page] { background:var(--pale); color:var(--accent); }

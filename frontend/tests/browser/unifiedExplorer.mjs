@@ -1,0 +1,70 @@
+// Run with a local Vite server and Playwright Core/Chromium.
+import assert from 'node:assert/strict';
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright-core');
+const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
+try {
+  const page=await browser.newPage({viewport:{width:1280,height:900}});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(process.env.TEMPO_URL||'http://127.0.0.1:5173');
+  const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('tempo:workspace:hybrid:v2')));
+  const rows=page.locator('#mainnav [data-ex-id][draggable=true]');
+  const row=id=>page.locator('#mainnav [data-ex-id="'+id+'"][draggable=true]');
+  const create=async kind=>{
+    await page.locator('#mainnav [data-act=exCreateMenu]').click();
+    await page.locator('#pop [data-act=exQuickCreate][data-kind="'+kind+'"]').click();
+    const id=await rows.first().getAttribute('data-ex-id');assert.ok(id);return id;
+  };
+  const drag=async(a,b,zone='inside')=>{
+    const target=typeof b==='string'?row(b):b;
+    await row(a).scrollIntoViewIfNeeded();await target.scrollIntoViewIfNeeded();
+    const from=await row(a).boundingBox(),to=await target.boundingBox();
+    const y=zone==='before'?3:zone==='after'?to.height-3:to.height/2;
+    await page.mouse.move(from.x+from.width/2,from.y+from.height/2);
+    await page.mouse.down();await page.mouse.move(to.x+to.width/2,to.y+y,{steps:15});
+    await page.mouse.move(to.x+to.width/2+1,to.y+y);
+    await page.mouse.up();
+    await page.waitForTimeout(100);
+  };
+  await page.locator("#mainnav [data-act=exCreateMenu]").waitFor();
+  const initial=await state();
+  const c=await create('chapter'), f=await create('folder'), a=await create('moment'), b=await create('moment');
+  assert.equal(await row(c).getAttribute('data-ex-chapter'),'true');
+  assert.equal((await state()).chapters.find(x=>x.explorerId===a).folderId,null);
+  assert.ok((await state()).chapters.find(x=>x.explorerId===a).doc.cards.every(x=>x.kind==='markdown'&&!x.text));
+  await drag(a,b,'before');
+  assert.equal(await rows.first().getAttribute('data-ex-id'),a);
+  await drag(a,b);
+  let w=await state();
+  const merged=w.chapters.find(x=>x.explorerId===a).folderId;
+  assert.ok(merged);assert.equal(w.chapters.find(x=>x.explorerId===b).folderId,merged);
+  assert.equal(w.folders.find(x=>x.id===merged).parentId,null);
+  await drag(merged,f);
+  assert.equal((await state()).folders.find(x=>x.id===merged).parentId,f);
+  await drag(f,merged);
+  assert.equal((await state()).folders.find(x=>x.id===f).parentId,null);
+  await drag(f,c);
+  assert.equal((await state()).folders.find(x=>x.id===f).parentId,c);
+  await drag(a,c);
+  assert.equal((await state()).chapters.find(x=>x.explorerId===a).folderId,c);
+  await drag(a,page.locator('#mainnav .explorerSpaceHeader'));
+  assert.equal((await state()).chapters.find(x=>x.explorerId===a).folderId,null);
+  await page.locator('#mainnav [data-act=exFilterMenu]').click();
+  await page.locator('#pop [data-act=exFilter][data-kind=moment]').click();
+  assert.equal(await row(a).count(),0);
+  assert.equal(await row(b).count(),1); // nested Moment retained
+  await page.keyboard.press('Escape');
+  await page.reload();
+  assert.equal(await row(a).count(),0);
+  assert.ok(!(await state()).visibleTypes.includes('moment'));
+  await page.locator('#mainnav [data-act=exFilterMenu]').click();
+  await page.locator('#pop [data-act=exFilter][data-kind=moment]').click();
+  await page.keyboard.press('Escape');
+  assert.equal(await row(a).count(),1);
+  w=await state();
+  assert.equal(w.chapters.find(x=>x.explorerId===a).folderId,null);
+  assert.equal(w.folders.find(x=>x.id===merged).parentId,f);
+  assert.equal(w.chapters.length,initial.chapters.length+2);
+  for(const original of initial.chapters)assert.ok(w.chapters.some(x=>x.coreId===original.coreId));
+  assert.deepEqual(errors,[]);
+  console.log('Unified explorer: create, ordering, auto folder, nesting, cycle rejection, cross-parent/root moves, filter + reload verified.');
+} finally {await browser.close();}
