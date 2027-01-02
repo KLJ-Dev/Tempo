@@ -4,14 +4,41 @@
 name: Build and deploy JAR app to Azure Web App - Tempo
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/main_tempo.yml'
   push:
-    branches:
-      - 'main'
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/main_tempo.yml'
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: tempo_ci
+          POSTGRES_USER: tempo_ci
+          POSTGRES_PASSWORD: tempo_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tempo_ci -d tempo_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEMPO_DB_URL: jdbc:postgresql://localhost:5432/tempo_ci
+      TEMPO_DB_USER: tempo_ci
+      TEMPO_DB_PASSWORD: tempo_ci
+      TEMPO_EXPLORER_INTEGRATION_TEST: 'true'
     permissions:
       contents: read #This is required for actions/checkout
 
@@ -24,16 +51,19 @@ jobs:
           java-version: '21'
           distribution: 'microsoft'
 
-      - name: Build with Maven
-        run: mvn clean install
+      - name: Build and test with Gradle (PostgreSQL)
+        working-directory: backend
+        run: bash gradlew clean test bootJar --no-daemon
 
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
         with:
           name: java-app
-          path: '${{ github.workspace }}/target/*.jar'
+          path: backend/build/libs/tempo.jar
+          if-no-files-found: error
 
   deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     needs: build
     permissions:
@@ -59,5 +89,4 @@ jobs:
         with:
           app-name: 'Tempo'
           slot-name: 'Production'
-          package: '*.jar'
-          
+          package: tempo.jar
