@@ -1,5 +1,7 @@
 # Tempo
 
+> **2027-01-02 — 인증 기능 (Issue #271):** 모든 기본 진입 경로의 세션 확인, 중앙형 Google/Naver/Kakao 버튼, 설정 기반 OAuth2/OIDC와 V8 소셜 계정 매핑, Cloudflare 동일 출처 프록시를 추가한다. 운영 외부 인증은 개발자 콘솔 및 Azure 환경변수 등록 후에만 가능하다. 테스트 및 실제 검증 범위는 [제작지시서](제작지시서.md)를 참고한다.
+
 > **2027-01-02 — Azure Gradle 배포:** backend 변경 또는 배포 workflow 변경 시 main에서 Java 21 Gradle 테스트/bootJar 후 `backend/build/libs/tempo.jar`를 Azure App Service에 배포한다. PR은 임시 PostgreSQL로 테스트만 하며 기존 OIDC와 운영 환경변수는 유지한다. [제작지시서](제작지시서.md) 참조.
 
 > **2027-01-02 — 통합 탐색기 서버 계층:** 기존 Chapter/Folder/Moment를 보존하고 V7에서 사용자 소유권 및 선택적 Chapter를 적용한다. `/api/explorer`에서 통합 CRUD·형제 정렬·계층 이동·Moment 그룹화를 제공한다. 기존 Chapter 범위 API는 유지하며 메인 로컬 작업공간과 서버 연동 및 실제 DB/배포 검증은 후속이다. [제작지시서](제작지시서.md) 참조.

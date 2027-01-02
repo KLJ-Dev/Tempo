@@ -3,6 +3,10 @@ package com.osis.tempo_backend.config;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -24,11 +28,31 @@ import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import java.util.List;
+import com.osis.tempo_backend.member.social.SocialAccountService;
+import com.osis.tempo_backend.member.social.SocialLoginSuccessHandler;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.configurers.oauth2.client.OAuth2LoginConfigurer;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.web.HttpSessionOAuth2AuthorizedClientRepository;
+import org.springframework.security.oauth2.client.endpoint.RestClientAuthorizationCodeTokenResponseClient;
+import org.springframework.security.oauth2.client.endpoint.OAuth2AuthorizationCodeGrantRequest;
+import org.springframework.core.convert.converter.Converter;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 
 // @Configuration: 공통 보안 설정 클래스이며 @Bean 메서드의 반환 객체를 Spring에 등록한다.
 // 이 파일은 서버 시작 시 객체를 조립한다. 로그인 요청마다 @Bean 메서드를 처음부터 실행하지 않는다.
 @Configuration
 public class SecurityConfig {
+
+    // CSRF/인가 실패는 오류 페이지로 재디스패치하지 않고 HTTP 403으로 응답한다.
+    private static class ApiAccessDeniedHandler implements AccessDeniedHandler {
+        @Override
+        public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException exception) {
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        }
+    }
 
     // 회원가입에서 encode(), 로그인 인증에서 matches()를 사용하는 공통 해시 처리 객체다.
     // DelegatingPasswordEncoder는 해시의 알고리즘 식별자를 사용해 검증 방식을 선택한다.
@@ -107,7 +131,9 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             SecurityContextRepository securityContextRepository,
-            CsrfTokenRepository csrfTokenRepository
+            CsrfTokenRepository csrfTokenRepository,
+            ObjectProvider<ClientRegistrationRepository> registrations,
+            SocialAccountService socialAccounts
     ) throws Exception {
         http
                 // 같은 Repository를 Controller에도 주입하여 저장과 복원 방식을 일치시킨다.
@@ -127,11 +153,13 @@ public class SecurityConfig {
                 .requestCache(AbstractHttpConfigurer::disable)
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint((request, response, exception) ->
-                                response.setStatus(401)))
+                                response.setStatus(401))
+                        .accessDeniedHandler(new ApiAccessDeniedHandler()))
                 // 인증은 누구인지 확인하는 것, 인가는 어떤 요청을 허용할지 결정하는 것이다.
                 // permitAll은 접근 허용이며 CSRF 검사를 생략한다는 의미는 아니다.
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/api/auth/providers").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/oauth2/authorization/*", "/login/oauth2/code/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
                         // Chapter API는 세션 인증이 필요하다. 실제 소유권은 ChapterService에서 확인한다.
@@ -164,6 +192,42 @@ public class SecurityConfig {
                         .logoutSuccessHandler((request, response, authentication) ->
                                 response.setStatus(204)));
 
+        // 외부 인증 설정이 없으면 기존 일반 로그인만 동작한다.
+        ClientRegistrationRepository clients = registrations.getIfAvailable();
+        if (clients != null) {
+            HttpSessionOAuth2AuthorizedClientRepository authorizedClients =
+                    new HttpSessionOAuth2AuthorizedClientRepository();
+            SocialLoginSuccessHandler handler =
+                    new SocialLoginSuccessHandler(socialAccounts, securityContextRepository, authorizedClients);
+            // Spring Security의 Customizer 규격에 필요한 제네릭만 사용한다. 기존 DSL은 보존한다.
+            http.oauth2Login(new Customizer<OAuth2LoginConfigurer<HttpSecurity>>() {
+                @Override
+                public void customize(OAuth2LoginConfigurer<HttpSecurity> login) {
+                    login.clientRegistrationRepository(clients);
+                    login.authorizedClientRepository(authorizedClients);
+                    login.successHandler(handler);
+                    // Naver token API는 state도 전달한다. 그 외 표준 파라미터는 Spring이 구성한다.
+                    RestClientAuthorizationCodeTokenResponseClient tokenClient = new RestClientAuthorizationCodeTokenResponseClient();
+                    tokenClient.addParametersConverter(new Converter<OAuth2AuthorizationCodeGrantRequest, MultiValueMap<String, String>>() {
+                        @Override
+                        public MultiValueMap<String, String> convert(OAuth2AuthorizationCodeGrantRequest request) {
+                            MultiValueMap<String, String> values = new LinkedMultiValueMap<>();
+                            if ("naver".equals(request.getClientRegistration().getRegistrationId())) {
+                                values.add("state", request.getAuthorizationExchange().getAuthorizationRequest().getState());
+                            }
+                            return values;
+                        }
+                    });
+                    login.tokenEndpoint(new Customizer<OAuth2LoginConfigurer<HttpSecurity>.TokenEndpointConfig>() {
+                        @Override
+                        public void customize(OAuth2LoginConfigurer<HttpSecurity>.TokenEndpointConfig endpoint) {
+                            endpoint.accessTokenResponseClient(tokenClient);
+                        }
+                    });
+                    login.failureUrl("/?workspace=login&socialError=1");
+                }
+            });
+        }
         return http.build();
     }
 }

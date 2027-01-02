@@ -3,6 +3,16 @@
   "compatibility_date": "2026-12-02",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*",
+      "/oauth2/authorization/*",
+      "/login/oauth2/code/*"
+    ]
+  },
+  "main": "worker.js",
+  "vars": {
+    "TEMPO_API_ORIGIN": "https://tempo-d2h9b2gzdufpdvgt.koreasouth-01.azurewebsites.net"
   }
 }
