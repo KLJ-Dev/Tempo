@@ -4,6 +4,14 @@ export type CurrentUser = { email: string; accountKey?: string };
 export type SocialProviders = { google: boolean; naver: boolean; kakao: boolean };
 type CsrfResponse = { token: string; headerName: string };
 
+// 로그인 POST의 인증 거부만 입력창 오류로 구분한다. 서버/CSRF 장애와 혼동하지 않는다.
+export class LoginRejectedError extends Error {
+  constructor() {
+    super('이메일 또는 비밀번호를 확인해 주세요.');
+    this.name = 'LoginRejectedError';
+  }
+}
+
 async function checked(response: Response): Promise<Response> {
   if (!response.ok) {
     if (response.status === 401) throw new Error('이메일 또는 비밀번호를 확인해 주세요.');
@@ -39,13 +47,17 @@ export async function csrf(): Promise<CsrfResponse> {
 // 비밀번호는 요청 본문에만 넣고 localStorage, sessionStorage 또는 로그에 저장하지 않는다.
 async function post(path: string, body?: object): Promise<Response> {
   const token = await csrf();
-  return checked(await fetch('/api/auth/' + path, {
+  const response: Response = await fetch('/api/auth/' + path, {
     method: 'POST',
     credentials: 'same-origin',
     cache: 'no-store',
     headers: { 'Content-Type': 'application/json', [token.headerName]: token.token },
     body: body === undefined ? undefined : JSON.stringify(body),
-  }));
+  });
+  if (path === 'login' && response.status === 401) {
+    throw new LoginRejectedError();
+  }
+  return checked(response);
 }
 
 export async function registerUser(email: string, password: string, displayName: string): Promise<void> {
