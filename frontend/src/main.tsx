@@ -26,8 +26,16 @@ async function startTempo() {
     return;
   }
   if (workspace === 'login' || !workspace) history.replaceState(null, '', '?workspace=main');
-  const { default: HybridWorkspace } = await import('./hybrid/HybridWorkspace');
-  root.render(<React.StrictMode><HybridWorkspace accountEmail={user.accountKey || user.email} onLogout={logoutUser} /></React.StrictMode>);
+  // 서버에 등록된 작업공간만 사용한다. 네트워크 오류는 빈 작업공간으로 처리하지 않는다.
+  root.render(<p role="status" style={{textAlign:'center', marginTop:'20vh'}}>작업공간 불러오는 중…</p>);
+  try {
+    const { loadWorkspace } = await import('./hybrid/workspaceApi.js');
+    const workspaceData = await loadWorkspace();
+    const { default: HybridWorkspace } = await import('./hybrid/HybridWorkspace');
+    root.render(<HybridWorkspace accountEmail={user.accountKey || user.email} onLogout={logoutUser} workspaceData={workspaceData} />);
+  } catch {
+    root.render(<main style={{textAlign:'center', padding:'20vh 20px'}}><p role="alert">작업공간을 불러오지 못했습니다.</p><button onClick={function retry() { location.reload(); }}>다시 시도</button></main>);
+  }
 }
 
 void startTempo();

@@ -1,5 +1,7 @@
 # Tempo
 
+> **2027-01-02 — 작업공간 DB 연동 (#276):** 로그인한 회원의 설정·탐색기·Moment를 서버에서 조회하고 신규 계정에 샘플을 생성하지 않는다. V9 배치 및 Calendar/DataBox 원본 저장, revision 검사와 기존 localStorage 보존. 다른 템플릿과 OAuth 실제 연동은 후속. 검증 범위는 [제작지시서](제작지시서.md) 참조.
+
 > **2027-01-02 — 인증 기능 (Issue #271):** 모든 기본 진입 경로의 세션 확인, 중앙형 Google/Naver/Kakao 버튼, 설정 기반 OAuth2/OIDC와 V8 소셜 계정 매핑, Cloudflare 동일 출처 프록시를 추가한다. 운영 외부 인증은 개발자 콘솔 및 Azure 환경변수 등록 후에만 가능하다. 테스트 및 실제 검증 범위는 [제작지시서](제작지시서.md)를 참고한다.
 
 > **2027-01-02 — Azure Gradle 배포:** backend 변경 또는 배포 workflow 변경 시 main에서 Java 21 Gradle 테스트/bootJar 후 `backend/build/libs/tempo.jar`를 Azure App Service에 배포한다. PR은 임시 PostgreSQL로 테스트만 하며 기존 OIDC와 운영 환경변수는 유지한다. [제작지시서](제작지시서.md) 참조.

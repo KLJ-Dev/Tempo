@@ -29,7 +29,10 @@ import scene from './cover.svg';
 import { mountTextTools, formatSelection } from './textTools.js';
 import { propertiesHTML, readProperties, styleAttributes, sideMargin, updateBorderEditor } from './templateStyle.js';
 
-export function mountEditor(accountEmail = '', onLogout = null) {
+import { encodeMoment, decodeMoment, mapExplorer, requestWorkspace } from './workspaceApi.js';
+
+export function mountEditor(accountEmail = '', onLogout = null, workspaceData = null) {
+  const serverMode = workspaceData !== null;
   const lifecycle = new AbortController();
   function listen(target, event, handler, options = {}) {
     target.addEventListener(event, handler, {
@@ -48,6 +51,7 @@ export function mountEditor(accountEmail = '', onLogout = null) {
   }
   function palette(movable) {
     return Object.entries(defs)
+      .filter(function(entry) { return !serverMode || ['calendar','databox'].includes(entry[0]); })
       .map(
         ([kind, [name, en, icon]]) =>
           `<button class="pal ${kind}" data-act="new" data-kind="${kind}" ${movable ? 'data-new="' + kind + '"' : ''} title="${movable ? '본문에 끌어 놓기 또는 클릭하여 추가' : '클릭하여 추가'}"><span class="swatch">${I(icon)}</span>${name} <span class="aux">${en}</span>${I('plus', 16)}</button>`,
@@ -277,15 +281,15 @@ export function mountEditor(accountEmail = '', onLogout = null) {
   const rect = (e) => e.getBoundingClientRect(),
     small = () => paper.clientWidth < 530;
 
-  let chapters = coreMoments(),
+  let chapters = serverMode ? copy(workspaceData.chapters) : coreMoments(),
     current = 0,
     homeView = 0,
     managingChapters = false,
     selectedChapters = new Set(),
     pendingChapterDelete = [],
     pinned = null,
-    atChapters = false,
-    links = ['records', 'calendar', 'databox'];
+    atChapters = serverMode,
+    links = serverMode ? [] : ['records', 'calendar', 'databox'];
   let folders = [], favorites = [], folder = null, favoritesExpanded = true, visibleTypes = normalizeExplorerTypes(),
     expandedFolders = new Set(), createFolderId = null, explorerClipboard = null, explorerUndo = [], selectedExplorer = null, contextFolder = null, trash = [];
   const openDoc = (ch) => {
@@ -296,7 +300,7 @@ export function mountEditor(accountEmail = '', onLogout = null) {
     return doc;
   };
   const emptyDoc = () => openDoc({ name: '', doc: toFlow(formDoc('', 0, false)) });
-  let D = openDoc(chapters[0]),
+  let D = chapters.length ? openDoc(chapters[0]) : emptyDoc(),
     quick = true,
     editing = false,
     rawOpen = false,
@@ -315,7 +319,20 @@ export function mountEditor(accountEmail = '', onLogout = null) {
     lastSaved = true,
     swallow = false;
   let storageReadable = true;
-  try {
+  if(serverMode){
+    folders=copy(workspaceData.folders);
+    const pref=workspaceData.preferences;
+    favorites=Array.isArray(pref.favorites)?pref.favorites:[];
+    current=chapters.length?0:-1;
+    const index=chapters.findIndex(function(ch){return ch.explorerId===pref.pinnedId;});
+    if(index>=0)pinned=index;
+    if(pinned!==null)current=pinned;
+    atChapters=!chapters.length || pinned===null;
+    if(current>=0)D=openDoc(chapters[current]);
+    quick=pref.quick!==false;showGuides=pref.showGuides!==false;
+    homeView=[0,1,2].includes(pref.homeView)?pref.homeView:0;
+    visibleTypes=normalizeExplorerTypes(pref.visibleTypes);
+  } else try {
     const {local,replaced}=loadExampleWorkspace(localStorage,KEY);
     if (local && (!Array.isArray(local.chapters) || !local.chapters.every(ch => typeof ch?.name === 'string' && Array.isArray(ch?.doc?.cards)) || !Array.isArray(local.links)))
       throw new Error('Invalid workspace');
@@ -359,16 +376,118 @@ export function mountEditor(accountEmail = '', onLogout = null) {
     }
   }
   expandAncestors(chapters[current]?.folderId);
+  // 서버 저장은 Moment revision을 따라 순서대로 진행한다. 실패한 저장은 성공으로 표시하지 않는다.
+  const revisions=serverMode?new Map(workspaceData.revisions):new Map();
+  const savedDocuments=new Map(), dirtyDocuments=new Map();
+  let queuedPreferences=null, savedPreferences='', saving=null, syncError='', serverBusy=false;
+  function signature(doc){return JSON.stringify({...doc,revision:0});}
+  function preferenceState(){
+    return JSON.stringify({favorites,pinnedId:chapters[pinned]?.explorerId??null,homeView,visibleTypes,quick,showGuides});
+  }
+  if(serverMode){
+    for(const ch of chapters)savedDocuments.set(ch.explorerId,signature(encodeMoment(ch.doc,0)));
+    savedPreferences=preferenceState();
+  }
+  function queueServerSave(){
+    if(chapters[current]){
+      const ch=chapters[current],payload=encodeMoment(ch.doc,0);
+      if(savedDocuments.get(ch.explorerId)!==signature(payload)||dirtyDocuments.has(ch.explorerId))dirtyDocuments.set(ch.explorerId,payload);
+    }
+    const pref=preferenceState();
+    if(pref!==savedPreferences||queuedPreferences!==null)queuedPreferences=pref;
+    if(dirtyDocuments.size||queuedPreferences!==null){lastSaved=false;void flushServer();}
+  }
+  async function flushServer(){
+    if(!serverMode)return true;
+    if(saving)return saving;
+    if(!dirtyDocuments.size&&queuedPreferences===null)return !syncError;
+    syncError='';
+    saving=(async function saveQueue(){
+      try{
+        while(dirtyDocuments.size||queuedPreferences!==null){
+          for(const [id,payload] of dirtyDocuments){
+            const revision=revisions.get(id)??0;
+            const newRevision=await requestWorkspace('/api/workspace/moments/'+encodeURIComponent(id),'PUT',{...payload,revision});
+            if(newRevision!==revision+1)throw new Error('저장 버전을 확인하지 못했습니다.');
+            revisions.set(id,newRevision);savedDocuments.set(id,signature(payload));
+            if(dirtyDocuments.get(id)===payload)dirtyDocuments.delete(id);
+          }
+          if(queuedPreferences!==null){
+            const value=queuedPreferences;
+            await requestWorkspace('/api/workspace/preferences','PUT',{preferences:value});
+            savedPreferences=value;
+            if(queuedPreferences===value)queuedPreferences=null;
+          }
+        }
+        lastSaved=true;return true;
+      }catch(error){lastSaved=false;syncError=error.message||'서버 저장 실패';toast(syncError);return false;}
+      finally{saving=null;setStatus();}
+    })();
+    setStatus();return saving;
+  }
+  async function replaceServerTree(items){
+    const selectedId=chapters[current]?.explorerId,pinnedId=chapters[pinned]?.explorerId;
+    const next=mapExplorer(items,chapters,workspaceData.settings);
+    for(const ch of next.chapters){
+      if(!revisions.has(ch.explorerId)){
+        const data=await requestWorkspace('/api/workspace/moments/'+encodeURIComponent(ch.explorerId));
+        ch.doc=decodeMoment(data,ch.name,workspaceData.settings);
+        revisions.set(ch.explorerId,data.revision);savedDocuments.set(ch.explorerId,signature(encodeMoment(ch.doc,0)));
+      }
+    }
+    chapters=next.chapters;folders=next.folders;
+    ({folders,favorites}=normalizeExplorer(chapters,{folders,favorites}));
+    current=chapters.findIndex(function(ch){return ch.explorerId===selectedId;});
+    const pi=chapters.findIndex(function(ch){return ch.explorerId===pinnedId;});
+    pinned=pi>=0?pi:null;
+    if(current<0){D=emptyDoc();atChapters=true;}else{D=openDoc(chapters[current]);}
+    undo=[];redo=[];overrides.clear();
+    if(!folders.some(function(f){return f.id===folder;}))folder=null;
+    selectedExplorer=null;closeExplorerMenu();render();
+  }
+  async function serverTree(action,after){
+    if(serverBusy)return;
+    serverBusy=true;$('#rail').inert=true;$('#frame').inert=true;
+    try{
+      commitLive();persist();
+      if(!await flushServer())return;
+      const value=await action();
+      const items=Array.isArray(value)?value:await requestWorkspace('/api/explorer');
+      await replaceServerTree(items);
+      if(after)after(value);
+      persist();
+    }catch(error){toast(error.message||'탐색기 요청 실패');}
+    finally{serverBusy=false;$('#rail').inert=false;$('#frame').inert=false;}
+  }
+  function serverCreate(kind,parent,name){
+    void serverTree(function(){return requestWorkspace('/api/explorer','POST',{type:kind.toUpperCase(),parentId:parent,name});},function(item){
+      revealType(kind);
+      if(kind==='moment')goChapter(chapters.findIndex(function(ch){return ch.explorerId===item.id;}));
+      else exBrowse(item.id);
+    });
+  }
   function setStatus() {
+    if(serverMode){
+      let status='서버에 저장됨';
+      if(syncError)status='저장 실패 · Ctrl+S로 재시도';
+      else if(saving||liveBase)status='변경사항 저장 중';
+      else if(!lastSaved)status='미저장 변경사항';
+      $('#saved').textContent=status;return;
+    }
     $('#saved').innerHTML =
       I(liveBase ? 'edit' : 'save', 17) +
       (liveBase ? '변경사항 저장 중' : lastSaved ? '이 브라우저에 저장됨' : '이 창에서만 유지됨');
   }
   function persist() {
     if (chapters[current]) {
+      if(serverMode){for(const c of D.cards)if(c.kind==='calendar'||c.kind==='databox')ensureIdentity(c);}
       chapters[current].name = D.chapterName;
       chapters[current].doc = copy(D);
       delete chapters[current].doc.chapterName;
+    }
+    if(serverMode){
+      try{queueServerSave();}catch(error){lastSaved=false;syncError=error.message;toast(syncError);}
+      setStatus();return;
     }
     if (!storageReadable) {
       setStatus();
@@ -501,9 +620,9 @@ export function mountEditor(accountEmail = '', onLogout = null) {
     exMenu.innerHTML = t
       ? action('open',isFolder?(t.item.collection?'book':'folder'):'note','열기')+action('rename','edit','이름 바꾸기')+action('favorite','star',favorites.includes(target)?'즐겨찾기 해제':'즐겨찾기')+
         (isFolder?sep+action('create','note','새 Moment')+action('newFolder','folder','새 폴더'):action('homePin','home',pinned===t.index?'Home 지정 해제':'Home으로 지정'))+sep+
-        action('cut','scissors','잘라내기',t.item.collection===true)+action('copy','copy','복사',t.item.collection===true)+(isFolder?action('paste','clipboard','붙여넣기',!explorerClipboard):'')+sep+
+        action('cut','scissors','잘라내기',serverMode||t.item.collection===true)+action('copy','copy','복사',serverMode||t.item.collection===true)+(isFolder?action('paste','clipboard','붙여넣기',serverMode||!explorerClipboard):'')+sep+
         action('share','share','공유',true)+(isFolder?'':action('export','download','내보내기',true))+action('properties','info','속성')+sep+action('delete','trash','삭제')
-      : (base ? action('create','note','새 Moment')+action('newFolder','folder','새 폴더') : action('newChapter','book','새 챕터')+action('create','note','새 모먼트')+action('newFolder','folder','새 폴더'))+sep+action('paste','clipboard','붙여넣기',!explorerClipboard)+sep+action('more','ellipsis','더보기');
+      : (base ? action('create','note','새 Moment')+action('newFolder','folder','새 폴더') : action('newChapter','book','새 챕터')+action('create','note','새 모먼트')+action('newFolder','folder','새 폴더'))+sep+action('paste','clipboard','붙여넣기',serverMode||!explorerClipboard)+sep+action('more','ellipsis','더보기',serverMode);
     exMenu.hidden=false;
     exMenu.style.left=Math.max(8,Math.min(x,innerWidth-exMenu.offsetWidth-8))+'px';
     exMenu.style.top=Math.max(8,Math.min(y,innerHeight-exMenu.offsetHeight-8))+'px';
@@ -514,6 +633,7 @@ export function mountEditor(accountEmail = '', onLogout = null) {
   }
   function exQuickCreate(kind) {
     if(!['chapter','folder','moment'].includes(kind))return;
+    if(serverMode){closePop();serverCreate(kind,null,null);return;}
     exSnapshot();closePop();
     const id=newId(),name={chapter:'새 챕터',folder:'새 폴더',moment:'새 모먼트'}[kind];
     revealType(kind);
@@ -531,6 +651,7 @@ export function mountEditor(accountEmail = '', onLogout = null) {
     if(parent!==null&&!folders.some(f=>f.id===parent))return;
     const name=window.prompt('새 폴더 이름','새 폴더')?.trim().slice(0,100);
     if(!name)return;
+    if(serverMode){serverCreate('folder',parent,name);return;}
     exSnapshot(); const id=newId();folders.push({id,name,parentId:parent});
     placeExplorerItem(chapters,folders,id,parent);if(parent)expandedFolders.add(parent);else revealType('folder');exRefresh();
   }
@@ -547,8 +668,9 @@ export function mountEditor(accountEmail = '', onLogout = null) {
     closeExplorerMenu(exMenu.contains(document.activeElement));
     commitLive();
     if(action==='newChapter'){exQuickCreate('chapter');return;}
-    if(action==='create'){if(dest===null||folders.some(f=>f.id===dest)){createFolderId=dest; makeForm();}return;}
+    if(action==='create'){if(dest===null||folders.some(f=>f.id===dest)){if(serverMode)serverCreate('moment',dest,null);else{createFolderId=dest; makeForm();}}return;}
     if(action==='newFolder'){exNewFolder(dest);return;}
+    if(serverMode&&['paste','cut','copy','undo','more'].includes(action)){toast('서버 탐색기에서는 아직 이 기능을 지원하지 않습니다.');return;}
     if(action==='more'){exMenu.innerHTML='<button class="jump" data-ex-action="undo" '+(!explorerUndo.length?'disabled':'')+'>'+I('undo')+' 실행 취소</button>';exMenu.hidden=false;return;}
     if(action==='undo'){
       const snap=explorerUndo.pop();if(!snap)return;
@@ -573,6 +695,7 @@ export function mountEditor(accountEmail = '', onLogout = null) {
     if(action==='open'){t.type==='folder'?exBrowse(id):goChapter(t.index);return;}
     if(action==='rename'){
       const name=window.prompt('이름 바꾸기',t.item.name)?.trim().slice(0,100);if(!name)return;
+      if(serverMode){void serverTree(function(){return requestWorkspace('/api/explorer/'+encodeURIComponent(id),'PATCH',{name});});return;}
       exSnapshot();t.item.name=name;if(t.type==='moment'&&t.index===current)D.chapterName=name;exRefresh();return;
     }
     if(action==='homePin'&&t.type==='moment'){exSnapshot();pinned=pinned===t.index?null:t.index;exRefresh();return;}
@@ -580,6 +703,11 @@ export function mountEditor(accountEmail = '', onLogout = null) {
     if(action==='cut'||action==='copy'){if(t.item.collection===true)return;explorerClipboard={id,cut:action==='cut'};toast(action==='cut'?'잘라냈습니다.':'복사했습니다.');return;}
     if(action==='properties'){window.alert((t.type==='folder'?(t.item.collection?'Chapter':'폴더'):'Moment')+' · '+t.item.name);return;}
     if(action==='delete'){
+      if(serverMode){
+        if(t.type==='folder'&&(folders.some(function(f){return f.parentId===id;})||chapters.some(function(ch){return ch.folderId===id;}))){toast('하위 항목을 먼저 삭제하거나 이동해 주세요.');return;}
+        if(window.confirm(t.item.name+'을(를) 삭제하시겠습니까? 서버에서 삭제되며 복구할 수 없습니다.'))void serverTree(function(){return requestWorkspace('/api/explorer/'+encodeURIComponent(id),'DELETE');});
+        return;
+      }
       const subtree=t.type==='folder'?descendants(folders,id):new Set();
       const indices=t.type==='moment'?[t.index]:chapters.flatMap((c,i)=>subtree.has(c.folderId)?[i]:[]);
       if(!window.confirm(t.item.name+'을(를) 삭제하시겠습니까? 휴지통으로 이동하지 않으며 실행 취소 기록이 남아 있을 때만 Ctrl+Z로 복원할 수 있습니다.'))return;
@@ -639,7 +767,14 @@ export function mountEditor(accountEmail = '', onLogout = null) {
     const target=dropTarget(e,id);
     explorerDragId=null;clearExplorerDrop();
     if(!target)return;
-    e.preventDefault();exSnapshot();
+    e.preventDefault();
+    if(serverMode){
+      const targetId=target.plan.targetId??null;
+      const zone=targetId===null?'BACKGROUND':target.zone.toUpperCase();
+      void serverTree(function(){return requestWorkspace('/api/explorer/drop','POST',{sourceId:id,targetId,zone,backgroundParentId:zone==='BACKGROUND'?target.plan.parent:null});});
+      return;
+    }
+    exSnapshot();
     const parent=applyExplorerDrop(chapters,folders,target.plan);
     if(parent)expandAncestors(parent);
     else revealType(exTarget(id)?.type==='moment'?'moment':exTarget(id)?.item.collection?'chapter':'folder');
@@ -874,6 +1009,7 @@ export function mountEditor(accountEmail = '', onLogout = null) {
     else toast('높이를 맞출 수 없습니다.');
   }
   function insert(kind,afterId=null){
+    if(serverMode&&!['calendar','databox'].includes(kind)){toast('Calendar와 DataBox만 사용할 수 있습니다.');return;}
     if(!editing)startEdit({skip:true});
     if(kind==='markdown'||kind==='title'){
       const c=newTextBlock(D.cards,kind==='title'?'# '+D.chapterName:'');
@@ -1572,6 +1708,7 @@ export function mountEditor(accountEmail = '', onLogout = null) {
   listen($('#exportDialogClose'), 'click', () => closeExport(true));
   const makeForm = initChapterDialog(chapterDialog, listen, (name, form, title) => {
     if(createFolderId!==null&&!folders.some(f=>f.id===createFolderId))return;
+    if(serverMode){serverCreate('moment',createFolderId,name);return;}
     exSnapshot();
     const id=newId();chapters.push({ name, explorerId:id, folderId:createFolderId, doc: migrateCanvas(toFlow(formDoc(name, form, title))) });
     placeExplorerItem(chapters,folders,id,createFolderId,createFolderId===null);if(createFolderId===null)revealType('moment');
@@ -1750,7 +1887,7 @@ export function mountEditor(accountEmail = '', onLogout = null) {
         document.body.classList.remove('railOpen');
         createFolderId=atChapters?folder:chapters[current]?.folderId;
         if(createFolderId!==null&&!folders.some(f=>f.id===createFolderId))break;
-        makeForm();
+        if(serverMode)serverCreate('moment',createFolderId,null);else makeForm();
         break;
       case 'pickBg':
         photo(id);
@@ -1814,10 +1951,12 @@ export function mountEditor(accountEmail = '', onLogout = null) {
       case 'logout':
         if(!onLogout || loggingOut)break;
         loggingOut=true;commitLive();closePop();
-        Promise.resolve().then(onLogout).then(()=>location.replace('?workspace=login')).catch(error=>toast(error instanceof Error?error.message:'로그아웃에 실패했습니다.')).finally(()=>{loggingOut=false;});
+        Promise.resolve().then(async function(){if(serverMode&&!await flushServer())throw new Error('미저장 변경사항을 먼저 저장해 주세요.');return onLogout();}).then(()=>location.replace('?workspace=login')).catch(error=>toast(error instanceof Error?error.message:'로그아웃에 실패했습니다.')).finally(()=>{loggingOut=false;});
         break;
       case 'serverChapters':
-        commitLive();location.assign('?workspace=chapters');break;
+        commitLive();
+        if(serverMode){void flushServer().then(function(ok){if(ok)location.assign('?workspace=chapters');});break;}
+        location.assign('?workspace=chapters');break;
       case 'profile':
       case 'login':
       case 'settings':
@@ -1848,6 +1987,7 @@ export function mountEditor(accountEmail = '', onLogout = null) {
         break;
       }
       case 'chapterManage':
+        if(serverMode){toast('서버 항목은 개별 메뉴에서 삭제해 주세요.');break;}
         if (!atChapters) break;
         managingChapters = !managingChapters;
         selectedChapters.clear();
@@ -1880,6 +2020,7 @@ export function mountEditor(accountEmail = '', onLogout = null) {
         break;
       }
       case 'chapterDeleteConfirm': {
+        if(serverMode)break;
         if (!inside || !atChapters || !managingChapters || !pendingChapterDelete.length) break;
         const indices = [...pendingChapterDelete];
         closePop();
@@ -2036,6 +2177,11 @@ export function mountEditor(accountEmail = '', onLogout = null) {
         const zoom = zoomPercent(parseInt($('#chapterZoom').value, 10));
         const margin=sideMargin($('#chapterMargin').value);
         closePop();
+        if(serverMode&&name!==D.chapterName){
+          const id=chapters[current].explorerId;
+          void serverTree(function(){return requestWorkspace('/api/explorer/'+encodeURIComponent(id),'PATCH',{name});},function(){change(function(){D.sideMargin=margin;D.zoom=zoom;});});
+          break;
+        }
         change(() => {
           D.sideMargin=margin;
           if (D.title === D.chapterName) D.title = name;
@@ -2334,7 +2480,7 @@ export function mountEditor(accountEmail = '', onLogout = null) {
       }
       return;
     }
-    if (editing && ctrl && (e.key === 'Enter' || e.key.toLowerCase() === 's') && pop.hidden) {
+    if ((editing || serverMode) && ctrl && (e.key === 'Enter' || e.key.toLowerCase() === 's') && pop.hidden) {
       e.preventDefault();
       commitLive();persist();
       return;
