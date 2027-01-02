@@ -38,6 +38,7 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	testLogging { exceptionFormat = 'full' }
 }
 
 // Azure App Service에 배포하는 실행 JAR의 이름을 고정한다.

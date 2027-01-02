@@ -3,6 +3,10 @@ package com.osis.tempo_backend.config;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -41,6 +45,14 @@ import org.springframework.util.MultiValueMap;
 // 이 파일은 서버 시작 시 객체를 조립한다. 로그인 요청마다 @Bean 메서드를 처음부터 실행하지 않는다.
 @Configuration
 public class SecurityConfig {
+
+    // CSRF/인가 실패는 오류 페이지로 재디스패치하지 않고 HTTP 403으로 응답한다.
+    private static class ApiAccessDeniedHandler implements AccessDeniedHandler {
+        @Override
+        public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException exception) {
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        }
+    }
 
     // 회원가입에서 encode(), 로그인 인증에서 matches()를 사용하는 공통 해시 처리 객체다.
     // DelegatingPasswordEncoder는 해시의 알고리즘 식별자를 사용해 검증 방식을 선택한다.
@@ -141,7 +153,8 @@ public class SecurityConfig {
                 .requestCache(AbstractHttpConfigurer::disable)
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint((request, response, exception) ->
-                                response.setStatus(401)))
+                                response.setStatus(401))
+                        .accessDeniedHandler(new ApiAccessDeniedHandler()))
                 // 인증은 누구인지 확인하는 것, 인가는 어떤 요청을 허용할지 결정하는 것이다.
                 // permitAll은 접근 허용이며 CSRF 검사를 생략한다는 의미는 아니다.
                 .authorizeHttpRequests(auth -> auth
