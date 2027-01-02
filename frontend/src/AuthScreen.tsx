@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { getCurrentUser, loginUser, registerUser } from './authApi';
+import { getCurrentUser, loginUser, registerUser, getSocialProviders, type SocialProviders } from './authApi';
 import { tempoLogo } from './Workspace';
 
-export function AuthScreen({ onBack }: { onBack: () => void }) {
+export function AuthScreen(_props: { onBack: () => void }) {
   const [register, setRegister] = useState(false);
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
@@ -11,6 +11,7 @@ export function AuthScreen({ onBack }: { onBack: () => void }) {
   const [notice, setNotice] = useState('');
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(true);
+  const [providers, setProviders] = useState<SocialProviders>({ google: false, naver: false, kakao: false });
 
   // 새로고침 후에도 서버가 반환하는 Session 인증 상태를 기준으로 화면을 표시한다.
   useEffect(() => {
@@ -18,11 +19,23 @@ export function AuthScreen({ onBack }: { onBack: () => void }) {
     getCurrentUser().then(current => {
       if (active && current) location.replace('?workspace=main');
     }).catch(() => {
-      if (active) setNotice('인증 서버 연결을 확인해 주세요. 로컬 미리보기는 계속 사용할 수 있습니다.');
+      if (active) setNotice('인증 서버 연결을 확인해 주세요.');
     }).finally(() => {
       if (active) setBusy(false);
     });
-    return () => { active = false; };
+    async function loadProviders() {
+      try {
+        const result = await getSocialProviders();
+        if (active) setProviders(result);
+      } catch {
+        // 미설정이나 연결 실패 시에는 소셜 로그인 버튼을 활성화하지 않는다.
+      }
+    }
+    void loadProviders();
+    if (new URLSearchParams(location.search).get('socialError') === '1') {
+      setNotice('소셜 로그인을 완료하지 못했습니다. 다시 시도해 주세요.');
+    }
+    return function cleanup() { active = false; };
   }, []);
 
   const switchMode = (next: boolean) => {
@@ -94,14 +107,15 @@ export function AuthScreen({ onBack }: { onBack: () => void }) {
             </label> : <button type="button" className="tp-auth-forgot" disabled title="비밀번호 재설정 연동 예정">비밀번호를 잊으셨나요?</button>}
             <button className="tp-primary tp-auth-submit" type="submit" disabled={busy}>{busy ? '처리 중…' : register ? '회원가입' : '로그인'}</button>
           </form>
-          <div className="tp-social-label">또는</div>
+          <div className="tp-social-label">간편 로그인</div>
           <div className="tp-social">
-            <button type="button" disabled title="Google 로그인 연동 예정"><span className="tp-social-google" aria-hidden="true">G</span>Google로 계속하기</button>
-            <button type="button" disabled title="카카오 로그인 연동 예정"><span className="tp-social-kakao" aria-hidden="true" />카카오로 계속하기</button>
+            <button type="button" className="tp-google-button" disabled={busy || !providers.google} title="Google 로그인" aria-label="Google 로그인" onClick={function googleLogin() { location.assign('/oauth2/authorization/google'); }}><span className="tp-social-google" aria-hidden="true">G</span></button>
+            <button type="button" className="tp-naver-button" disabled={busy || !providers.naver} title="네이버 로그인" aria-label="네이버 로그인" onClick={function naverLogin() { location.assign('/oauth2/authorization/naver'); }}><span aria-hidden="true">N</span></button>
+            <button type="button" className="tp-kakao-button" disabled={busy || !providers.kakao} title="카카오 로그인" aria-label="카카오 로그인" onClick={function kakaoLogin() { location.assign('/oauth2/authorization/kakao'); }}><span className="tp-social-kakao" aria-hidden="true" /></button>
           </div>
           <p className="tp-auth-switch">{register ? '이미 계정이 있으신가요?' : '계정이 없으신가요?'} <button type="button" disabled={busy} onClick={() => switchMode(!register)}>{register ? '로그인' : '회원가입'}</button></p>
           {notice && <p className="tp-auth-notice" role="status">{notice}</p>}
-          <button className="tp-guest" type="button" onClick={onBack}>인증 없이 로컬 미리보기로 돌아가기</button>
+          {!providers.google && !providers.naver && !providers.kakao && <p className="tp-auth-notice">소셜 로그인은 운영 설정이 완료되면 사용할 수 있습니다.</p>}
         </div>
       </main>
     </div>

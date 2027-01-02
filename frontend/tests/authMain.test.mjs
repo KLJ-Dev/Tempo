@@ -20,8 +20,14 @@ test('인증 경로에서만 계정별 로컬 작업공간을 마운트하며 �
  const main=readFileSync(new URL('../src/main.tsx',import.meta.url),'utf8'), auth=readFileSync(new URL('../src/AuthScreen.tsx',import.meta.url),'utf8'), editor=readFileSync(new URL('../src/hybrid/editor.js',import.meta.url),'utf8');
  assert.match(auth,/await loginUser\(email, password\);\s*location\.replace\('\?workspace=main'\)/);
  assert.doesNotMatch(auth,/<h1>로그인 완료<\/h1>/);
- assert.match(main,/getCurrentUser\(\)\.then/);assert.match(main,/accountEmail=\{user\.email\}/);
+ assert.match(main,/user = await getCurrentUser\(\)/); assert.match(main,/if \(!user\)/); assert.ok(main.indexOf('if (!user)') < main.indexOf("import('./hybrid/HybridWorkspace')")); assert.match(main,/accountEmail=\{user\.accountKey \|\| user\.email\}/); assert.doesNotMatch(auth,/인증 없이 로컬 미리보기/);
  assert.match(editor,/:account:' \+ encodeURIComponent\(accountEmail\)/);
  assert.match(editor,/paper\.innerHTML = '<article data-id="story" class="story templateStory">' \+ flowHTML\(\)/);
  assert.doesNotMatch(editor,/class="momentMarkdown"/);
+});
+
+test('소셜 계정은 이메일 대신 고유한 UUID 작업공간을 사용한다',async function(){
+ const original=globalThis.fetch;
+ globalThis.fetch=async function(){return json({id:'abc-123',email:null,displayName:'소셜 사용자'});};
+ try { assert.deepEqual(await getCurrentUser(),{email:'소셜 사용자',accountKey:'social:abc-123'}); } finally { globalThis.fetch=original; }
 });

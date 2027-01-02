@@ -1,6 +1,7 @@
 // 로그인/회원가입 통신 규격(DTO)과 HTTP 요청을 화면에서 분리한다.
 // 개발 서버의 /api 프록시를 통해 동일 출처 요청으로 Session 쿠키를 주고받는다.
-export type CurrentUser = { email: string };
+export type CurrentUser = { email: string; accountKey?: string };
+export type SocialProviders = { google: boolean; naver: boolean; kakao: boolean };
 type CsrfResponse = { token: string; headerName: string };
 
 async function checked(response: Response): Promise<Response> {
@@ -68,8 +69,13 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   const response = await fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' });
   if (response.status === 401) return null;
   const value = await json(await checked(response));
-  if (!isRecord(value) || typeof value.email !== 'string') throw new Error('회원 정보를 확인할 수 없습니다.');
-  return { email: value.email };
+  if (!isRecord(value)) throw new Error('회원 정보를 확인할 수 없습니다.');
+  if (typeof value.email === 'string' && value.email.length > 0) return { email: value.email };
+  // 소셜 계정은 이메일을 수집하지 않으므로 안정적인 사용자 UUID로 브라우저 작업공간을 분리한다.
+  if (typeof value.id === 'string' && value.email === null) {
+    return { email: typeof value.displayName === 'string' ? value.displayName : '소셜 계정', accountKey: 'social:' + value.id };
+  }
+  throw new Error('회원 정보를 확인할 수 없습니다.');
 }
 
 export async function logoutUser(): Promise<void> {
@@ -77,4 +83,12 @@ export async function logoutUser(): Promise<void> {
   if (response.status !== 204 || await getCurrentUser()) {
     throw new Error('로그아웃 완료를 확인하지 못했습니다.');
   }
+}
+
+export async function getSocialProviders(): Promise<SocialProviders> {
+  const value = await json(await checked(await fetch('/api/auth/providers', {
+    credentials: 'same-origin', cache: 'no-store',
+  })));
+  if (!isRecord(value)) throw new Error('소셜 인증 설정을 확인하지 못했습니다.');
+  return { google: value.google === true, naver: value.naver === true, kakao: value.kakao === true };
 }

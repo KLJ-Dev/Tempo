@@ -1,32 +1,33 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './theme.css';
+import './platform.css';
 import { getCurrentUser, logoutUser } from './authApi';
 
-// Account pages retain their independent styles; the document editor is the only workspace entry.
-const workspace = new URLSearchParams(location.search).get('workspace');
-if (workspace === 'main') {
-  // 서버 세션 확인 후에만 계정별 브라우저 작업공간을 마운트한다.
-  void getCurrentUser().then(async user => {
-    if (!user) { location.replace('?workspace=login'); return; }
-    const { default: HybridWorkspace } = await import('./hybrid/HybridWorkspace');
-    ReactDOM.createRoot(document.getElementById('root')!).render(
-      <React.StrictMode><HybridWorkspace accountEmail={user.email} onLogout={logoutUser} /></React.StrictMode>,
-    );
-  }).catch(() => location.replace('?workspace=login'));
-} else if (workspace === 'chapters') {
-  void import('./ServerChapters').then(({ default: ServerChapters }) => {
-    ReactDOM.createRoot(document.getElementById('root')!).render(
-      <React.StrictMode><ServerChapters /></React.StrictMode>,
-    );
-  });
-} else if (workspace && ['profile', 'login', 'settings'].includes(workspace)) {
-  void import('./grid');
-} else {
-  void import('./hybrid/HybridWorkspace').then(({ default: HybridWorkspace }) => {
-    ReactDOM.createRoot(document.getElementById('root')!).render(
-      <React.StrictMode><HybridWorkspace /></React.StrictMode>,
-    );
-  });
+// 모든 공개 진입점에서 서버 세션을 먼저 확인한다. 미리보기 데이터는 삭제하지 않는다.
+async function startTempo() {
+  const root = ReactDOM.createRoot(document.getElementById('root')!);
+  root.render(<p role="status" style={{textAlign:'center', marginTop: '20vh'}}>로그인 상태 확인 중…</p>);
+  const workspace = new URLSearchParams(location.search).get('workspace');
+  let user = null;
+  try {
+    user = await getCurrentUser();
+  } catch {
+    // 서버 장애는 인증 성공으로 간주하지 않는다.
+  }
+  if (!user) {
+    const { AuthScreen } = await import('./AuthScreen');
+    root.render(<AuthScreen onBack={function backToLogin() { location.replace('?workspace=login'); }} />);
+    return;
+  }
+  if (workspace === 'chapters') {
+    const { default: ServerChapters } = await import('./ServerChapters');
+    root.render(<React.StrictMode><ServerChapters /></React.StrictMode>);
+    return;
+  }
+  if (workspace === 'login' || !workspace) history.replaceState(null, '', '?workspace=main');
+  const { default: HybridWorkspace } = await import('./hybrid/HybridWorkspace');
+  root.render(<React.StrictMode><HybridWorkspace accountEmail={user.accountKey || user.email} onLogout={logoutUser} /></React.StrictMode>);
 }
 
+void startTempo();

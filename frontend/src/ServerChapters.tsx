@@ -47,7 +47,7 @@ export default function ServerChapters() {
     setNotice('');
     try {
       const current = await getCurrentUser();
-      if (!current || current.email !== user.email) { setChapters([]); setSelected(null); setFolders([]); setMoments([]); login(); return; }
+      if (!current || (current.accountKey || current.email) !== (user.accountKey || user.email)) { setChapters([]); setSelected(null); setFolders([]); setMoments([]); login(); return; }
       await action();
     } catch (error) {
       if (error instanceof ChapterApiError && error.status === 401) { setChapters([]); setSelected(null); setFolders([]); setMoments([]); login(); }

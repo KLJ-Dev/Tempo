@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
+import java.util.UUID;
 import java.nio.charset.StandardCharsets;
 
 // @Service: 회원가입과 로그인 업무를 담당하는 객체로 Spring 컨테이너에 등록한다.
@@ -176,18 +177,30 @@ public class AuthService {
     @Transactional(readOnly = true)
     public UserResponse currentUser(String loginEmail) {
         UserEntity user = this.findActiveUser(loginEmail);
-        // 로그인 식별자는 user_credentials.login_email이다. 비밀번호 해시를 DTO에 담지 않는다.
-        return new UserResponse(user.getId(), loginEmail, user.getDisplayName(),
+        // 기존 이메일 로그인의 응답은 유지한다. 소셜 계정은 이메일 없이 UUID로 식별한다.
+        String responseEmail = loginEmail;
+        if (loginEmail.startsWith("social:") && user.getEmail() == null) responseEmail = null;
+        return new UserResponse(user.getId(), responseEmail, user.getDisplayName(),
                 user.getProfileImageUrl(), user.getStatus(), user.getCreatedAt());
     }
 
     // 로그인 이메일 -> 인증정보에 연결된 회원 UUID -> UserEntity. 미등록/비활성 계정은 동일 오류로 처리한다.
     private UserEntity findActiveUser(String loginEmail) {
-        UserCredentialEntity credential = this.userCredentialRepository.findByLoginEmail(loginEmail)
-                .orElseThrow(() -> new BadCredentialsException("인증 회원을 찾을 수 없습니다."));
-        UserEntity user = this.userRepository.findById(credential.getUserId())
-                .orElseThrow(() -> new BadCredentialsException("인증 회원을 찾을 수 없습니다."));
-        if (user.getStatus() != UserStatus.ACTIVE) {
+        UserEntity user;
+        if (loginEmail != null && loginEmail.matches("social:[0-9a-fA-F-]{36}")) {
+            UUID id;
+            try {
+                id = UUID.fromString(loginEmail.substring(7));
+            } catch (IllegalArgumentException exception) {
+                throw new BadCredentialsException("인증 회원을 찾을 수 없습니다.");
+            }
+            user = this.userRepository.findById(id).orElse(null);
+        } else {
+            UserCredentialEntity credential = this.userCredentialRepository.findByLoginEmail(loginEmail).orElse(null);
+            if (credential == null) throw new BadCredentialsException("인증 회원을 찾을 수 없습니다.");
+            user = this.userRepository.findById(credential.getUserId()).orElse(null);
+        }
+        if (user == null || user.getStatus() != UserStatus.ACTIVE) {
             throw new BadCredentialsException("인증 회원을 찾을 수 없습니다.");
         }
         return user;

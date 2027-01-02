@@ -39,6 +39,7 @@ jobs:
       TEMPO_DB_USER: tempo_ci
       TEMPO_DB_PASSWORD: tempo_ci
       TEMPO_EXPLORER_INTEGRATION_TEST: 'true'
+      TEMPO_AUTH_INTEGRATION_TEST: 'true'
     permissions:
       contents: read #This is required for actions/checkout
 
