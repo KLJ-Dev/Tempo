@@ -60,6 +60,8 @@
 .tp-auth-form form{display:grid;gap:15px}
 .tp-auth-form label,.tp-auth-field{display:grid;gap:6px;font-size:13px;font-weight:600}
 .tp-auth-form input{box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:11px 12px;border:1px solid var(--tempo-border);border-radius:7px;background:var(--tempo-bg);color:var(--tempo-text);font-size:14px;font-weight:400}
+.tp-auth-form input[aria-invalid="true"]{border-color:var(--tempo-danger);box-shadow:0 0 0 1px var(--tempo-danger)}
+.tp-auth-form .tp-login-failure{margin:-7px 0 0;color:var(--tempo-danger);font-size:13px;line-height:1.5;text-align:center;overflow-wrap:anywhere}
 .tp-password{position:relative;display:flex}
 .tp-password input{padding-right:48px}
 .tp-auth .tp-password-toggle{position:absolute;top:1px;right:1px;bottom:1px;display:grid;place-items:center;width:42px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--tempo-muted)}
