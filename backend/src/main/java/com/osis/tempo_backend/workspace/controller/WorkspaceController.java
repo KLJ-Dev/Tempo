@@ -7,8 +7,10 @@ import com.osis.tempo_backend.workspace.dto.WorkspaceDtos.*;
 import com.osis.tempo_backend.workspace.service.WorkspaceService;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import java.util.UUID;
 
 // 클라이언트의 userId를 받지 않고 인증된 회원의 설정과 Moment 내용만 제공한다.
@@ -37,6 +39,11 @@ public class WorkspaceController {
     public Document moment(Authentication principal,@PathVariable UUID id) { return this.workspace.read(principal.getName(),id); }
     @PutMapping("/moments/{id}")
     public long moment(Authentication principal,@PathVariable UUID id,@RequestBody Document request) { return this.workspace.save(principal.getName(),id,request); }
+    // 오류 디스패치가 /error의 접근 차단으로 바뀌지 않도록 HTTP 상태를 직접 반환한다.
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Void> status(ResponseStatusException exception) {
+        return ResponseEntity.status(exception.getStatusCode()).build();
+    }
     @ExceptionHandler(DataIntegrityViolationException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public void invalidData() {}
