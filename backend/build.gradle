@@ -38,3 +38,8 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+// Azure App Service에 배포하는 실행 JAR의 이름을 고정한다.
+tasks.named('bootJar') {
+	archiveFileName.set('tempo.jar')
+}
