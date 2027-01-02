@@ -45,6 +45,7 @@ public class ChapterEntity {
         this.updatedAt = this.createdAt;
     }
 
+    public UserEntity getUser() { return this.user; }
     public UUID getId() { return this.id; }
     public String getName() { return this.name; }
     public int getSortOrder() { return this.sortOrder; }

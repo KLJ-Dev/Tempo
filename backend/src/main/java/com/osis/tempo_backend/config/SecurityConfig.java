@@ -149,6 +149,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/chapters/*/moments").authenticated()
                         .requestMatchers(HttpMethod.PATCH, "/api/chapters/*/moments/*").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/chapters/*/moments/*").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/explorer").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/explorer", "/api/explorer/drop").authenticated()
+                        .requestMatchers(HttpMethod.PATCH, "/api/explorer/*").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/api/explorer/*").authenticated()
                         // 아직 소유권 검사를 만들지 않은 회원/업무 API는 기존처럼 차단한다.
                         .anyRequest().denyAll())
                 // LogoutFilter가 POST 요청의 Session과 인증정보를 지운다.

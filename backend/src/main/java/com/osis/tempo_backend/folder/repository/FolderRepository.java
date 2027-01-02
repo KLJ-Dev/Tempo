@@ -9,6 +9,7 @@ import java.util.UUID;
 
 // Spring Data JPA가 인터페이스의 구현 객체를 생성한다.
 public interface FolderRepository extends JpaRepository<FolderEntity, UUID> {
+    List<FolderEntity> findByUser_Id(UUID userId);
     List<FolderEntity> findByChapter_IdOrderBySortOrderAscIdAsc(UUID chapterId);
     Optional<FolderEntity> findByIdAndChapter_Id(UUID id, UUID chapterId);
     List<FolderEntity> findByChapter_IdAndParentFolder_Id(UUID chapterId, UUID parentFolderId);
