@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { getCurrentUser, loginUser, registerUser, getSocialProviders, type SocialProviders } from './authApi';
+import { getCurrentUser, loginUser, registerUser, getSocialProviders, LoginRejectedError, type SocialProviders } from './authApi';
 import { tempoLogo } from './Workspace';
 
 export function AuthScreen(_props: { onBack: () => void }) {
@@ -9,6 +9,8 @@ export function AuthScreen(_props: { onBack: () => void }) {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [notice, setNotice] = useState('');
+  const [loginFailure, setLoginFailure] = useState('');
+  const [credentialsRejected, setCredentialsRejected] = useState(false);
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(true);
   const [providers, setProviders] = useState<SocialProviders>({ google: false, naver: false, kakao: false });
@@ -38,7 +40,14 @@ export function AuthScreen(_props: { onBack: () => void }) {
     return function cleanup() { active = false; };
   }, []);
 
+  // 사용자 재입력/재시도/화면 전환 때만 이전 로그인 오류를 해제한다.
+  function clearLoginFailure() {
+    setLoginFailure('');
+    setCredentialsRejected(false);
+  }
+
   const switchMode = (next: boolean) => {
+    clearLoginFailure();
     setRegister(next);
     setPassword('');
     setConfirm('');
@@ -49,6 +58,7 @@ export function AuthScreen(_props: { onBack: () => void }) {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
+    clearLoginFailure();
     if (register && password !== confirm) {
       setNotice('비밀번호 확인이 일치하지 않습니다.');
       return;
@@ -69,7 +79,19 @@ export function AuthScreen(_props: { onBack: () => void }) {
         location.replace('?workspace=main');
       }
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : '인증 요청에 실패했습니다.');
+      if (register) {
+        setNotice(error instanceof Error ? error.message : '인증 요청에 실패했습니다.');
+      } else if (error instanceof LoginRejectedError) {
+        setCredentialsRejected(true);
+        setLoginFailure('로그인에 실패했습니다. 이메일 또는 비밀번호를 확인해 주세요.');
+      } else {
+        // 통신/보안/세션 오류는 입력 오류와 구별하고 원시 네트워크 오류는 노출하지 않는다.
+        let message: string = '인증 서버 연결을 확인해 주세요.';
+        if (error instanceof Error && !(error instanceof TypeError)) {
+          message = error.message;
+        }
+        setLoginFailure('로그인에 실패했습니다. ' + message);
+      }
     } finally {
       // 성공·실패에 관계없이 화면 메모리에 입력한 비밀번호를 지운다.
       setPassword('');
@@ -80,6 +102,11 @@ export function AuthScreen(_props: { onBack: () => void }) {
   };
 
 
+  let failureDescription: string | undefined;
+  if (loginFailure) {
+    failureDescription = 'tp-login-failure';
+  }
+
   return (
     <div className="tp-auth">
       <main className="tp-auth-main">
@@ -88,7 +115,7 @@ export function AuthScreen(_props: { onBack: () => void }) {
           <h1>{register ? '회원가입' : '로그인'}</h1>
           <form onSubmit={submit}>
             <label>이메일
-              <input autoComplete="email" type="email" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" />
+              <input autoComplete="email" type="email" required maxLength={254} value={email} onChange={function changeEmail(e) { setEmail(e.target.value); clearLoginFailure(); }} aria-invalid={credentialsRejected} aria-describedby={failureDescription} placeholder="name@example.com" />
             </label>
             {register && <label>이름
               <input autoComplete="name" required maxLength={100} value={name} onChange={e => setName(e.target.value)} placeholder="표시 이름" />
@@ -96,7 +123,7 @@ export function AuthScreen(_props: { onBack: () => void }) {
             <div className="tp-auth-field">
               <label htmlFor="tp-auth-password">비밀번호</label>
               <div className="tp-password">
-                <input id="tp-auth-password" autoComplete={register ? 'new-password' : 'current-password'} type={visible ? 'text' : 'password'} required minLength={register ? 8 : 1} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} placeholder={register ? '8자 이상' : '비밀번호를 입력하세요'} />
+                <input id="tp-auth-password" autoComplete={register ? 'new-password' : 'current-password'} type={visible ? 'text' : 'password'} required minLength={register ? 8 : 1} maxLength={128} value={password} onChange={function changePassword(e) { setPassword(e.target.value); clearLoginFailure(); }} aria-invalid={credentialsRejected} aria-describedby={failureDescription} placeholder={register ? '8자 이상' : '비밀번호를 입력하세요'} />
                 <button type="button" className="tp-password-toggle" onClick={() => setVisible(v => !v)} aria-label={visible ? '비밀번호 숨기기' : '비밀번호 보기'} aria-pressed={visible} title={visible ? '비밀번호 숨기기' : '비밀번호 보기'}>
                   <span className={'tp-password-eye' + (visible ? ' is-visible' : '')} aria-hidden="true" />
                 </button>
@@ -106,6 +133,7 @@ export function AuthScreen(_props: { onBack: () => void }) {
               <input autoComplete="new-password" type="password" required value={confirm} onChange={e => setConfirm(e.target.value)} placeholder="비밀번호 다시 입력" />
             </label> : <button type="button" className="tp-auth-forgot" disabled title="비밀번호 재설정 연동 예정">비밀번호를 잊으셨나요?</button>}
             <button className="tp-primary tp-auth-submit" type="submit" disabled={busy}>{busy ? '처리 중…' : register ? '회원가입' : '로그인'}</button>
+            {loginFailure && <p id="tp-login-failure" className="tp-login-failure" role="alert">{loginFailure}</p>}
           </form>
           <div className="tp-social-label">간편 로그인</div>
           <div className="tp-social">
