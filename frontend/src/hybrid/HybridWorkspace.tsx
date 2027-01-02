@@ -1,12 +1,13 @@
 import { useLayoutEffect } from 'react';
 import { mountEditor } from './editor.js';
+import type { WorkspaceData } from './workspaceApi.js';
 import logo from './logo.webp';
 import './editor.css';
 import './flow.css';
 import './chapterHome.css';
 
-export default function HybridWorkspace({ accountEmail = '', onLogout = null }: { accountEmail?: string; onLogout?: (() => Promise<void>) | null }) {
-  useLayoutEffect(() => mountEditor(accountEmail, onLogout), [accountEmail, onLogout]);
+export default function HybridWorkspace({ accountEmail = '', onLogout = null, workspaceData }: { accountEmail?: string; onLogout?: (() => Promise<void>) | null; workspaceData?: WorkspaceData }) {
+  useLayoutEffect(() => mountEditor(accountEmail, onLogout, workspaceData), [accountEmail, onLogout, workspaceData]);
   return (
     <>
       <aside id="rail" aria-label="Tempo 메뉴">

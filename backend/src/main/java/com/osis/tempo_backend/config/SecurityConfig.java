@@ -181,6 +181,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/explorer", "/api/explorer/drop").authenticated()
                         .requestMatchers(HttpMethod.PATCH, "/api/explorer/*").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/explorer/*").authenticated()
+                        // Workspace는 세션 회원의 소유권으로 설정·내용에 접근한다.
+                        .requestMatchers(HttpMethod.GET, "/api/workspace/settings", "/api/workspace/preferences", "/api/workspace/moments/*").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/api/workspace/preferences", "/api/workspace/moments/*").authenticated()
                         // 아직 소유권 검사를 만들지 않은 회원/업무 API는 기존처럼 차단한다.
                         .anyRequest().denyAll())
                 // LogoutFilter가 POST 요청의 Session과 인증정보를 지운다.

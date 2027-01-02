@@ -67,6 +67,62 @@ class AuthIntegrationTest {
         assertEquals(0, this.jdbc.queryForObject("SELECT count(*) FROM user_credentials WHERE user_id=?", Integer.class, socialId));
     }
 
+    @Test
+    void workspaceDataIsEmptyInitiallyAndPersistsOnlyForOwner() throws Exception {
+        HttpClient first = this.newBrowser();
+        HttpClient other = this.newBrowser();
+        this.registerAndLogin(first);
+        this.registerAndLogin(other);
+        assertEquals("[]", this.get(first,"/api/explorer").body());
+        assertEquals(200,this.get(first,"/api/workspace/settings").statusCode());
+        assertEquals(200,this.get(first,"/api/workspace/preferences").statusCode());
+        HttpResponse<String> created=this.post(first,"/api/explorer","{\"type\":\"MOMENT\",\"name\":\"공부\"}",this.csrf(first));
+        assertEquals(201,created.statusCode());
+        Matcher matcher=Pattern.compile("\\\"id\\\"\\s*:\\s*\\\"([^\\\"]+)\\\"").matcher(created.body());
+        assertTrue(matcher.find());
+        String moment=matcher.group(1);
+        String path="/api/workspace/moments/"+moment;
+        assertEquals(200,this.get(first,path).statusCode());
+        assertEquals(404,this.get(other,path).statusCode());
+        String document="""
+                {"revision":0,"layout":"{}","templates":[
+                {"id":"calendar-1","type":"calendar","x":0,"y":0,"width":12,"height":80,"settings":"{}","entries":[{"date":"2027-01-02","id":"b0e74d55-0352-4250-b5d0-e8827c6fd88b","memo":"시험"}],"columns":[],"rows":[]},
+                {"id":"databox-1","type":"databox","x":12,"y":0,"width":12,"height":80,"settings":"{}","entries":[],"columns":["과목"],"rows":[{"id":"b0e74d55-0352-4250-b5d0-e8827c6fd88c","date":"2027-01-02","values":"[false,123]"}]}]}
+                """;
+        assertEquals(403,this.put(first,path,document,null).statusCode());
+        assertEquals(404,this.put(other,path,document,this.csrf(other)).statusCode());
+        assertEquals(200,this.put(first,path,document,this.csrf(first)).statusCode());
+        assertEquals(409,this.put(first,path,document,this.csrf(first)).statusCode());
+        String saved=this.get(first,path).body();
+        assertTrue(saved.contains("시험"));
+        assertTrue(saved.contains("과목"));
+        assertTrue(saved.contains("123"));
+        assertEquals(2,this.jdbc.queryForObject("SELECT count(*) FROM template_instances WHERE moment_id=?",Integer.class,UUID.fromString(moment)));
+        assertEquals(1,this.jdbc.queryForObject("SELECT count(*) FROM calendar_entries WHERE moment_id=?",Integer.class,UUID.fromString(moment)));
+        assertEquals(1,this.jdbc.queryForObject("SELECT count(*) FROM databox_rows WHERE moment_id=?",Integer.class,UUID.fromString(moment)));
+        assertEquals("[]",this.get(other,"/api/explorer").body());
+        assertEquals(204,this.put(first,"/api/workspace/preferences","{\"preferences\":\"{\\\"quick\\\":false}\"}",this.csrf(first)).statusCode());
+        assertTrue(this.get(first,"/api/workspace/preferences").body().contains("quick"));
+        assertFalse(this.get(other,"/api/workspace/preferences").body().contains("quick"));
+    }
+
+    private HttpClient newBrowser() {
+        return HttpClient.newBuilder().cookieHandler(new CookieManager(null,CookiePolicy.ACCEPT_ALL)).build();
+    }
+
+    private void registerAndLogin(HttpClient client) throws Exception {
+        String email=UUID.randomUUID()+"@example.test";
+        String password="TestPassword123!";
+        assertEquals(201,this.post(client,"/api/auth/register","{\"email\":\""+email+"\",\"password\":\""+password+"\",\"displayName\":\"Workspace test\"}",this.csrf(client)).statusCode());
+        assertEquals(204,this.post(client,"/api/auth/login","{\"email\":\""+email+"\",\"password\":\""+password+"\"}",this.csrf(client)).statusCode());
+    }
+
+    private HttpResponse<String> put(HttpClient client,String path,String json,String token) throws Exception {
+        HttpRequest.Builder request=HttpRequest.newBuilder(this.uri(path)).header("Content-Type","application/json").PUT(HttpRequest.BodyPublishers.ofString(json));
+        if(token!=null)request.header("X-CSRF-TOKEN",token);
+        return client.send(request.build(),HttpResponse.BodyHandlers.ofString());
+    }
+
     private HttpResponse<String> get(HttpClient client, String path) throws Exception {
         return client.send(HttpRequest.newBuilder(this.uri(path)).GET().build(), HttpResponse.BodyHandlers.ofString());
     }
