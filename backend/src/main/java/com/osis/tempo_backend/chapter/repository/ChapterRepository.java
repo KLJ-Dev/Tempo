@@ -13,6 +13,10 @@ import java.util.UUID;
 
 public interface ChapterRepository extends JpaRepository<ChapterEntity, UUID>{
 
+    // 통합 탐색기와 기존 CRUD의 동시 쓰기를 회원 단위로 직렬화한다.
+    @Query(value = "SELECT id FROM users WHERE id = :userId FOR UPDATE", nativeQuery = true)
+    UUID lockOwner(@Param("userId") UUID userId);
+
     // 특정 회원의 Chapter 목록을 정렬 순서대로 조회한다.
     List<ChapterEntity> findByUser_IdOrderBySortOrderAscIdAsc(UUID userId);
 

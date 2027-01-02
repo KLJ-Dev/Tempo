@@ -2,6 +2,7 @@ package com.osis.tempo_backend.folder.entity;
 
 import com.osis.tempo_backend.chapter.entity.ChapterEntity;
 import jakarta.persistence.*;
+import com.osis.tempo_backend.member.entity.UserEntity;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -13,13 +14,17 @@ public class FolderEntity {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    // Folder는 반드시 하나의 Chapter에 소속된다.
+    // 사용자가 소유하며 Chapter는 선택적인 상위 범위이다.
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "chapter_id", nullable = false, updatable = false)
+    @JoinColumn(name = "user_id", nullable = false, updatable = false)
+    private UserEntity user;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "chapter_id")
     private ChapterEntity chapter;
 
-    // 상위 Folder가 없으면 Chapter의 바로 아래에 위치한다.
-    // DB의 복합 외래키와 Service가 동일 Chapter 소속을 검증한다.
+    // 상위 Folder가 없으면 Chapter 직속 또는 사용자 루트에 위치한다.
+    // DB 복합 외래키는 소유권을 보호하고 Service가 Chapter 범위와 순환을 검증한다.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "parent_folder_id")
     private FolderEntity parentFolder;
@@ -41,12 +46,23 @@ public class FolderEntity {
     }
 
     public FolderEntity(ChapterEntity chapter, FolderEntity parentFolder, String name, int sortOrder) {
+        this(chapter.getUser(), chapter, parentFolder, name, sortOrder);
+    }
+
+    public FolderEntity(UserEntity user, ChapterEntity chapter, FolderEntity parentFolder, String name, int sortOrder) {
+        this.user = user;
         this.chapter = chapter;
         this.parentFolder = parentFolder;
         this.name = name;
         this.sortOrder = sortOrder;
         this.createdAt = OffsetDateTime.now();
         this.updatedAt = this.createdAt;
+    }
+
+    public void relocate(ChapterEntity chapter, FolderEntity parent) {
+        this.chapter = chapter;
+        this.parentFolder = parent;
+        this.updatedAt = OffsetDateTime.now();
     }
 
     public UUID getId() { return this.id; }

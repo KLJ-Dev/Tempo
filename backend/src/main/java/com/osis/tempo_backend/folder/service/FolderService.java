@@ -122,7 +122,7 @@ public class FolderService {
         } catch (AuthenticationException exception) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "인증 회원을 찾을 수 없습니다.");
         }
-        // 요청의 사용자 ID를 신뢰하지 않고 서버 인증 회원의 UUID로 조회한다.
+        if (write) this.chapterRepository.lockOwner(userId);
         return (write ? this.chapterRepository.findOwnedForUpdate(chapterId, userId)
                 : this.chapterRepository.findByIdAndUser_Id(chapterId, userId))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Chapter를 찾을 수 없습니다."));

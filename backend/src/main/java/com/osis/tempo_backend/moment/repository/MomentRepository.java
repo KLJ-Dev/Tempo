@@ -9,6 +9,7 @@ import java.util.UUID;
 
 // Spring Data JPA가 조회 메서드를 구현하는 Repository Bean.
 public interface MomentRepository extends JpaRepository<MomentEntity, UUID> {
+    List<MomentEntity> findByUser_Id(UUID userId);
     List<MomentEntity> findByChapter_IdOrderBySortOrderAscIdAsc(UUID chapterId);
     Optional<MomentEntity> findByIdAndChapter_Id(UUID id, UUID chapterId);
     List<MomentEntity> findByChapter_IdAndFolder_Id(UUID chapterId, UUID folderId);

@@ -109,6 +109,7 @@ public class MomentService {
         } catch (AuthenticationException exception) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "인증 회원을 찾을 수 없습니다.");
         }
+        if (write) this.chapterRepository.lockOwner(userId);
         return (write ? this.chapterRepository.findOwnedForUpdate(chapterId, userId)
                 : this.chapterRepository.findByIdAndUser_Id(chapterId, userId))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Chapter를 찾을 수 없습니다."));

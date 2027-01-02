@@ -58,6 +58,7 @@ public class ChapterService {
     @Transactional
     public ChapterResponse createChapter(String loginEmail, ChapterCreateRequest request) {
         UUID userId = this.currentUserId(loginEmail);
+        this.chapterRepository.lockOwner(userId);
         String name = this.validateName(request == null ? null : request.name());
         UserEntity user = this.userRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
@@ -73,7 +74,9 @@ public class ChapterService {
 
     @Transactional
     public ChapterResponse updateChapter(String loginEmail, UUID id, ChapterUpdateRequest request) {
-        ChapterEntity chapter = this.findOwnedChapter(id, this.currentUserId(loginEmail));
+        UUID userId = this.currentUserId(loginEmail);
+        this.chapterRepository.lockOwner(userId);
+        ChapterEntity chapter = this.findOwnedChapter(id, userId);
         if (request == null || (request.name() == null && request.sortOrder() == null)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "수정 항목이 없습니다.");
         }
@@ -93,7 +96,9 @@ public class ChapterService {
     @Transactional
     public void deleteChapter(String loginEmail, UUID id) {
         // Folder 생성/이동/삭제와 동일한 Chapter 잠금을 사용한다.
-        ChapterEntity chapter = this.chapterRepository.findOwnedForUpdate(id, this.currentUserId(loginEmail))
+        UUID userId = this.currentUserId(loginEmail);
+        this.chapterRepository.lockOwner(userId);
+        ChapterEntity chapter = this.chapterRepository.findOwnedForUpdate(id, userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Chapter를 찾을 수 없습니다."));
         if (this.folderRepository.existsByChapter_Id(id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "하위 Folder가 있는 Chapter는 삭제할 수 없습니다.");
